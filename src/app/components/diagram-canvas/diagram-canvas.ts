@@ -88,6 +88,7 @@ import {
   type Shape,
 } from '../../../diagram/geometry.ts';
 import { OUTLINES, SYMBOL_DEFS } from '../../../diagram/symbols.ts';
+import { switchState } from '../../../model/switch.ts';
 import { builtinIcon, DEFAULT_ICON, ICON_DEFS } from '../../../diagram/icons.ts';
 import { iconsOf } from '../../../model/icons.ts';
 import { marksFor } from '../../../model/provenance.ts';
@@ -792,6 +793,16 @@ export class DiagramCanvas extends BaseComponent {
         })
       );
     }
+    if (n.type === 'switch' && outline) {
+      // Filled whole while it passes flow, during playback only (FR-RES-003).
+      shape.append(
+        svg('path', {
+          class: 'switch-fill',
+          d: outline,
+          transform: `translate(${-SIZE / 2} ${-SIZE / 2}) scale(${SCALE})`,
+        })
+      );
+    }
     shape.append(
       this.icons
         ? this.picture(n)
@@ -828,6 +839,7 @@ export class DiagramCanvas extends BaseComponent {
     if (n.forcing) g.append(this.forcedMark(box.w + 2, -box.h + 4));
     const title = svg('title');
     title.textContent = `${spec.label} “${label}” (${n.id})${n.forcing ? `, forced: ${describeForcing(n.forcing)}` : ''}`;
+    title.dataset.base = title.textContent;
     g.append(title);
     const nb = this.badge(n.id, -box.w - 2, -box.h - 2);
     if (nb) g.append(nb);
@@ -1368,6 +1380,28 @@ export class DiagramCanvas extends BaseComponent {
   }
 
   /**
+   * A switch's state at the playback time (FR-RES-003): filled and "on" while
+   * it passes flow, empty and "off" while it does not, so the state never rests
+   * on colour alone; its tooltip gives the sensor's level against the
+   * threshold. With no run it keeps its default look.
+   */
+  private applySwitch(m: StudioModel, id: string, g: SVGGElement, p: Playback | null): void {
+    const s = p ? switchState(m, id, p.values) : undefined;
+    g.classList.toggle('switch-on', s?.on === true);
+    g.classList.toggle('switch-off', s?.on === false);
+    const reading = g.querySelector('.reading');
+    if (reading) reading.textContent = s ? (s.on ? 'on' : 'off') : '';
+    const title = g.querySelector('title');
+    if (title) {
+      const base = title.dataset.base ?? '';
+      const sensor = s ? (m.nodes.find((x) => x.id === s.sensor)?.visual.label ?? s.sensor) : '';
+      title.textContent = s
+        ? `${base}, ${s.on ? 'on: passing flow' : 'off: passing nothing'} (${sensor} ${formatNumber(s.level)} ${s.on ? '>' : '≤'} threshold ${formatNumber(s.threshold)})`
+        : base;
+    }
+  }
+
+  /**
    * Update levels and, when Flow widths is on, flow widths in place (a
    * Sankey-style reading of the run, FR-RES-003); no re-render.
    */
@@ -1380,6 +1414,10 @@ export class DiagramCanvas extends BaseComponent {
       if (!g) continue;
       const reading = g.querySelector('.reading');
       const v = p?.values.get(n.id);
+      if (n.type === 'switch') {
+        this.applySwitch(m, n.id, g, p);
+        continue;
+      }
       if (reading) reading.textContent = v === undefined ? '' : formatNumber(v);
       if (!n.visual.capacity) continue;
       const frac = Math.max(0, Math.min(1, (v ?? n.value) / n.visual.capacity));

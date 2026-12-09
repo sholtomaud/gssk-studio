@@ -83,6 +83,20 @@
   stroke: none;
   pointer-events: none;
 }
+/* A switch's state during playback (FR-RES-003): filled whole while it passes flow. */
+:host .node .switch-fill {
+  fill: var(--node-fill, var(--fill-level));
+  fill-opacity: 0;
+  stroke: none;
+  pointer-events: none;
+}
+:host .node.switch-on .switch-fill {
+  fill-opacity: 1;
+}
+/* In the icon view the picture itself fades while the switch passes nothing. */
+:host .node.switch-off .picture {
+  opacity: 0.4;
+}
 :host .node .port {
   fill: var(--surface-2);
   stroke: var(--select);

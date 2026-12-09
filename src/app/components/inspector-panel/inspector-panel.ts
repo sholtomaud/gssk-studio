@@ -92,7 +92,8 @@ import type { Issue } from '../../../model/validate.ts';
 import { symbolIcon } from '../../symbol-icon.ts';
 import { el, formatNumber, icon, iconButton, svg, toast } from '../../ui.ts';
 import { observationsFromCsv, observationTargets } from '../../../fit/observations.ts';
-import type { EditDetail } from '../diagram-canvas/diagram-canvas.ts';
+import type { EditDetail, Playback } from '../diagram-canvas/diagram-canvas.ts';
+import { switchState } from '../../../model/switch.ts';
 import { SYMBOL_SCALE } from '../../../diagram/geometry.ts';
 import { kernelHash, toKernelModel } from '../../../model/kernel-json.ts';
 import {
@@ -138,7 +139,11 @@ const NODE_PARAMS: Partial<Record<NodeType, { key: NodeParam; label: string }[]>
     { key: 'k', label: 'Gain k' },
     { key: 'C', label: 'Saturation C' },
   ],
-  switch: [{ key: 'threshold', label: 'Threshold' }],
+  // The kernel passes k·Q while the switch is on; with no k it passes nothing.
+  switch: [
+    { key: 'k', label: 'Rate k' },
+    { key: 'threshold', label: 'Threshold' },
+  ],
   gain: [{ key: 'k', label: 'Gain k' }],
   exchange: [{ key: 'price', label: 'Price' }],
 };
@@ -148,6 +153,9 @@ export class InspectorPanel extends BaseComponent {
   private _selection: Selection = null;
   private _issues: Issue[] = [];
   private _notes: string[] = [];
+  private _playback: Playback | null = null;
+  /** A selected switch's state at the playback time, updated in place (FR-RES-003). */
+  private switchStateEl: HTMLElement | null = null;
   /** The last model this panel emitted: echoing it back must not rebuild the form mid-typing. */
   private emitted: StudioModel | null = null;
   private formKey = '';
@@ -184,6 +192,28 @@ export class InspectorPanel extends BaseComponent {
   set issues(i: Issue[]) {
     this._issues = i;
     if (this.checks) this.renderChecks();
+  }
+
+  /** The playback time's values: only a selected switch's state line reads them. */
+  set playback(p: Playback | null) {
+    this._playback = p;
+    this.renderSwitchState();
+  }
+
+  private renderSwitchState(): void {
+    const box = this.switchStateEl;
+    const m = this._model;
+    const s = this._selection;
+    if (!box || !m || s?.kind !== 'node') return;
+    const st = this._playback ? switchState(m, s.id, this._playback.values) : undefined;
+    if (!st) {
+      box.textContent = this._playback
+        ? 'No state: wire a flow into the switch.'
+        : 'Run the model to see when it is on (passing flow) or off.';
+      return;
+    }
+    const sensor = m.nodes.find((x) => x.id === st.sensor)?.visual.label ?? st.sensor;
+    box.textContent = `${st.on ? 'On: passing flow' : 'Off: passing nothing'}. ${sensor} ${formatNumber(st.level)} ${st.on ? '>' : '≤'} threshold ${formatNumber(st.threshold)}.`;
   }
 
   set notes(n: string[]) {
@@ -281,6 +311,7 @@ export class InspectorPanel extends BaseComponent {
     if (!force && key === this.formKey) return;
     this.formKey = key;
     this.form.replaceChildren();
+    this.switchStateEl = null;
     if (!m) return;
     if (s?.kind === 'node') {
       const n = findNode(m, s.id);
@@ -1464,6 +1495,17 @@ export class InspectorPanel extends BaseComponent {
   }
 
   /**
+   * A switch's state at the playback time: on (passing flow) or off, and the
+   * level it reads against its threshold. Its sensor is the origin of its
+   * second flow in, or of its only one.
+   */
+  private switchStateField(): HTMLElement {
+    this.switchStateEl = el('p', { class: 'hint switch-state', 'aria-live': 'polite' });
+    this.renderSwitchState();
+    return this.switchStateEl;
+  }
+
+  /**
    * The colour a symbol's level is filled with: picked, one of a few to start
    * from, or back to the theme's light gray.
    */
@@ -1822,7 +1864,7 @@ export class InspectorPanel extends BaseComponent {
           )
         ),
         this.iconField(m, n),
-        symbolFor(n.type).holdsState ? this.fillField(m, n) : null
+        symbolFor(n.type).holdsState || n.type === 'switch' ? this.fillField(m, n) : null
       ),
       el(
         'section',
@@ -1851,6 +1893,7 @@ export class InspectorPanel extends BaseComponent {
             : null
         ),
         ...params,
+        n.type === 'switch' ? this.switchStateField() : null,
         this.carrierField(m, n.carrier, (v) =>
           patch('Carrier', 'carrier', (x) => (v ? (x.carrier = v) : delete x.carrier))
         ),

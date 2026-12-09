@@ -14,12 +14,15 @@ const SOLID = 'fill="currentColor" stroke="none"';
 /**
  * The closed outline of each symbol that holds state, in its 100 × 100
  * viewBox: drawn as the symbol, and filled from the bottom up to show its
- * level (FR-RES-003).
+ * level (FR-RES-003). The switch's is filled whole or not at all, by its state.
  */
 export const OUTLINES: Readonly<Record<string, string>> = {
   'odum-storage': 'M15,50 L15,44.75 L50,22 L85,44.75 L85,50 A35,35 0 0 1 15,50 Z',
   'odum-producer': 'M5,25 L70,25 A25,25 0 0 1 70,75 L5,75 Z',
   'odum-consumer': 'M50,16 L79.4,33 L79.4,67 L50,84 L20.6,67 L20.6,33 Z',
+  // Not a store: a switch fills whole while it passes flow and empties when it does not.
+  'odum-switch':
+    'M15,15 C27.25,27.25 72.75,27.25 85,15 C72.75,27.25 72.75,72.75 85,85 C72.75,72.75 27.25,72.75 15,85 C27.25,72.75 27.25,27.25 15,15 Z',
   'odum-box':
     'M17,28 L83,28 Q85,28 85,30 L85,70 Q85,72 83,72 L17,72 Q15,72 15,70 L15,30 Q15,28 17,28 Z',
 };
@@ -54,7 +57,7 @@ export const SYMBOL_DEFS = `
   <polygon points="50,18 82,50 50,82 18,50" ${LINE} />
 </symbol>
 <symbol id="odum-switch" viewBox="0 0 100 100">
-  <path d="M15,15 C27.25,27.25 72.75,27.25 85,15 C72.75,27.25 72.75,72.75 85,85 C72.75,72.75 27.25,72.75 15,85 C27.25,72.75 27.25,27.25 15,15 Z" ${LINE} />
+  <path d="${OUTLINES['odum-switch']}" ${LINE} />
 </symbol>
 <symbol id="odum-amplifier" viewBox="0 0 100 100">
   <polygon points="30,26 30,74 72,50" ${LINE} />

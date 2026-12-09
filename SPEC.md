@@ -135,7 +135,7 @@ One symbol per kernel node type. `src/model/catalogue.ts` is the only table of n
 | Consumer           | `consumer`     | yes (composite) | Expands to body, heat                                                                               |
 | Interaction        | (a process)    | no              | A production process (FR-EDIT-015, ADR 0018); the kernel's `interaction` node is not in the palette |
 | Transaction        | `exchange`     | no              | Goods one way, money the other, at a price or price node                                            |
-| Switch             | `switch`       | no              | On/off around a threshold                                                                           |
+| Switch             | `switch`       | no              | On/off around a threshold: passes k·Q of its first input while its sensor is above the threshold    |
 | Amplifier          | `gain`         | no              | Constant-gain amplifier                                                                             |
 | Receiver           | `loop_limited` | no              | k·Q/(1+Q/C)                                                                                         |
 | Box                | `misc_box`     | yes (composite) | A subsystem not drawn in detail                                                                     |
@@ -296,7 +296,8 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   (`_diagram.icons`, `visual.icon`). A picture is drawn as an image, never as markup, so it
   cannot run script or load anything; loading a file drops anything that is not such an image.
   The model's inspector lists its own icons and removes them. Layout only: the kernel never sees
-  them. In the icon view a storage's level shows as a gauge.
+  them. In the icon view a storage's level shows as a gauge, and a switch's picture fades while
+  it is off (FR-RES-003).
 - **FR-EDIT-015** Interaction processes (ADR 0018), after Odum and Odum's _Modeling for All Scales_
   (2000), Fig. 2.6. An interaction is a production process drawn as one chevron, pointing left to
   right and marked with its production function: `*` once per multiplied control (product, up to
@@ -404,6 +405,17 @@ boundaries and layout are not in it.
   only, and round-trips through files and Energese code (`fill`). Nothing else inside a symbol is
   painted: the box behind it is a click target, so the grid and the level fill are all that show
   through its outline.
+  A **switch** shows its state at the playback time, whatever the toggles: **filled = on =
+  passing flow**, empty = off. The UI says on/off, never open/closed, because the two domains
+  disagree (a closed switch conducts, as Odum's electrical symbol does; an open tap runs). The
+  reading under its label says "on" or "off", so state never rests on colour alone
+  (NFR-A11Y-001); its tooltip and inspector give the sensor's level against the threshold; it
+  uses its own fill colour like a storage; exports show the state at the current time. With no
+  run it keeps its default look. The kernel's switch holds no state, so the studio applies the
+  kernel's rule (`src/model/switch.ts`): its first flow in is what it draws from, its second, if
+  any, is its sensor (otherwise the first is both), and it is on while the sensor's level is
+  strictly above `threshold`. `tests/kernel/switch.test.ts` holds the rule to the kernel's
+  across threshold crossings.
 - **FR-RES-004** CSV download of every sample, node and flow.
 - **FR-RES-005** A result older than the model is marked "Model changed since this run": when
   the model the kernel would be given differs, not when only layout, packing or notes changed.
