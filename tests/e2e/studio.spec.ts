@@ -349,3 +349,75 @@ test('each storage has its own fill colour, light gray by default, and no backgr
     expect(painted, example).toEqual([]);
   }
 });
+
+test('a switch fills while it passes flow and says on or off (FR-RES-003)', async ({ page }) => {
+  const at = (x: number, y: number, label: string) => ({ x, y, label });
+  const model = {
+    metadata: { schema_version: 4, name: 'Switch state' },
+    config: { t_start: 0, t_end: 20, dt: 0.05, method: 'rk4' },
+    nodes: [
+      {
+        id: 'tank',
+        type: 'storage',
+        value: 100,
+        visual: { ...at(100, 140, 'Tank'), capacity: 100 },
+      },
+      {
+        id: 'level',
+        type: 'storage',
+        value: 5,
+        visual: { ...at(300, 320, 'Level'), capacity: 10 },
+      },
+      { id: 'drain', type: 'sink', value: 0, visual: at(500, 420, 'Drain') },
+      {
+        id: 'sw',
+        type: 'switch',
+        value: 0,
+        params: { k: 0.1, threshold: 2 },
+        visual: at(300, 140, 'Tap'),
+      },
+      { id: 'out', type: 'storage', value: 0, visual: { ...at(500, 140, 'Out'), capacity: 100 } },
+    ],
+    edges: [
+      { id: 'draw', origin: 'tank', target: 'sw', logic: 'linear', params: { k: 1 } },
+      { id: 'sense', origin: 'level', target: 'sw', logic: 'linear', params: { k: 1 } },
+      { id: 'fall', origin: 'level', target: 'drain', logic: 'linear', params: { k: 0.2 } },
+      { id: 'pass', origin: 'sw', target: 'out', logic: 'linear', params: { k: 1 } },
+    ],
+    _diagram: { boundaries: [] },
+  };
+  await page.goto('./');
+  await page.locator('library-page input[type="file"]').setInputFiles({
+    name: 'Switch.gssk.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(model)),
+  });
+  const sw = page.locator('[data-node="sw"]');
+  await expect(sw).toBeVisible();
+  // No run: the default look, no state.
+  await expect(sw).not.toHaveClass(/switch-(on|off)/);
+  await expect(sw.locator('.reading')).toHaveText('');
+
+  await run(page);
+  const scrubber = page.locator('results-panel input[type="range"]');
+  // Level 5 > 2 at the start: on, filled.
+  await scrubber.fill('0');
+  await expect(sw).toHaveClass(/switch-on/);
+  await expect(sw.locator('.reading')).toHaveText('on');
+  expect(await sw.locator('.switch-fill').evaluate((el) => getComputedStyle(el).fillOpacity)).toBe(
+    '1'
+  );
+  await expect(sw.locator('title')).toContainText('on: passing flow (Level 5 > threshold 2)');
+
+  // Level has fallen below 2 by the end: off, empty.
+  await scrubber.fill((await scrubber.getAttribute('max')) ?? '');
+  await expect(sw).toHaveClass(/switch-off/);
+  await expect(sw.locator('.reading')).toHaveText('off');
+  expect(await sw.locator('.switch-fill').evaluate((el) => getComputedStyle(el).fillOpacity)).toBe(
+    '0'
+  );
+
+  // The inspector states it too.
+  await sw.click();
+  await expect(page.locator('inspector-panel .switch-state')).toContainText('Off: passing nothing');
+});

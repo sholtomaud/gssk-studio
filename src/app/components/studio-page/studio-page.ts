@@ -394,10 +394,11 @@ export class StudioPage extends BaseComponent {
     this.canvas.addEventListener('diagram-rename', () => {
       this.inspector.querySelector<HTMLInputElement>('input[name="label"]')?.select();
     });
-    this.results.addEventListener(
-      'playback',
-      (e) => (this.canvas.playback = (e as CustomEvent<Playback | null>).detail)
-    );
+    this.results.addEventListener('playback', (e) => {
+      const p = (e as CustomEvent<Playback | null>).detail;
+      this.canvas.playback = p;
+      this.inspector.playback = p;
+    });
     if (this.model) this.canvas.model = this.model;
     this.results.setRun(null, { state: 'idle' });
   }
