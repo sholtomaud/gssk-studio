@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callTool, TOOLS, type ToolContext } from '../../src/assistant/tools.ts';
+import { callTool, modelBrief, TOOLS, type ToolContext } from '../../src/assistant/tools.ts';
 import { assumedCount, inputKey, markInputs, marksFor } from '../../src/model/provenance.ts';
 import { exampleById } from '../../src/model/examples/index.ts';
 import { cloneModel, emptyModel, type StudioModel } from '../../src/model/types.ts';
@@ -423,5 +423,195 @@ describe('propose_energese: a script the app runs in its sandbox (ADR 0016, ADR 
     expect(ctx.steps).toEqual([]);
     const off = await callTool(context(), 'propose_energese', { source: 'x', why: null });
     expect(JSON.stringify(off.result)).toContain('not available');
+  });
+});
+
+describe('purchases: goods, transaction and money together (#30, FR-TRX-001, FR-VAL-002)', () => {
+  /** The Buying water example before anything is bought: no supply, no bill. */
+  function unbought(): StudioModel {
+    const m = cloneModel(exampleById('water')!.model);
+    m.edges = m.edges.filter((e) => e.id !== 'supply' && e.id !== 'water_bill');
+    return m;
+  }
+
+  it('“pay the water company for water”: a recorded transcript gives the water flow, its transaction and the money back', async () => {
+    const ctx: ToolContext = { ...context(), draft: unbought() };
+    // The calls a model made for the request, as recorded.
+    const transcript: [string, Record<string, unknown>][] = [
+      [
+        'add_purchase',
+        {
+          flow: null,
+          from: 'dam',
+          to: 'tank',
+          carrier: 'water',
+          logic: 'constant',
+          k: 15,
+          purpose: '04',
+          payer: null,
+          payee: null,
+          currency: 'aud',
+          price_k: 45,
+          why: 'about 15 kL a month at $3 a kL',
+        },
+      ],
+    ];
+    const results = [];
+    for (const [name, args] of transcript) results.push(await ok(ctx, name, args));
+    const r = results[0]!;
+    const m = ctx.draft;
+    const water = m.edges.find((e) => e.id === r.flow)!;
+    const money = m.edges.find((e) => e.id === r.payment)!;
+    expect(water).toMatchObject({ origin: 'dam', target: 'tank', carrier: 'water' });
+    expect(water.visual?.transaction).toEqual({ purpose: '04' });
+    // The money runs the other way, between the two parties' own money storages.
+    expect(money).toMatchObject({
+      origin: 'bank',
+      target: 'revenue',
+      carrier: 'aud',
+      logic: 'constant',
+      params: { k: 45 },
+      coupled_edge: water.id,
+    });
+    expect(water.coupled_edge).toBe(money.id);
+    expect(validate(m).filter((i) => i.message.includes('transaction'))).toEqual([]);
+    expect(hasErrors(validate(m))).toBe(false);
+    // One step on the card; the two numbers it set are its assumptions, with why.
+    expect(ctx.steps).toHaveLength(1);
+    expect(ctx.steps[0]).toMatch(
+      /^Purchase: .*“Utility dam” → “Water tank”.*“Bank account” → “Utility revenue”/
+    );
+    expect(assumedCount(m)).toBe(2);
+    expect(marksFor(m, 'edge', water.id)[0]?.mark).toMatchObject({
+      by: 'assistant',
+      why: 'about 15 kL a month at $3 a kL',
+    });
+    expect(marksFor(m, 'edge', money.id)[0]?.mark.by).toBe('assistant');
+    expect(modelBrief(m)).toMatch(
+      new RegExp(`${water.id}: dam→tank constant k=15 water \\[transaction ↔ ${money.id}\\]`)
+    );
+    expect(modelBrief(m)).toMatch(
+      new RegExp(`${money.id}: bank→revenue constant k=45 aud \\[pays for ${water.id}\\]`)
+    );
+  });
+
+  it('is atomic: a purchase that cannot be paid changes nothing', async () => {
+    const before = unbought();
+    const ctx: ToolContext = { ...context(), draft: before };
+    const r = await callTool(ctx, 'add_purchase', {
+      flow: null,
+      from: 'dam',
+      to: 'tank',
+      carrier: 'water',
+      logic: null,
+      k: null,
+      purpose: null,
+      payer: null,
+      payee: null,
+      currency: 'not money',
+      price_k: 45,
+      why: 'x',
+    });
+    expect(r.ok).toBe(false);
+    expect(ctx.draft).toBe(before);
+    expect(ctx.steps).toEqual([]);
+  });
+
+  it('pays for a flow already drawn, and places money storages where there are none', async () => {
+    const ctx = context();
+    await ok(ctx, 'add_carrier', { id: 'power', label: 'Power', unit: 'kW.h', currency: null });
+    for (const label of ['Grid', 'Home battery'])
+      await ok(ctx, 'add_symbol', {
+        type: 'storage',
+        label,
+        x: null,
+        y: null,
+        value: null,
+        capacity: null,
+        carrier: 'power',
+        why: null,
+      });
+    const c = await ok(ctx, 'connect', {
+      from: 'grid',
+      to: 'home_battery',
+      logic: null,
+      k: null,
+      carrier: 'power',
+      why: null,
+    });
+    const r = await ok(ctx, 'add_purchase', {
+      flow: c.id,
+      from: null,
+      to: null,
+      carrier: null,
+      logic: null,
+      k: null,
+      purpose: null,
+      payer: null,
+      payee: null,
+      currency: 'EUR',
+      price_k: 30,
+      why: 'a monthly bill',
+    });
+    expect(r.flow).toBe(c.id);
+    expect(ctx.draft.nodes.map((x) => x.id)).toEqual(expect.arrayContaining([r.payer, r.payee]));
+    expect(ctx.draft.carriers?.some((x) => x.id === 'EUR')).toBe(true);
+    expect(hasErrors(validate(ctx.draft))).toBe(false);
+    // A paid flow cannot be bought twice.
+    const again = await callTool(ctx, 'add_purchase', {
+      flow: c.id,
+      from: null,
+      to: null,
+      carrier: null,
+      logic: null,
+      k: null,
+      purpose: null,
+      payer: null,
+      payee: null,
+      currency: 'EUR',
+      price_k: 30,
+      why: 'x',
+    });
+    expect(JSON.stringify(again.result)).toMatch(/already paid for/);
+  });
+
+  it('pushes the next step: connect across parties and add_transaction say the money is missing', async () => {
+    const ctx: ToolContext = { ...context(), draft: unbought() };
+    const c = await ok(ctx, 'connect', {
+      from: 'dam',
+      to: 'tank',
+      logic: 'constant',
+      k: 15,
+      carrier: 'water',
+      why: 'a month of water',
+    });
+    expect(String(c.note)).toMatch(/“Water utility” to “Home”.*add_purchase/);
+    const t = await ok(ctx, 'add_transaction', { flow: c.id, purpose: null });
+    expect(String(t.next)).toMatch(/add_counter_flow/);
+    expect((t.checks as { errors: string[] }).errors.join(' ')).toMatch(
+      /needs a money counter-flow/
+    );
+    expect(modelBrief(ctx.draft)).toMatch(
+      new RegExp(`Marked transactions with no money flow: ${c.id}`)
+    );
+    expect(modelBrief(ctx.draft)).toMatch(/\[transaction, unpaid\]/);
+    // A flow inside one party, or to a heat sink, is not a purchase.
+    const inside = await ok(ctx, 'connect', {
+      from: 'tank',
+      to: 'use',
+      logic: null,
+      k: null,
+      carrier: 'water',
+      why: null,
+    });
+    expect(inside.note).toBeUndefined();
+  });
+
+  it('the model brief shows carriers and their kinds', () => {
+    const brief = modelBrief(exampleById('water')!.model);
+    expect(brief).toMatch(/Carriers: water \(material, kL\), aud \(monetary, AUD\)\./);
+    expect(brief).toMatch(/supply: dam→tank .* water \[transaction ↔ water_bill\]/);
+    expect(brief).not.toMatch(/no money flow/);
+    expect(modelBrief(emptyModel())).toBe('The model is empty.');
   });
 });
