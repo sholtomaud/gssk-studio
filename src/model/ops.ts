@@ -29,6 +29,8 @@ export type Selection =
   /** Two or more nodes (FR-EDIT-011). */
   | { kind: 'nodes'; ids: string[] }
   | { kind: 'edge'; id: string }
+  /** A loose flow, not yet on symbols at both ends (FR-EDIT-017). */
+  | { kind: 'flow'; id: string }
   | { kind: 'boundary'; id: string }
   /** A zoom group, packed or as a frame (FR-GRP-001). */
   | { kind: 'group'; id: string }
@@ -36,10 +38,12 @@ export type Selection =
   | { kind: 'bundle'; id: string }
   | null;
 
-function allIds(m: StudioModel): Set<string> {
+/** Every id the model's things use: a new one must differ from all of them. */
+export function allIds(m: StudioModel): Set<string> {
   return new Set([
     ...m.nodes.map((n) => n.id),
     ...m.edges.map((e) => e.id),
+    ...(m._diagram.flows ?? []).map((f) => f.id),
     ...m._diagram.boundaries.map((b) => b.id),
     ...(m._diagram.groups ?? []).map((g) => g.id),
   ]);
@@ -163,6 +167,18 @@ export function removeNode(m: StudioModel, id: string): StudioModel {
     if (e.params.numerator_node === id) delete e.params.numerator_node;
   }
   for (const n of next.nodes) if (n.params?.price_node === id) delete n.params.price_node;
+  // A loose flow's end on it comes off, where the symbol was (FR-EDIT-017).
+  const gone = findNode(m, id);
+  for (const f of next._diagram.flows ?? []) {
+    if (f.origin === id) {
+      delete f.origin;
+      if (gone) f.from = { x: gone.visual.x, y: gone.visual.y };
+    }
+    if (f.target === id) {
+      delete f.target;
+      if (gone) f.to = { x: gone.visual.x, y: gone.visual.y };
+    }
+  }
   unpair(next);
   tidyGroups(next);
   tidyProcesses(next);
@@ -200,6 +216,11 @@ export function removeSelection(m: StudioModel, sel: Selection): StudioModel {
   if (sel.kind === 'bundle') return m;
   if (sel.kind === 'process') return removeProcess(m, sel.id);
   const next = cloneModel(m);
+  if (sel.kind === 'flow') {
+    next._diagram.flows = (next._diagram.flows ?? []).filter((f) => f.id !== sel.id);
+    if (!next._diagram.flows.length) delete next._diagram.flows;
+    return next;
+  }
   next._diagram.boundaries = next._diagram.boundaries.filter((b) => b.id !== sel.id);
   return next;
 }
@@ -220,6 +241,10 @@ export function renameNode(m: StudioModel, from: string, to: string): StudioMode
     if (e.params.control_nodes)
       e.params.control_nodes = e.params.control_nodes.map((c) => (c === from ? to : c));
     if (e.params.numerator_node === from) e.params.numerator_node = to;
+  }
+  for (const f of next._diagram.flows ?? []) {
+    if (f.origin === from) f.origin = to;
+    if (f.target === from) f.target = to;
   }
   tidyGroups(next, { from, to });
   renameInProcesses(next, from, to);
@@ -298,6 +323,8 @@ export function pruneSelection(m: StudioModel, sel: Selection): Selection {
     return selectNodes(selectedNodeIds(sel).filter((id) => m.nodes.some((n) => n.id === id)));
   }
   if (sel.kind === 'edge') return m.edges.some((e) => e.id === sel.id) ? sel : null;
+  if (sel.kind === 'flow')
+    return (m._diagram.flows ?? []).some((f) => f.id === sel.id) ? sel : null;
   if (sel.kind === 'group') return findGroup(m, sel.id) ? sel : null;
   if (sel.kind === 'bundle')
     return diagramView(m).bundles.some((b) => b.id === sel.id) ? sel : null;

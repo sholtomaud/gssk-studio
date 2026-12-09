@@ -22,6 +22,7 @@ import {
   type Transaction,
   type Group,
   type Icon,
+  type LooseFlow,
   type Process,
   type ProcessPathway,
   type Provenance,
@@ -345,6 +346,41 @@ export function normaliseModel(raw: unknown): ParseResult {
     });
   }
 
+  // Loose flows (FR-EDIT-017, ADR 0019): kept when both ends have a place; an end on a missing symbol comes off.
+  const flows: LooseFlow[] = [];
+  const point = (p: unknown) =>
+    isObj(p) && num(p.x) !== undefined && num(p.y) !== undefined
+      ? { x: p.x as number, y: p.y as number }
+      : undefined;
+  for (const rf of Array.isArray(diagram.flows) ? diagram.flows : []) {
+    if (!isObj(rf)) continue;
+    const from = point(rf.from);
+    const to = point(rf.to);
+    if (!from || !to) continue;
+    const id =
+      str(rf.id) && !taken.has(rf.id as string) ? (rf.id as string) : uniqueId('flow', taken);
+    taken.add(id);
+    const rp = isObj(rf.params) ? rf.params : {};
+    const f: LooseFlow = {
+      id,
+      logic: EDGE_LOGICS.includes(rf.logic as EdgeLogic) ? (rf.logic as EdgeLogic) : 'linear',
+      params: { k: num(rp.k) ?? 0.1 },
+      from,
+      to,
+    };
+    const control = str(rp.control_node);
+    if (control) f.params.control_node = control;
+    const threshold = num(rp.threshold);
+    if (threshold !== undefined) f.params.threshold = threshold;
+    if (str(rf.carrier)) f.carrier = str(rf.carrier);
+    if (str(rf.origin) && nodeIds.has(rf.origin as string)) f.origin = rf.origin as string;
+    if (str(rf.target) && nodeIds.has(rf.target as string)) f.target = rf.target as string;
+    const ff = parseForcing(rf.forcing);
+    if (ff) f.forcing = ff;
+    if (isObj(rf.visual) && rf.visual.sensor === true) f.visual = { sensor: true };
+    flows.push(f);
+  }
+
   const observations: ObservationSeries[] = [];
   const known = new Set([...nodes.map((n) => n.id), ...edges.map((e) => `flow:${e.id}`)]);
   for (const ro of Array.isArray(raw._observations) ? raw._observations : []) {
@@ -401,6 +437,7 @@ export function normaliseModel(raw: unknown): ParseResult {
       ...(groups.length ? { groups } : {}),
       ...(icons.length ? { icons } : {}),
       ...(processes.length ? { processes } : {}),
+      ...(flows.length ? { flows } : {}),
     },
     ...(observations.length ? { _observations: observations } : {}),
     ...(script && scriptHash ? { _energese: { source: script, modelHash: scriptHash } } : {}),

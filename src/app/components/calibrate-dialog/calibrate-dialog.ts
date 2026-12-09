@@ -175,7 +175,7 @@ export class CalibrateDialog extends BaseComponent {
     }
   }
 
-  /** Model comparison and the assumptions behind the numbers (#45, ADR 0019). */
+  /** Model comparison and the assumptions behind the numbers (#45, ADR 0020). */
   private comparison(r: CalibrationResult): HTMLElement[] {
     const out: HTMLElement[] = [];
     const c = r.comparison;

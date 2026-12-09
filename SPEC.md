@@ -187,6 +187,33 @@ to real data:
   - warnings: a carrier whose kind is unknown (no unit, or one that cannot tell); a symbol or
     flow carrying an id not in the carriers.
   - Not yet: matching an observation's unit to its target's, and a flow's carrier to its ends'.
+- **Flow types** (FR-EDIT-017): the palette's **Flows** lists carriers by kind, each drawn in its
+  kind's line style. Built in: energy (natural gas, electricity, wind, tide, sunlight, sound),
+  material (water, goods, food, oil, coal, petrol), information (data, code) and money (AUD, USD,
+  crypto tokens). The model's own carriers follow, in italics. A crypto token has no DTI built in
+  (the registry is not shipped): the person adds the token's own. **Add flow type…** adds a
+  carrier of the model's own (name; a UCUM unit, ISO 4217 currency or ISO 24165 DTI; a kind when
+  the unit cannot tell), edited and removed under Carriers. Dropping a flow type declares its
+  carrier in the model if no carrier has its id. Not yet: a personal library of flow types shared
+  across models (IndexedDB), and a colour or icon per carrier.
+
+#### 5.5.1 Odum and Odum's interblock array
+
+Odum and Odum, _Modeling for All Scales_ (2000), Appendix A, Fig. A.2 and Table A.1 (the TANK
+block's script in `GNSYSLIB.lix`), pass a four-slot array along every connector between blocks.
+Each slot maps onto the studio and the kernel:
+
+| Index | Slot             | Direction (Fig. A.2)                                        | Meaning                                                               | Here                                                                   |
+| ----- | ---------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 0     | **Code**         | forward                                                     | what flows (the carrier); −1 is unconnected                           | `carrier` on nodes and edges; a palette flow type                      |
+| 1     | **Force**        | backward, from the receiving block to the sender            | the driving quantity, such as the storage's Q that drives the outflow | implicit: the kernel reads the origin's level                          |
+| 2     | **Flow**         | forward (backward on the output side for pull-driven flows) | the rate J                                                            | the edge's J                                                           |
+| 3     | **Transformity** | forward                                                     | the quality of what flows (sej/J)                                     | kernel `quality_input` and quality accounting (not yet in the UI, #35) |
+
+In Table A.1 an unconnected input connector is set to `code = −1, force = flow = transformity = 0`.
+The studio's rule is the same: a flow with a loose end is not part of the model (FR-EDIT-017).
+Whether carriers have supertypes and subtypes (money over AUD and BTC, by dimensional analogy) is
+an open question (§20): Odum and Odum's Code is a flat integer.
 
 ### 5.6 Transactions (M13, FR-TRX-001)
 
@@ -322,6 +349,16 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   closes it. **Focus canvas** (F, or Ctrl/⌘+.) hides every panel and the same brings back the
   ones it hid. Which panels are open and pinned, and their sizes, are kept in this browser. The
   inspector stays closed when a symbol is selected; renaming one opens it.
+
+- **FR-EDIT-017** Flows from the palette (issue #29, ADR 0019). A flow type (§5.5) clicked, or
+  dragged onto empty canvas, places a **loose flow**: drawn in its kind's line style with a hollow
+  handle at each end. Dragging an end onto a symbol puts it there (filled handle); with both ends
+  on symbols it becomes a model edge under the same id, linear with k = 0.1 (constant out of a
+  constant), as a wired flow. A selected flow shows end handles too: dragging one off its symbol
+  makes the flow loose again, keeping its logic, rate, carrier and forcing; a process pathway or
+  half of a transaction refuses, saying why. A loose flow is an error (FR-VAL-001), is never sent to
+  the kernel, and is kept in `_diagram.flows` so it survives saving. A flow type dropped onto a
+  flow sets what it carries (undoable). Wiring from a port (FR-EDIT-003) is unchanged.
 
 ### 6.1 Packing and unpacking (M7a, FR-GRP-001)
 
@@ -486,7 +523,7 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
 
 - **FR-VAL-001** On every edit: errors (missing endpoints, duplicate or unusable ids, a logic
   missing its control or threshold, non-numeric values, a non-positive step, an end before the
-  start, more than 500,000 steps) and warnings (isolated symbols, flows into a source, flows out of
+  start, more than 500,000 steps, a flow with a loose end) and warnings (isolated symbols, flows into a source, flows out of
   a heat sink, long composite ids, forcing errors and forcing under `auto`, §12.3). Each names and
   links to the node or flow at fault.
 - **FR-VAL-002** On the canvas, a symbol or flow with an error has a soft, slowly pulsing red
@@ -530,7 +567,7 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   rates' correlation, and the calibrated model against the starting one: AIC, BIC and a
   likelihood-ratio test, the starting model being the calibrated one with these rates fixed (a
   declared nesting). The assumptions are stated beside them. This is the only p-value the studio
-  shows (ADR 0019). Nothing changes until **Apply rates**, which is
+  shows (ADR 0020). Nothing changes until **Apply rates**, which is
   one undoable edit; applied rates are rounded to six significant figures.
 
 ### 12.2 Sensitivity (M4, FR-SEN-001)
@@ -797,6 +834,11 @@ See [AGENTS.md](AGENTS.md#layout).
 2. Units: carriers declare units in the kernel schema; should the chart split axes by unit
    (small multiples) rather than sharing one?
 3. Is "Receiver" the right Odum name for `loop_limited`, or should it be "Self-limiting receptor"?
+4. Carrier supertypes and subtypes (issue #29): decide them by dimensional analogy (same UCUM
+   dimension and conservation law: water kL and oil L; AUD and BTC), with `kind` as the coarse
+   supertype? Energy carriers all reduce to joules but differ in transformity, so transformity may
+   need to be part of the type. And does a subtype change behaviour (a flow of oil into a "fuel"
+   storage) or only grouping and packed-group totals (§6.1)?
 
 ## 21. Glossary
 

@@ -251,6 +251,27 @@ export interface ModelEdge {
   visual?: EdgeVisual;
 }
 
+/**
+ * A flow on the diagram with at least one end not on a symbol (FR-EDIT-017,
+ * ADR 0019): placed from the palette's Flows, or a flow whose end was dragged
+ * off its symbol. Diagram data, never sent to the kernel; once both ends are
+ * on symbols it becomes a model edge under the same id.
+ */
+export interface LooseFlow {
+  id: string;
+  logic: EdgeLogic;
+  carrier?: string;
+  params: ModelEdge['params'];
+  forcing?: Forcing;
+  visual?: EdgeVisual;
+  /** The symbol each end is on, if it is on one. */
+  origin?: string;
+  target?: string;
+  /** Where each end lies when it is not on a symbol. */
+  from: Point;
+  to: Point;
+}
+
 export interface Boundary {
   id: string;
   x: number;
@@ -318,6 +339,8 @@ export interface StudioModel {
     icons?: Icon[];
     /** Interaction processes (ADR 0018). */
     processes?: Process[];
+    /** Flows not yet connected at both ends (FR-EDIT-017, ADR 0019). */
+    flows?: LooseFlow[];
   };
   /** Editor-only: observed data to fit runs against (M3). */
   _observations?: ObservationSeries[];

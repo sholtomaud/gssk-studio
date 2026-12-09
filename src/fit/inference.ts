@@ -1,6 +1,6 @@
 /**
  * Parameter uncertainty and model comparison for calibrated models (#45,
- * ADR 0019). Pure and unit-tested; no third-party code (ADR 0001).
+ * ADR 0020). Pure and unit-tested; no third-party code (ADR 0001).
  *
  * Every number here rests on stated assumptions, shown with it in the UI:
  * residuals independent and Gaussian with one variance (after each series is
