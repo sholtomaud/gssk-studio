@@ -7,6 +7,7 @@
  */
 import pin from '../../vendor/gssk/GSSK_PIN.json' with { type: 'json' };
 import { carrierProblems } from './carriers.ts';
+import { looseFlows, looseGaps } from './flows.ts';
 import { logicFor, symbolFor } from './catalogue.ts';
 import { transactionProblems } from './transactions.ts';
 import { assumedCount } from './provenance.ts';
@@ -173,6 +174,24 @@ export function validate(m: StudioModel): Issue[] {
         ref
       );
     }
+  }
+
+  // Loose flows (FR-EDIT-017, ADR 0019): drawn, not yet in the model the kernel runs.
+  for (const f of looseFlows(m)) {
+    const ref = { kind: 'edge' as const, id: f.id };
+    if (edgeIds.has(f.id) || nodeIds.has(f.id))
+      err('edge-dup', `The id “${f.id}” is used twice.`, ref);
+    const gaps = looseGaps(f);
+    err(
+      'flow-loose',
+      gaps.length
+        ? `Flow “${f.id}” has no ${gaps.map((g) => g.replace(/^an? /, '')).join(' or ')}: drag its loose ${gaps.length > 1 ? 'ends' : 'end'} onto a symbol. Until then the kernel does not see it.`
+        : `Flow “${f.id}” is not connected.`,
+      ref
+    );
+    for (const end of [f.origin, f.target])
+      if (end !== undefined && !nodeIds.has(end))
+        err('edge-end', `Flow “${f.id}” connects to a missing node “${end}”.`, ref);
   }
 
   // Energetic types and transactions (FR-TYP-001, FR-TRX-001).

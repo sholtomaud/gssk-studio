@@ -9,6 +9,17 @@ import { BaseComponent, define } from '../../core/base-component.ts';
 import { isNodeType, symbolFor } from '../../../model/catalogue.ts';
 import { describeForcing } from '../../../model/forcing.ts';
 import { kindOfCarrierId } from '../../../model/carriers.ts';
+import {
+  attachFlowEnd,
+  detachBlocker,
+  detachFlowEnd,
+  findLoose,
+  looseFlows,
+  moveFlowEnd,
+  placeFlow,
+  setFlowType,
+  type FlowEnd,
+} from '../../../model/flows.ts';
 import { isFillColour } from '../../../model/fill.ts';
 import {
   impliedPrice,
@@ -62,7 +73,9 @@ import {
   wireIn,
 } from '../../../model/processes.ts';
 import type {
+  Carrier,
   Group,
+  LooseFlow,
   ModelEdge,
   ModelNode,
   Point,
@@ -94,6 +107,7 @@ import { iconsOf } from '../../../model/icons.ts';
 import { marksFor } from '../../../model/provenance.ts';
 import type { ProposedChanges } from '../../../model/diff.ts';
 import { el, formatNumber, iconButton, svg } from '../../ui.ts';
+import { FLOW_DRAG_TYPE } from '../../flow-palette.ts';
 import style from './diagram-canvas.css?raw';
 
 export const NODE_DRAG_TYPE = 'application/x-gssk-node-type';
@@ -186,7 +200,12 @@ type Drag =
   /** Moving a process's chevron. */
   | { kind: 'process'; id: string; start: Point; applied: Point; key: string }
   /** Wiring a process's product to a symbol. */
-  | { kind: 'product'; id: string; to: Point };
+  | { kind: 'product'; id: string; to: Point }
+  /**
+   * Dragging a flow's end (FR-EDIT-017): a loose flow's, or a model edge's,
+   * which comes off its symbol once the pointer moves.
+   */
+  | { kind: 'flow-end'; id: string; end: FlowEnd; key: string; start: Point; moved: boolean };
 
 export class DiagramCanvas extends BaseComponent {
   private _model: StudioModel | null = null;
@@ -370,7 +389,8 @@ export class DiagramCanvas extends BaseComponent {
         (types.includes(NODE_DRAG_TYPE) ||
           types.includes(SENSOR_DRAG_TYPE) ||
           types.includes(TRANSACTION_DRAG_TYPE) ||
-          types.includes(PROCESS_DRAG_TYPE))
+          types.includes(PROCESS_DRAG_TYPE) ||
+          types.includes(FLOW_DRAG_TYPE))
       ) {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'copy';
@@ -618,6 +638,7 @@ export class DiagramCanvas extends BaseComponent {
     for (const e of view.edges) if (!e.visual?.process) this.renderEdge(m, e);
     for (const pr of processesOf(m)) this.renderProcess(m, pr);
     for (const b of view.bundles) this.renderBundle(m, b);
+    for (const f of looseFlows(m)) this.renderLoose(m, f);
     this.layers.overlay.append(...this.edgeBadges);
     for (const n of m.nodes) if (view.nodes.has(n.id)) this.renderNode(n);
     for (const g of view.packed) this.renderGroup(m, g);
@@ -1130,9 +1151,86 @@ export class DiagramCanvas extends BaseComponent {
           cx: curve.c2.x,
           cy: curve.c2.y,
           r: 5,
-        })
+        }),
+        // Its ends: drag one off its symbol to rewire it (FR-EDIT-017).
+        ...(detachBlocker(m, e.id) ? [] : this.endHandles(e.id, curve, true, true))
       );
     }
+  }
+
+  /**
+   * A flow's end handles (FR-EDIT-017): filled where the end is on a symbol,
+   * hollow where it is loose.
+   */
+  private endHandles(id: string, c: Curve, originOn: boolean, targetOn: boolean): SVGElement[] {
+    const one = (end: FlowEnd, at: Point, on: boolean) => {
+      const h = svg('circle', {
+        class: `flow-end${on ? ' on' : ''}`,
+        'data-flow-end': end,
+        'data-flow-id': id,
+        cx: at.x,
+        cy: at.y,
+        r: 6,
+      });
+      const t = svg('title');
+      t.textContent = on
+        ? `Drag to take this end off its symbol`
+        : `Loose ${end === 'origin' ? 'start' : 'end'}: drag onto a symbol`;
+      h.append(t);
+      return h;
+    };
+    return [one('origin', c.p0, originOn), one('target', c.p1, targetOn)];
+  }
+
+  /** Where a loose flow's ends lie: on its symbols' outlines, or at its free points. */
+  private looseCurve(m: StudioModel, f: LooseFlow): Curve {
+    const shape = (id: string | undefined) => {
+      const n = id === undefined ? undefined : findNode(m, id);
+      return n ? this.shapeOf(m, ownerOf(m, n.id)) : undefined;
+    };
+    const o = shape(f.origin);
+    const t = shape(f.target);
+    const toward0 = t ? t.visual : f.to;
+    const toward1 = o ? o.visual : f.from;
+    const p0 = o ? anchor(o, toward0) : f.from;
+    const p1 = t ? anchor(t, toward1) : f.to;
+    const d = { x: (p1.x - p0.x) / 3, y: (p1.y - p0.y) / 3 };
+    return {
+      p0,
+      c1: { x: p0.x + d.x, y: p0.y + d.y },
+      c2: { x: p1.x - d.x, y: p1.y - d.y },
+      p1,
+    };
+  }
+
+  /** A loose flow (FR-EDIT-017): drawn in its kind's style, with its ends to drag. */
+  private renderLoose(m: StudioModel, f: LooseFlow): void {
+    const curve = this.looseCurve(m, f);
+    const selected = this._selection?.kind === 'flow' && this._selection.id === f.id;
+    const kind = kindOfCarrierId(m, f.carrier);
+    const g = svg('g', {
+      class: `edge loose ${f.logic}${kind ? ` kind-${kind}` : ''}${selected ? ' selected' : ''}${this.mark(f.id)}`,
+      'data-flow': f.id,
+    });
+    const d = pathData(curve);
+    if (this._issues.has(f.id)) g.append(svg('path', { class: 'glow', d }));
+    g.append(
+      svg('path', { class: 'hit', d }),
+      svg('path', { class: 'line', d, 'marker-end': 'url(#arrow)' })
+    );
+    const title = svg('title');
+    title.textContent = `${f.id}${f.carrier ? `, carries ${f.carrier}` : ''}: not connected. Drag its loose ends onto symbols.`;
+    g.append(title);
+    const at = pointAt(curve, 0.5);
+    const b = this.badge(f.id, at.x, at.y);
+    if (b) {
+      b.setAttribute('data-flow', f.id);
+      this.edgeBadges.push(b);
+    }
+    this.layers.edges.append(g);
+    this.layers.overlay.append(
+      ...this.endHandles(f.id, curve, f.origin !== undefined, f.target !== undefined)
+    );
   }
 
   /** Where a packed group draws the small copy of a symbol inside it that flows reach. */
@@ -1528,6 +1626,25 @@ export class DiagramCanvas extends BaseComponent {
       this.select({ kind: 'bundle', id: bundle.getAttribute('data-bundle') ?? '' });
       return;
     }
+    const flowEnd = target.closest('[data-flow-end]');
+    if (flowEnd) {
+      this.drag = {
+        kind: 'flow-end',
+        id: flowEnd.getAttribute('data-flow-id') ?? '',
+        end: flowEnd.getAttribute('data-flow-end') === 'origin' ? 'origin' : 'target',
+        key,
+        start: p,
+        moved: false,
+      };
+      this.root.classList.add('wiring');
+      this.root.setPointerCapture(e.pointerId);
+      return;
+    }
+    const loose = target.closest('[data-flow]');
+    if (loose) {
+      this.select({ kind: 'flow', id: loose.getAttribute('data-flow') ?? '' });
+      return;
+    }
     const port = target.closest('[data-port]');
     const productPort = target.closest('[data-process-out]');
     const proc = target.closest('[data-process]');
@@ -1788,6 +1905,27 @@ export class DiagramCanvas extends BaseComponent {
           );
         break;
       }
+      case 'flow-end': {
+        if (!d.moved && Math.hypot(p.x - d.start.x, p.y - d.start.y) * this.view.s < 4) break;
+        let model: StudioModel;
+        if (findLoose(m, d.id)) model = moveFlowEnd(m, d.id, d.end, p);
+        else {
+          const why = detachBlocker(m, d.id);
+          if (why) {
+            this.drag = null;
+            this.root.classList.remove('wiring');
+            this.dispatchEvent(new CustomEvent('diagram-hint', { detail: why, bubbles: true }));
+            break;
+          }
+          model = detachFlowEnd(m, d.id, d.end, p);
+        }
+        d.moved = true;
+        this.emit({ model, label: `Move an end of ${d.id}`, coalesce: d.key });
+        for (const x of this.root.querySelectorAll('.drop-target'))
+          x.classList.remove('drop-target');
+        this.dropTarget(e)?.closest('[data-node]')?.classList.add('drop-target');
+        break;
+      }
       case 'wire': {
         d.to = p;
         const from = findNode(m, d.from);
@@ -1873,6 +2011,21 @@ export class DiagramCanvas extends BaseComponent {
             label: `${d.from} controls ${edgeId}`,
             select: { kind: 'process', id },
           });
+      }
+    } else if (d?.kind === 'flow-end' && m) {
+      const nodeId = this.dropTarget(e)?.closest('[data-node]')?.getAttribute('data-node');
+      if (!d.moved) {
+        this.select(findLoose(m, d.id) ? { kind: 'flow', id: d.id } : { kind: 'edge', id: d.id });
+      } else if (nodeId && findLoose(m, d.id)) {
+        const { model, edge } = attachFlowEnd(m, d.id, d.end, nodeId);
+        this.emit({
+          model,
+          label: `Move an end of ${d.id}`,
+          coalesce: d.key,
+          select: { kind: edge ? 'edge' : 'flow', id: d.id },
+        });
+      } else {
+        this.select({ kind: 'flow', id: d.id });
       }
     } else if (d?.kind === 'product' && m) {
       const nodeId = this.dropTarget(e)?.closest('[data-node]')?.getAttribute('data-node');
@@ -2005,6 +2158,27 @@ export class DiagramCanvas extends BaseComponent {
 
   private onDrop(e: DragEvent): void {
     if (this._preview) return;
+    if (e.dataTransfer?.types.includes(FLOW_DRAG_TYPE) && this._model) {
+      e.preventDefault();
+      let type: Carrier;
+      try {
+        type = JSON.parse(e.dataTransfer.getData(FLOW_DRAG_TYPE)) as Carrier;
+      } catch {
+        return;
+      }
+      if (!type?.id) return;
+      const p = this.toModel(e);
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      const onto =
+        hit?.closest('[data-edge]')?.getAttribute('data-edge') ??
+        hit?.closest('[data-flow]')?.getAttribute('data-flow');
+      this.placeFlowType(
+        type,
+        onto ? undefined : { x: snap(p.x, GRID), y: snap(p.y, GRID) },
+        onto ?? undefined
+      );
+      return;
+    }
     if (e.dataTransfer?.types.includes(PROCESS_DRAG_TYPE) && this._model) {
       e.preventDefault();
       const p = this.toModel(e);
@@ -2103,6 +2277,42 @@ export class DiagramCanvas extends BaseComponent {
     const { model, id } = createProcess(m, p);
     this.reveal(p);
     this.emit({ model, label: 'Add interaction', select: { kind: 'process', id } });
+  }
+
+  /**
+   * A flow type from the palette (FR-EDIT-017): onto a flow (`onto`), it sets
+   * what that flow carries; otherwise it places a loose flow at `at`, or at
+   * the viewport centre.
+   */
+  placeFlowType(type: Carrier, at?: Point, onto?: string): void {
+    const m = this._model;
+    if (!m) return;
+    const label = type._label ?? type.id;
+    if (onto) {
+      const model = setFlowType(m, onto, type);
+      if (model === m) return;
+      const select: Selection = findLoose(m, onto)
+        ? { kind: 'flow', id: onto }
+        : { kind: 'edge', id: onto };
+      this.emit({ model, label: `${onto} carries ${label}`, select });
+      return;
+    }
+    let p = at;
+    if (!p) {
+      // Below the viewport centre, clear of symbols and of loose flows placed before.
+      const c = this.centre();
+      const clear = (q: Point) =>
+        m.nodes.every((n) => Math.hypot(n.visual.x - q.x, n.visual.y - q.y) >= SIZE) &&
+        looseFlows(m).every(
+          (f) => Math.hypot((f.from.x + f.to.x) / 2 - q.x, (f.from.y + f.to.y) / 2 - q.y) >= 30
+        );
+      const spots = Array.from({ length: 24 }, (_, i) => ({ x: c.x, y: c.y + i * 40 }));
+      const spot = spots.find(clear) ?? c;
+      p = { x: snap(spot.x, GRID), y: snap(spot.y, GRID) };
+    }
+    const { model, id } = placeFlow(m, type, p);
+    this.reveal(p);
+    this.emit({ model, label: `Add ${label} flow`, select: { kind: 'flow', id } });
   }
 
   place(type: string, at?: Point): void {
