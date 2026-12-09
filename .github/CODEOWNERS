@@ -1,0 +1,9 @@
+# Changes to the verification harness need the maintainer's review: the proof seal, its
+# ledger and config, CI workflows, git hooks, and the pinned kernel (NFR-KER-001).
+proof-lock.json @sholtomaud
+PROOF_CHANGELOG.md @sholtomaud
+uplift.config.json @sholtomaud
+.githooks/ @sholtomaud
+.github/CODEOWNERS @sholtomaud
+.github/workflows/ @sholtomaud
+vendor/gssk/ @sholtomaud
