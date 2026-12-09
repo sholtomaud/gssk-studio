@@ -359,6 +359,18 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   half of a transaction refuses, saying why. A loose flow is an error (FR-VAL-001), is never sent to
   the kernel, and is kept in `_diagram.flows` so it survives saving. A flow type dropped onto a
   flow sets what it carries (undoable). Wiring from a port (FR-EDIT-003) is unchanged.
+- **FR-EDIT-018** Tidy diagram (issue #31), in the energese style. The toolbar's **Tidy** button
+  (and the assistant's `tidy_layout`) ranks symbols by depth from the sources, the stand-in for
+  transformity until quality accounting reaches the studio: sources on the left, each symbol a
+  rank right of what feeds it, money ranked against the goods it pays for, heat sinks under their
+  parents, symbols ordered within a rank to keep flows straight. Packed groups are laid out inside,
+  then placed as one; each boundary is refitted round what it held, its sources outside. Flow bends
+  are reset: forward flows bow round any symbol in their way, feedback runs back over the top.
+  With several symbols selected only they are tidied, clear of the rest. One undo step; layout
+  only, so the model hash and runs are untouched. Symbols the assistant adds without a position
+  and wires up are placed the same way, around the existing ones, when its turn ends; `place` puts
+  one beside another. The checks list (info) symbols that overlap, flows through a symbol, a heat
+  sink above what drains into it, and money running the same way as its goods.
 
 ### 6.1 Packing and unpacking (M7a, FR-GRP-001)
 

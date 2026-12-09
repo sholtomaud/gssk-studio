@@ -69,6 +69,7 @@ import {
   type StudioModel,
 } from '../model/types.ts';
 import { validate } from '../model/validate.ts';
+import { layoutIssues, placeAdded, placeBeside, tidyLayout } from '../diagram/layout.ts';
 
 /** A tool as offered to a provider: name, what it does, and a strict JSON Schema for its arguments. */
 export interface ToolSpec {
@@ -119,6 +120,22 @@ export interface ToolContext {
   /** Check and run an Energese script in the script sandbox (ADR 0013), building on `previous`. */
   runEnergese?: (source: string, previous: StudioModel) => Promise<EnergeseOutcome>;
   now?: () => string;
+  /** Symbols added this turn without a position: placed by rank when the turn ends (issue #31). */
+  unplaced?: Set<string>;
+}
+
+/**
+ * Place the symbols the turn added without a position around the fixed ones
+ * (issue #31), as one step. Leaves the draft alone when nothing moves.
+ */
+export function placeUnplaced(ctx: ToolContext): void {
+  const ids = [...(ctx.unplaced ?? [])].filter((id) => findNode(ctx.draft, id));
+  ctx.unplaced?.clear();
+  if (ids.length === 0) return;
+  const next = placeAdded(ctx.draft, ids);
+  if (next === ctx.draft) return;
+  ctx.draft = next;
+  ctx.steps.push(`Place ${ids.length} new symbol${ids.length === 1 ? '' : 's'} by rank`);
 }
 
 /** What running an Energese script gave: the model it builds, or why it did not build. */
@@ -296,6 +313,28 @@ export const TOOLS: readonly ToolSpec[] = [
     name: 'move',
     description: 'Move a symbol on the canvas.',
     parameters: schema({ id: str('The symbol id'), x: num('Canvas x'), y: num('Canvas y') }),
+  },
+  {
+    name: 'place',
+    description:
+      'Put a symbol beside another, the way Odum lays out by energy quality: left of what it feeds, right of what feeds it, a heat sink below. Use this rather than move when you can; it keeps clear of the other symbols.',
+    parameters: schema({
+      id: str('The symbol to put'),
+      beside: str('The symbol it goes beside'),
+      side: oneOf(['left', 'right', 'above', 'below'], 'Which side of it'),
+    }),
+  },
+  {
+    name: 'tidy_layout',
+    description:
+      'Tidy the diagram in the energese style: sources on the left, ranks left to right by depth from them, heat sinks under their parents, feedback over the top, flows clear of symbols. Only layout changes. Symbols you add without x and y are placed around the existing ones at the end of your turn anyway; call this when the whole diagram is untidy or the person asks.',
+    parameters: schema({
+      ids: {
+        type: ['array', 'null'],
+        items: { type: 'string' },
+        description: 'Tidy only these symbols, around the rest; null for the whole diagram',
+      },
+    }),
   },
   {
     name: 'remove',
@@ -604,7 +643,7 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
     case 'describe_model':
       return describe(m);
     case 'get_checks':
-      return validate(m).map((i) => ({
+      return [...validate(m), ...layoutIssues(m)].map((i) => ({
         severity: i.severity,
         message: i.message,
         ...(i.ref ? { on: i.ref.id } : {}),
@@ -624,6 +663,7 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
       const y = n(a, 'y');
       const spot = x !== undefined && y !== undefined ? { x, y } : freeSpot(m);
       const { model, id } = addNode(m, type, spot, label);
+      if (x === undefined || y === undefined) (ctx.unplaced ??= new Set()).add(id);
       const added = findNode(model, id)!;
       const marked: string[] = [];
       const value = n(a, 'value');
@@ -854,7 +894,40 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
       const y = n(a, 'y');
       if (x === undefined || y === undefined) refuse('Give x and y.');
       commit(moveNode(m, id, { x, y }), `Move “${labelOf(m, id)}”`);
+      ctx.unplaced?.delete(id);
       return { id };
+    }
+
+    case 'place': {
+      const id = node(s(a, 'id')).id;
+      const beside = node(s(a, 'beside')).id;
+      const side = s(a, 'side');
+      if (side !== 'left' && side !== 'right' && side !== 'above' && side !== 'below')
+        refuse('Give side: left, right, above or below.');
+      if (id === beside) refuse('A symbol cannot go beside itself.');
+      const next = placeBeside(m, id, beside, side);
+      commit(
+        next,
+        `Put “${labelOf(m, id)}” ${side === 'left' || side === 'right' ? `${side} of` : side} “${labelOf(m, beside)}”`
+      );
+      ctx.unplaced?.delete(id);
+      const at = findNode(next, id)!.visual;
+      return { id, at: [at.x, at.y] };
+    }
+
+    case 'tidy_layout': {
+      const ids = Array.isArray(a.ids)
+        ? a.ids.filter((x): x is string => typeof x === 'string')
+        : undefined;
+      for (const id of ids ?? []) node(id);
+      const next = tidyLayout(m, ids ? { ids } : {});
+      if (JSON.stringify(next) === JSON.stringify(m)) return { tidied: 0, note: 'Already tidy.' };
+      commit(next, ids ? `Tidy ${ids.length} symbols` : 'Tidy the diagram');
+      for (const id of ids ?? ctx.draft.nodes.map((x) => x.id)) ctx.unplaced?.delete(id);
+      return {
+        tidied: ids?.length ?? next.nodes.length,
+        layout: layoutIssues(next).map((i) => i.message),
+      };
     }
 
     case 'remove': {

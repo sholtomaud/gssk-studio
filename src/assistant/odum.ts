@@ -289,7 +289,7 @@ A model without losses fills forever and is unrealistically conserving; losses a
 - **Heat sinks** at the bottom; money loops usually run along the top or between units, against the goods.
 - Feedbacks from right to left show high-quality units controlling and serving the ones that feed them.
 
-This app does not enforce the layout, but following it makes a diagram readable at a glance.`,
+This app does not enforce the layout, but following it makes a diagram readable at a glance. **Tidy diagram** (the toolbar, or tidy_layout) applies it: sources on the left, ranks by depth from them, heat sinks below, feedback over the top.`,
     see: ['boundary', 'emergy', 'producer', 'consumer'],
   },
   {
