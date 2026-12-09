@@ -21,7 +21,7 @@ import { serialiseModel } from '../../../model/io.ts';
 import type { StudioModel } from '../../../model/types.ts';
 import { assistantGate, assistantReady, onAssistantChange } from '../../assistant-state.ts';
 import { renderMarkdown } from '../../markdown.ts';
-import { el, icon, iconButton } from '../../ui.ts';
+import { el, icon } from '../../ui.ts';
 import type { EditDetail } from '../diagram-canvas/diagram-canvas.ts';
 import style from './assistant-panel.css?raw';
 
@@ -87,8 +87,6 @@ export class AssistantPanel extends BaseComponent {
     });
     this.sendBtn = el('button', { type: 'button', class: 'primary', text: 'Send' });
     this.sendBtn.onclick = () => void this.send();
-    const close = iconButton('x', 'Close the assistant');
-    close.onclick = () => this.dispatchEvent(new CustomEvent('assistant-close', { bubbles: true }));
     const settings = el(
       'a',
       {
@@ -106,8 +104,8 @@ export class AssistantPanel extends BaseComponent {
         {},
         el('h3', { text: 'Assistant' }),
         el('span', { class: 'spacer' }),
-        settings,
-        close
+        // The studio adds its pin and close controls here (issue #27).
+        settings
       ),
       this.using,
       this.log,

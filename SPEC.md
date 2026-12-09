@@ -314,6 +314,14 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   a divisor or subtraction with more than one control is an error. Deleting a pathway deletes
   its process. A plain interaction flow from an older model draws as a gate on the flow and
   offers **Make it a process**.
+- **FR-EDIT-016** Panels (issue #27). The four panels around the canvas (Symbols, Results,
+  Inspector, Assistant) each have **close** and **pin** controls and a resize handle on their
+  inner edge (drag, or arrow keys when focused). A closed panel reopens from the toolbar's
+  **Panels** menu (the Assistant also from its own button). An unpinned panel folds to a thin tab
+  at its edge; the tab opens it over the canvas, and using the canvas, Escape or tabbing away
+  closes it. **Focus canvas** (F, or Ctrl/⌘+.) hides every panel and the same brings back the
+  ones it hid. Which panels are open and pinned, and their sizes, are kept in this browser. The
+  inspector stays closed when a symbol is selected; renaming one opens it.
 
 ### 6.1 Packing and unpacking (M7a, FR-GRP-001)
 

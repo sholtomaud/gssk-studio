@@ -64,6 +64,7 @@ const ICONS: Record<string, string> = {
   spread: '<path d="M3 12c4-6 14-6 18 0"/><path d="M3 12c4 6 14 6 18 0"/><path d="M3 12h18"/>',
   frame: '<rect x="3" y="5" width="18" height="14" rx="1" stroke-dasharray="3 2"/>',
   table: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16"/>',
+  panels: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M8 4v16M16 4v11M8 15h13"/>',
   cpu: '<rect x="6" y="6" width="12" height="12" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
 };
 
