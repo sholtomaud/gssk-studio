@@ -85,6 +85,68 @@
   width: 30px;
   height: 30px;
 }
+/* Flows (FR-EDIT-017): one arrow per flow type, in Odum's line style for its kind. */
+:host .palette .flows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+:host .palette .flows h3,
+:host .palette .flows h4 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+:host .palette .flows h4 {
+  font-weight: 500;
+  margin-top: 4px;
+}
+:host .palette svg.flow-icon {
+  width: 30px;
+  height: 14px;
+  color: var(--ink-flow);
+}
+:host .palette svg.flow-icon .shaft {
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+:host .palette svg.flow-icon .head {
+  fill: currentColor;
+}
+:host .palette svg.flow-icon.kind-monetary .shaft {
+  stroke-dasharray: 5 3;
+}
+:host .palette svg.flow-icon.kind-information .shaft {
+  stroke-dasharray: 1.5 3;
+  stroke-linecap: round;
+}
+:host .palette .flow-type.custom span {
+  font-style: italic;
+}
+:host .palette .add-flow-type summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--text-secondary);
+  padding: 4px 2px;
+}
+:host .palette .flow-type-form {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+}
+:host .palette .flow-type-form label {
+  display: grid;
+  gap: 2px;
+}
+:host .palette .flow-type-form button {
+  cursor: pointer;
+  font-size: 12px;
+  flex-direction: row;
+}
 :host .centre {
   flex: 1;
   min-width: 0;

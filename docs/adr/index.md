@@ -20,3 +20,4 @@
 | [0016](0016-assistant-edits-through-the-apps-own-operations.md) | The assistant edits through the app's own operations, marking every number it sets |
 | [0017](0017-a-library-of-building-blocks.md)                    | Proposed: a library of reusable, cited, checked blocks in its own repository       |
 | [0018](0018-interactions-are-production-processes.md)           | An interaction is a production process: one chevron, its pathways as flows         |
+| [0019](0019-loose-flows-are-diagram-data.md)                    | A flow not yet connected is diagram data                                           |

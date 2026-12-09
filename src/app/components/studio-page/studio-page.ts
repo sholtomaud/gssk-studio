@@ -34,6 +34,8 @@ import { getModel, saveModel } from '../../../store/models.ts';
 import { importNotes } from '../../import-notes.ts';
 import { simWorker } from '../../sim-client.ts';
 import { symbolIcon } from '../../symbol-icon.ts';
+import { FlowPalette } from '../../flow-palette.ts';
+import { findLoose } from '../../../model/flows.ts';
 import { downloadBlob, downloadText, el, icon, iconButton, toast } from '../../ui.ts';
 import { diagramSvg, svgToPng } from '../../diagram-export.ts';
 import {
@@ -139,6 +141,7 @@ export class StudioPage extends BaseComponent {
   private redoBtn!: HTMLButtonElement;
   private runBtn!: HTMLButtonElement;
   private checksBadge!: HTMLElement;
+  private flows!: FlowPalette;
 
   /** Which panels are open, pinned, and how big; kept in this browser (issue #27). */
   private layout: Layout = loadLayout();
@@ -378,7 +381,18 @@ export class StudioPage extends BaseComponent {
       });
     };
     grid.append(frame, sensor, transaction);
-    const palette = el('aside', { class: 'palette', 'aria-label': 'Symbols' }, grid);
+    // Flow types (FR-EDIT-017): a click places a loose flow; a drop onto a flow sets its type.
+    this.flows = new FlowPalette({
+      model: () => this.model,
+      use: (type) => this.canvas.placeFlowType(type),
+      commit: (model, label) => this.commit({ model, label }),
+    });
+    const palette = el(
+      'aside',
+      { class: 'palette', 'aria-label': 'Symbols' },
+      grid,
+      this.flows.element
+    );
 
     this.canvas = document.createElement('diagram-canvas') as DiagramCanvas;
     this.inspector = document.createElement('inspector-panel') as InspectorPanel;
@@ -893,8 +907,10 @@ export class StudioPage extends BaseComponent {
   }
 
   private select(s: Selection): void {
-    // Selecting a symbol or flow packed out of sight unpacks what hides it (FR-GRP-001).
     const m = this.model;
+    // A check names a loose flow as a flow (FR-EDIT-017).
+    if (s?.kind === 'edge' && m && findLoose(m, s.id)) s = { kind: 'flow', id: s.id };
+    // Selecting a symbol or flow packed out of sight unpacks what hides it (FR-GRP-001).
     const ends =
       s?.kind === 'node'
         ? [s.id]
@@ -958,6 +974,7 @@ export class StudioPage extends BaseComponent {
     }
     this.canvas.issues = marks;
     this.canvas.selection = this.selection;
+    this.flows.refresh();
     const shown = this.preview && this.preview.base === m ? this.preview.draft : m;
     this.canvas.preview = shown === m ? null : proposedChanges(m, shown);
     this.canvas.model = shown;
