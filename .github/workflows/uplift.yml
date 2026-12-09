@@ -1,0 +1,39 @@
+name: Agentic uplift
+
+# Audit-only: builds the agentic-uplift JSON APIs and cockpit into _site and keeps them as a
+# workflow artifact. It never deploys GitHub Pages, which serves the studio itself (ci.yml,
+# `deploy`). agentic-uplift has no release tag yet, so the action is pinned to a main commit.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: uplift-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: audit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Audit, proof check and cockpit (no Pages deploy)
+        uses: sholtomaud/agentic-uplift@cd50dbde07f80ad81f470bad8843b75b4da52cfd # main (2026-12)
+        with:
+          deploy-pages: 'false'
+          out-dir: _site
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agentic-uplift
+          path: _site
+          retention-days: 30

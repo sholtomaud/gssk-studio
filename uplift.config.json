@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "projectName": "gssk-studio",
+  "proofLock": {
+    "harnessPaths": [
+      ".github/CODEOWNERS",
+      ".github/workflows/ci.yml",
+      ".github/workflows/uplift.yml",
+      "package.json#scripts",
+      "tsconfig.json",
+      "vite.config.ts",
+      "playwright.config.ts",
+      "uplift.config.json",
+      "scripts/gssk-verify.ts",
+      "scripts/bundle-size.ts",
+      "scripts/serve-pages.ts",
+      "vendor/gssk/GSSK_PIN.json",
+      "tests/kernel/helpers.ts",
+      "tests/kernel/__snapshots__/run.test.ts.snap",
+      "tests/e2e/fixtures.ts",
+      "tests/e2e/helpers.ts"
+    ],
+    "testRoots": ["tests"],
+    "testFilePatterns": [".test.ts", ".spec.ts"]
+  },
+  "limits": {
+    "securityDays": 7,
+    "bugDays": 30,
+    "featureDays": 180
+  },
+  "gate": {
+    "maxOpenAgentPrs": 2,
+    "requireProofSeal": true
+  }
+}
