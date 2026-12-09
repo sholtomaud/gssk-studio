@@ -175,6 +175,33 @@ export class CalibrateDialog extends BaseComponent {
     }
   }
 
+  /** Model comparison and the assumptions behind the numbers (#45, ADR 0019). */
+  private comparison(r: CalibrationResult): HTMLElement[] {
+    const out: HTMLElement[] = [];
+    const c = r.comparison;
+    if (c) {
+      const lrt = c.lrt
+        ? ` Likelihood-ratio test of ${c.lrt.full} against ${c.lrt.reduced} (nested: the starting model is the calibrated one with these rates fixed): χ² = ${formatNumber(c.lrt.statistic)} on ${c.lrt.df} df, p = ${c.lrt.p < 1e-4 ? '< 0.0001' : formatNumber(c.lrt.p)}.`
+        : '';
+      out.push(
+        el('p', {
+          class: 'comparison',
+          'data-comparison': '',
+          text: `AIC prefers the ${c.preferredByAic} (ΔAIC ${formatNumber(c.deltaAic)}); BIC prefers the ${c.preferredByBic} (ΔBIC ${formatNumber(c.deltaBic)}).${lrt}`,
+        })
+      );
+    }
+    const assumptions = r.uncertainty?.assumptions;
+    if (assumptions)
+      out.push(
+        el('p', {
+          class: 'note',
+          text: `Intervals and comparison assume: ${assumptions.join(' ')}`,
+        })
+      );
+    return out;
+  }
+
   /** Step 3: before and after; apply or discard. */
   private show(r: CalibrationResult): void {
     const rateRows = r.rates.map((x) =>
@@ -185,6 +212,11 @@ export class CalibrateDialog extends BaseComponent {
         el('td', { text: formatNumber(x.before) }),
         el('td', { text: formatNumber(x.after) }),
         el('td', { text: x.se === null ? '—' : `± ${formatNumber(x.se)}` }),
+        el('td', {
+          text: x.interval
+            ? `${formatNumber(x.interval[0])} – ${formatNumber(x.interval[1])}`
+            : '—',
+        }),
         x.informed
           ? el('td', { text: '' })
           : el('td', { class: 'flag', text: 'not informed by the data: unchanged' })
@@ -219,7 +251,7 @@ export class CalibrateDialog extends BaseComponent {
       el(
         'table',
         { class: 'rates-result' },
-        el('thead', {}, th('Rate', 'Before', 'After', 'Std. error', '')),
+        el('thead', {}, th('Rate', 'Before', 'After', 'Std. error', '95% interval', '')),
         el('tbody', {}, ...rateRows)
       ),
       el(
@@ -232,6 +264,7 @@ export class CalibrateDialog extends BaseComponent {
         class: 'note',
         text: 'Standard errors are linearised at the optimum (σ²(JᵀJ)⁻¹, on the log-rate scale) and assume independent errors; read them as indicative. A dash means they cannot be estimated: too few observations, or a rate the data do not inform.',
       }),
+      ...this.comparison(r),
       el('div', { class: 'row' }, el('span', { class: 'spacer' }), discard, apply)
     );
   }

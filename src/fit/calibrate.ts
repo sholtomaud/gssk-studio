@@ -11,6 +11,7 @@ import { canonicalJson, toKernelModel } from '../model/kernel-json.ts';
 import { cloneModel, type StudioModel } from '../model/types.ts';
 import type { GsskKernel } from '../sim/gssk.ts';
 import { columnsFor } from '../sim/run.ts';
+import { compareModels, parameterUncertainty, type Comparison } from './inference.ts';
 import { LevenbergMarquardt, type LmStop } from './lm.ts';
 import { fitSeries, interpolate, type FitStats } from './stats.ts';
 
@@ -20,6 +21,11 @@ export interface CalibratedRate {
   after: number;
   /** Linearised standard error of k at the optimum, or null if not estimable. */
   se: number | null;
+  /**
+   * Approximate 95% interval for k: exp(ln k ± t·se) from the log-rate fit,
+   * so it stays positive and is not symmetric. Null if not estimable.
+   */
+  interval?: [number, number] | null;
   /** False when the observations barely change with this rate. */
   informed: boolean;
 }
@@ -43,7 +49,28 @@ export interface CalibrationResult {
   stop: LmStop;
   /** The model with the calibrated rates; the caller decides whether to keep it. */
   model: StudioModel;
+  /** Joint uncertainty of the fitted log-rates (#45), or null if not estimable. */
+  uncertainty?: {
+    level: number;
+    /** Residual degrees of freedom, n − p. */
+    df: number;
+    /** Correlation of the fitted log-rates, in the order of `rates`. */
+    correlation: number[][];
+    assumptions: string[];
+  } | null;
+  /**
+   * The calibrated model against the starting one, on the same observations.
+   * The starting model is the calibrated one with these rates fixed, so the
+   * nesting is declared and a likelihood-ratio test applies.
+   */
+  comparison?: Comparison;
 }
+
+export const ASSUMPTIONS = [
+  'Residuals are independent and Gaussian with one variance, after each series is divided by its spread.',
+  'The model is close to linear in the log-rates near the optimum (linearised intervals).',
+  'Observations are not autocorrelated; series sampled densely in time usually are, which makes intervals too narrow.',
+];
 
 export class CalibrationError extends Error {
   constructor(message: string) {
@@ -193,6 +220,14 @@ export class CalibrationSession {
     const s = this.lm.state;
     const after = s.theta.map(Math.exp);
     const seTheta = this.lm.standardErrors();
+    const Jopt = this.lm.jacobianAtOptimum();
+    const u = parameterUncertainty(Jopt, s.sse, s.theta, 0.95);
+    const n = Jopt.length;
+    const comparison = compareModels(
+      { name: 'starting rates', sse: this.sse0, n, p: 0 },
+      { name: 'calibrated rates', sse: s.sse, n, p: s.theta.length },
+      { reduced: 'starting rates' }
+    );
     const J = this.lm.jacobian;
     const colNorm = (j: number) => Math.sqrt(J.reduce((a, row) => a + (row[j] ?? 0) ** 2, 0));
     const norms = this.edgeIds.map((_, j) => colNorm(j));
@@ -213,6 +248,9 @@ export class CalibrationSession {
         before: this.before[j] ?? NaN,
         after: model.edges.find((e) => e.id === edgeId)?.params.k ?? NaN,
         se: seTheta ? (after[j] ?? 0) * (seTheta[j] ?? 0) : null,
+        interval: u
+          ? [Math.exp(u.intervals[j]?.[0] ?? NaN), Math.exp(u.intervals[j]?.[1] ?? NaN)]
+          : null,
         informed: biggest > 0 && (norms[j] ?? 0) > biggest * 1e-6,
       })),
       fits: this.obs.map((o, i) => ({
@@ -228,6 +266,10 @@ export class CalibrationSession {
       runs: s.evaluations,
       stop: s.stop,
       model,
+      uncertainty: u
+        ? { level: u.level, df: u.df, correlation: u.correlation, assumptions: ASSUMPTIONS }
+        : null,
+      comparison,
     };
   }
 }
