@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "9870430123bc5347a42134503fa5fb2624174b4d98ba9174d5b5cfbd39bfc1c6",
+  "rootSha256": "1c5ba4a47dd0e857ffcdc731107ff06d61ee79595e0b5520fd9b5eb88cdb38bf",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -51,7 +51,7 @@
     {
       "path": "tests/e2e/assistant.spec.ts",
       "zone": "tests",
-      "sha256": "04958075e8f4dd4bf38982744287054fc6dfe73c01532e523ebbd7f682f064a6"
+      "sha256": "8575544dfc17867b2a9eff40294122a8f1c53b0a435ce1b86f066456b1e98f81"
     },
     {
       "path": "tests/e2e/calibrate.spec.ts",
@@ -74,6 +74,11 @@
       "sha256": "9bc4e05ad4571b1c1a55ad9dad9813ba750e5eb1841638b6647c786c51fc592f"
     },
     {
+      "path": "tests/e2e/flows.spec.ts",
+      "zone": "tests",
+      "sha256": "a4131421860152f1445dc5e475d0a4a212136af511eac7f9934b4b320b1f4735"
+    },
+    {
       "path": "tests/e2e/forcing.spec.ts",
       "zone": "tests",
       "sha256": "11470491c6a3e29b8768db33e41b36ff2fd8ce1c25ca09d29d01f480e5cfc484"
@@ -94,6 +99,11 @@
       "sha256": "3383302e3dd292a9009b2a0d12b1880e34e3eb79c25fd6180419ac84aaae38d8"
     },
     {
+      "path": "tests/e2e/panels.spec.ts",
+      "zone": "tests",
+      "sha256": "78e12515d92534f6fd464de1fb1bde50ac6a00debbddf67d15201c6db2497a97"
+    },
+    {
       "path": "tests/e2e/privacy.spec.ts",
       "zone": "tests",
       "sha256": "14058b41a77d9b9f87a8b74dc5e0911dbf17c8ed56542318ccfea1b3af4cde95"
@@ -104,9 +114,14 @@
       "sha256": "54ef20fb80fdae3270abc0dfadd81c02216cb549f7cd013df5034d4ef2b4de94"
     },
     {
+      "path": "tests/e2e/solver.spec.ts",
+      "zone": "tests",
+      "sha256": "072e4e4737c0acc30853254863961839f93ba273d758cda002c3fe3eacf643bd"
+    },
+    {
       "path": "tests/e2e/studio.spec.ts",
       "zone": "tests",
-      "sha256": "3ed3dfcc1c0d64891ca1573cc1cf836b114bbaf02d0774a5d4b0875a510c985e"
+      "sha256": "6d37735af27cb5786ff10f0570fd3a7c63f10e739cd21ae0d25b391b8e6961e5"
     },
     {
       "path": "tests/e2e/transactions.spec.ts",
@@ -149,9 +164,19 @@
       "sha256": "a2972a656f84651fa338242f38802daa9c2ac433d6b425b5f773de4af33ef7df"
     },
     {
+      "path": "tests/kernel/solver.test.ts",
+      "zone": "tests",
+      "sha256": "af10d8f2f620e2e859274882610ebbbeb7a9251cd7f6569e6428777551ecb2ed"
+    },
+    {
+      "path": "tests/kernel/switch.test.ts",
+      "zone": "tests",
+      "sha256": "fd1817fea99fb843ef0851ed9452e549e9986dfbe80ca34e6251040990a2f39f"
+    },
+    {
       "path": "tests/unit/assistant-tools.test.ts",
       "zone": "tests",
-      "sha256": "646fd344c88b499a5c3a515c42d4bc82de5fbfcff76ab0b66e58d9a7a27f88de"
+      "sha256": "d96ad41b56ecd1a2b8878780c8e08bb2e55c06002b10ebb247a8be19a3d3c570"
     },
     {
       "path": "tests/unit/assistant.test.ts",
@@ -187,6 +212,11 @@
       "path": "tests/unit/fit.test.ts",
       "zone": "tests",
       "sha256": "1018490ccf0cc2e9ddc689a7255d69463d94e2c8554b281a86bfcf68c14c09a0"
+    },
+    {
+      "path": "tests/unit/flows.test.ts",
+      "zone": "tests",
+      "sha256": "2dbfae6a449312214b8e6f65f660a71cc71055e263431016fe4788b825a3f1d2"
     },
     {
       "path": "tests/unit/forcing.test.ts",
@@ -244,6 +274,11 @@
       "sha256": "3ff349a36a3d67ef2d4dc76a416df59cf371ed8c45259a9837c6efc56c5d175f"
     },
     {
+      "path": "tests/unit/panes.test.ts",
+      "zone": "tests",
+      "sha256": "02b61be2c62c7c289df6572665bfd9f8bb48ddd429eeddd195bc790d78d3b6b1"
+    },
+    {
       "path": "tests/unit/processes.test.ts",
       "zone": "tests",
       "sha256": "32401a7018cdf00ebe0757b10a03e3a62f0760f7080a58b76e7dd01db5eecfd0"
@@ -257,6 +292,11 @@
       "path": "tests/unit/routes.test.ts",
       "zone": "tests",
       "sha256": "55c9788472ddc82569d7f9412ed4e34b00a856b6d54bad10c18e301c1eedda9c"
+    },
+    {
+      "path": "tests/unit/solver-explain.test.ts",
+      "zone": "tests",
+      "sha256": "5d16e6762aa035d6df3684a461ed8d21b9ca6fd962270080291f432295a2364c"
     },
     {
       "path": "tests/unit/symbols.test.ts",
