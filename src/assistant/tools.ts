@@ -428,7 +428,7 @@ export const TOOLS: readonly ToolSpec[] = [
   {
     name: 'calibrate',
     description:
-      'Fit flow rates k to the observation series the model is compared with, by least squares on the GSSK kernel (the app’s own calibration). The fitted rates are marked as calibrated, not as your assumption. Needs observations (the person adds them); returns each rate before and after, its standard error, and the fit before and after: the only fit figures you may report.',
+      'Fit flow rates k to the observation series the model is compared with, by least squares on the GSSK kernel (the app’s own calibration). The fitted rates are marked as calibrated, not as your assumption. Needs observations (the person adds them); returns each rate before and after, its standard error and approximate 95% interval, the rates’ correlation with the assumptions behind them, AIC/BIC and a likelihood-ratio test of calibrated against starting rates, and the fit before and after: the only fit figures you may report, always with their assumptions.',
     parameters: schema({
       flows: {
         type: 'array',
@@ -1158,6 +1158,7 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
           before: x.before,
           after: x.after,
           se: x.se,
+          interval95: x.interval ?? null,
           informed: x.informed,
         })),
         fits: r.fits.map((f) => ({
@@ -1171,6 +1172,26 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
         iterations: r.iterations,
         runs: r.runs,
         stop: r.stop,
+        ...(r.uncertainty
+          ? {
+              uncertainty: {
+                df: r.uncertainty.df,
+                correlation: r.uncertainty.correlation,
+                assumptions: r.uncertainty.assumptions,
+              },
+            }
+          : {}),
+        ...(r.comparison
+          ? {
+              comparison: {
+                preferredByAic: r.comparison.preferredByAic,
+                deltaAic: r.comparison.deltaAic,
+                preferredByBic: r.comparison.preferredByBic,
+                deltaBic: r.comparison.deltaBic,
+                lrt: r.comparison.lrt,
+              },
+            }
+          : {}),
       };
     }
 
