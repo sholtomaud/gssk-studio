@@ -43,7 +43,7 @@ async function openAssistant(page: Page): Promise<void> {
   await page.locator('settings-page select[name="active"]').selectOption('local');
   await page.goto('./');
   await page.getByRole('button', { name: 'New model' }).click();
-  await page.getByRole('button', { name: /Assistant/ }).click();
+  await page.getByRole('button', { name: 'Assistant', exact: true }).click();
   await expect(page.locator('assistant-panel .using')).toContainText('Using Local model');
 }
 
@@ -151,7 +151,7 @@ test('the assistant sends nothing when you say no', async ({ page }) => {
 test('the assistant is off until chosen on Settings, and says how to start', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'New model' }).click();
-  await page.getByRole('button', { name: /Assistant/ }).click();
+  await page.getByRole('button', { name: 'Assistant', exact: true }).click();
   await expect(page.locator('assistant-panel .using')).toContainText('The assistant is off');
   await page.locator('assistant-panel .using a').click();
   await expect(page.locator('settings-page select[name="active"]')).toHaveValue('');
@@ -213,7 +213,7 @@ test('sign in with OpenRouter: a key for the session, nothing to copy (ADR 0016)
   // The chat uses it, with the key going only to OpenRouter.
   await page.getByRole('link', { name: 'Models' }).click();
   await page.getByRole('button', { name: 'New model' }).click();
-  await page.getByRole('button', { name: /Assistant/ }).click();
+  await page.getByRole('button', { name: 'Assistant', exact: true }).click();
   await expect(page.locator('assistant-panel .using')).toContainText('Using OpenRouter');
   await page.locator('assistant-panel textarea').fill('Hi');
   await page.locator('assistant-panel textarea').press('Enter');
@@ -298,7 +298,7 @@ async function openAssistantOn(page: Page, example: string): Promise<void> {
   await page.goto('settings');
   await page.locator('settings-page select[name="active"]').selectOption('local');
   await openExample(page, example);
-  await page.getByRole('button', { name: /Assistant/ }).click();
+  await page.getByRole('button', { name: 'Assistant', exact: true }).click();
 }
 
 async function ask(page: Page, text: string): Promise<void> {

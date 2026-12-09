@@ -56,6 +56,20 @@ import '../assistant-panel/assistant-panel.ts';
 import type { AssistantPanel, PreviewDetail } from '../assistant-panel/assistant-panel.ts';
 import { proposedChanges } from '../../../model/diff.ts';
 import type { RunSummary } from '../../../assistant/tools.ts';
+import {
+  PANE_IDS,
+  PANES,
+  clampSize,
+  defaultLayout,
+  parseLayout,
+  serialiseLayout,
+  setOpen,
+  setPinned,
+  setSize,
+  toggleFocus,
+  type Layout,
+  type PaneId,
+} from '../../panes.ts';
 import style from './studio-page.css?raw';
 
 const SAVE_DELAY_MS = 400;
@@ -63,7 +77,30 @@ const SAVE_DELAY_MS = 400;
 /** Copied symbols, kept for the session so they paste into any model (FR-EDIT-011). */
 let clipboard: Fragment | null = null;
 let pasteCount = 0;
+/** The results height kept before panels had a layout; read once, to carry it over. */
 const RESULTS_H_KEY = 'gssk-studio-results-h';
+const LAYOUT_KEY = 'gssk-studio-layout';
+
+/** One panel's frame: its edge tab, its body, its pin and its resize handle (issue #27). */
+interface PaneFrame {
+  frame: HTMLElement;
+  body: HTMLElement;
+  tab: HTMLButtonElement;
+  pin: HTMLButtonElement;
+  controls: HTMLElement;
+  resizer: HTMLElement;
+}
+
+function loadLayout(): Layout {
+  try {
+    return parseLayout(
+      localStorage.getItem(LAYOUT_KEY),
+      Number(localStorage.getItem(RESULTS_H_KEY)) || undefined
+    );
+  } catch {
+    return defaultLayout();
+  }
+}
 
 export class StudioPage extends BaseComponent {
   params: Record<string, string> = {};
@@ -101,9 +138,19 @@ export class StudioPage extends BaseComponent {
   private runBtn!: HTMLButtonElement;
   private checksBadge!: HTMLElement;
 
+  /** Which panels are open, pinned, and how big; kept in this browser (issue #27). */
+  private layout: Layout = loadLayout();
+  private readonly panes = {} as Record<PaneId, PaneFrame>;
+  private readonly paneItems = {} as Record<PaneId, HTMLButtonElement>;
+  /** The unpinned panel open over the canvas, if any. */
+  private peeking: PaneId | null = null;
+
   private readonly onKey = (e: KeyboardEvent) => this.onKeyDown(e);
   private readonly onUnload = () => void this.flush();
-  private closeMenu: ((e: Event) => void) | null = null;
+  private readonly menus: HTMLDetailsElement[] = [];
+  private readonly closeMenus = (e: Event) => {
+    for (const m of this.menus) if (m.open && !m.contains(e.target as Node)) m.open = false;
+  };
 
   constructor() {
     super('', style);
@@ -112,6 +159,7 @@ export class StudioPage extends BaseComponent {
   override init(): void {
     this.modelId = this.params.id ?? '';
     document.addEventListener('keydown', this.onKey);
+    document.addEventListener('click', this.closeMenus);
     window.addEventListener('pagehide', this.onUnload);
     void this.load();
   }
@@ -119,7 +167,7 @@ export class StudioPage extends BaseComponent {
   override destroy(): void {
     document.removeEventListener('keydown', this.onKey);
     window.removeEventListener('pagehide', this.onUnload);
-    if (this.closeMenu) document.removeEventListener('click', this.closeMenu);
+    document.removeEventListener('click', this.closeMenus);
     if (this.running) this.running.cancelled = true;
     this.codeView?.dispose();
     this.codeView = null;
@@ -188,7 +236,7 @@ export class StudioPage extends BaseComponent {
       icon('chat'),
       el('span', { class: 'hide-narrow', text: 'Assistant' })
     );
-    this.assistantBtn.onclick = () => this.showAssistant(this.assistant.hidden !== false);
+    this.assistantBtn.onclick = () => this.togglePane('assistant');
     this.runBtn = el(
       'button',
       { type: 'button', class: 'primary run', title: 'Run the model (Ctrl+Enter)' },
@@ -217,6 +265,7 @@ export class StudioPage extends BaseComponent {
       ),
       el('span', { class: 'spacer' }),
       this.checksBadge,
+      this.panelsMenu(),
       this.assistantBtn,
       exportBtn,
       this.runBtn
@@ -321,26 +370,19 @@ export class StudioPage extends BaseComponent {
       });
     };
     grid.append(frame, sensor, transaction);
-    const palette = el(
-      'aside',
-      { class: 'palette', 'aria-label': 'Symbols' },
-      el('h3', { text: 'Symbols' }),
-      grid
-    );
+    const palette = el('aside', { class: 'palette', 'aria-label': 'Symbols' }, grid);
 
     this.canvas = document.createElement('diagram-canvas') as DiagramCanvas;
     this.inspector = document.createElement('inspector-panel') as InspectorPanel;
     this.results = document.createElement('results-panel') as ResultsPanel;
-    const splitter = el('div', {
-      class: 'splitter',
-      role: 'separator',
-      'aria-orientation': 'horizontal',
-      'aria-label': 'Resize results',
-    });
-    this.setupSplitter(splitter);
-    this.centre = el('div', { class: 'centre' }, this.canvas, splitter, this.results);
     this.assistant = document.createElement('assistant-panel') as AssistantPanel;
-    this.assistant.hidden = true;
+    const frames = {
+      palette: this.paneFrame('palette', palette, true),
+      results: this.paneFrame('results', this.results, false),
+      inspector: this.paneFrame('inspector', this.inspector, true),
+      assistant: this.paneFrame('assistant', this.assistant, false),
+    };
+    this.centre = el('div', { class: 'centre' }, this.canvas, frames.results);
     this.assistant.runModel = (m) => this.runSummary(m);
     this.assistant.calibrate = (m, ids, iterations) => this.calibrateFor(m, ids, iterations);
     // The compiler and script worker load only when the assistant first writes a script.
@@ -353,9 +395,24 @@ export class StudioPage extends BaseComponent {
     this.assistant.addEventListener('diagram-edit', (e) =>
       this.commit((e as CustomEvent<EditDetail>).detail)
     );
-    this.assistant.addEventListener('assistant-close', () => this.showAssistant(false));
-    this.work = el('div', { class: 'work' }, palette, this.centre, this.inspector, this.assistant);
+    this.work = el(
+      'div',
+      { class: 'work' },
+      frames.palette,
+      this.centre,
+      frames.inspector,
+      frames.assistant
+    );
     this.setContent(toolbar, this.work);
+    // The results and assistant panels have headers of their own; their controls go there.
+    for (const id of ['results', 'assistant'] as const) {
+      const host = this.panes[id].body.querySelector(':scope > * > header');
+      (host ?? this.panes[id].body).append(this.panes[id].controls);
+    }
+    // Using the canvas closes an unpinned panel shown over it.
+    this.canvas.addEventListener('pointerdown', () => this.peek(null));
+    this.canvas.addEventListener('focusin', () => this.peek(null));
+    this.renderLayout();
 
     for (const target of [this.canvas, this.inspector]) {
       target.addEventListener('diagram-edit', (e) =>
@@ -392,6 +449,8 @@ export class StudioPage extends BaseComponent {
     });
     this.canvas.addEventListener('diagram-hint', (e) => toast((e as CustomEvent<string>).detail));
     this.canvas.addEventListener('diagram-rename', () => {
+      // Renaming needs the inspector: show it, over the canvas if it is unpinned.
+      this.reveal('inspector');
       this.inspector.querySelector<HTMLInputElement>('input[name="label"]')?.select();
     });
     this.results.addEventListener(
@@ -485,10 +544,7 @@ export class StudioPage extends BaseComponent {
         )
       )
     );
-    this.closeMenu = (e: Event) => {
-      if (menu.open && !menu.contains(e.target as Node)) menu.open = false;
-    };
-    document.addEventListener('click', this.closeMenu);
+    this.menus.push(menu);
     return menu;
   }
 
@@ -512,43 +568,222 @@ export class StudioPage extends BaseComponent {
     dlg.open(m);
   }
 
-  private setupSplitter(s: HTMLElement): void {
-    try {
-      const h = Number(localStorage.getItem(RESULTS_H_KEY));
-      if (h > 0) this.style.setProperty('--results-h', `${h}px`);
-    } catch {
-      // No storage: default height.
-    }
-    s.addEventListener('pointerdown', (e) => {
-      s.setPointerCapture(e.pointerId);
-      s.classList.add('active');
-      const startY = e.clientY;
-      const startH = this.results.getBoundingClientRect().height;
+  // ---- panels (issue #27) ---------------------------------------------------
+
+  /**
+   * A panel in its frame: a thin edge tab, shown while it is unpinned, and a
+   * body holding the panel, its pin and close controls (in a head of their
+   * own when `ownHead`, else placed in the panel's header once it renders),
+   * and a resize handle on its inner edge.
+   */
+  private paneFrame(id: PaneId, content: HTMLElement, ownHead: boolean): HTMLElement {
+    const { label, side } = PANES[id];
+    const pin = iconButton('pin', `Pin ${label}`, 'ghost icon pane-pin');
+    pin.onclick = () => {
+      const pinned = !this.layout.panes[id].pinned;
+      this.setLayout(setPinned(this.layout, id, pinned));
+      // Unpinning from inside the panel leaves it showing until the canvas is used.
+      this.peek(pinned ? null : id);
+      if (!pinned) pin.focus();
+    };
+    const close = iconButton('x', `Close ${label}`, 'ghost icon pane-close');
+    close.onclick = () => {
+      this.setLayout(setOpen(this.layout, id, false));
+      this.canvas.querySelector<HTMLElement>('[tabindex]')?.focus();
+    };
+    const controls = el('span', { class: 'pane-controls' }, pin, close);
+    const tab = el(
+      'button',
+      {
+        type: 'button',
+        class: 'pane-tab',
+        'aria-label': `Show ${label}`,
+        title: `Show ${label} over the canvas`,
+        'aria-expanded': 'false',
+      },
+      el('span', { text: label })
+    );
+    tab.onclick = () => this.peek(this.peeking === id ? null : id);
+    const resizer = el('div', {
+      class: 'resizer',
+      role: 'separator',
+      tabindex: '0',
+      'aria-orientation': side === 'bottom' ? 'horizontal' : 'vertical',
+      'aria-label': `Resize ${label}`,
+      'aria-valuemin': String(PANES[id].min),
+      'aria-valuemax': String(PANES[id].max),
+      title: `Drag to resize ${label}`,
+    });
+    this.setupResizer(id, resizer);
+    const body = el('div', { class: 'pane-body' });
+    if (ownHead)
+      body.append(el('div', { class: 'pane-head' }, el('h3', { text: label }), controls));
+    body.append(content, resizer);
+    body.addEventListener('focusout', (e) => {
+      // Tabbing out of a panel shown over the canvas closes it.
+      const to = (e as FocusEvent).relatedTarget as Node | null;
+      if (this.peeking === id && to && !frame.contains(to)) this.peek(null);
+    });
+    const frame = el('div', { class: 'pane', 'data-pane': id, 'data-side': side }, tab, body);
+    this.panes[id] = { frame, body, tab, pin, controls, resizer };
+    return frame;
+  }
+
+  /** Drag, or arrow keys, on a panel's inner edge; the size is kept when the drag ends. */
+  private setupResizer(id: PaneId, r: HTMLElement): void {
+    const side = PANES[id].side;
+    const frameOf = () => this.panes[id].frame;
+    const sign = side === 'left' ? 1 : -1;
+    const limit = (size: number) =>
+      side === 'bottom' ? Math.min(size, Math.max(PANES[id].min, window.innerHeight - 220)) : size;
+    r.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      r.setPointerCapture(e.pointerId);
+      r.classList.add('active');
+      const start = side === 'bottom' ? e.clientY : e.clientX;
+      const rect = this.panes[id].body.getBoundingClientRect();
+      const startSize = side === 'bottom' ? rect.height : rect.width;
+      let size = startSize;
       const move = (ev: PointerEvent) => {
-        const h = Math.max(120, Math.min(window.innerHeight - 220, startH - (ev.clientY - startY)));
-        this.style.setProperty('--results-h', `${h}px`);
+        const at = side === 'bottom' ? ev.clientY : ev.clientX;
+        size = limit(clampSize(id, startSize + sign * (at - start)));
+        frameOf().style.setProperty('--pane-size', `${size}px`);
       };
       const up = () => {
-        s.classList.remove('active');
-        s.removeEventListener('pointermove', move);
-        try {
-          localStorage.setItem(
-            RESULTS_H_KEY,
-            String(Math.round(this.results.getBoundingClientRect().height))
-          );
-        } catch {
-          // Not remembered.
-        }
+        r.classList.remove('active');
+        r.removeEventListener('pointermove', move);
+        this.setLayout(setSize(this.layout, id, size));
       };
-      s.addEventListener('pointermove', move);
-      s.addEventListener('pointerup', up, { once: true });
+      r.addEventListener('pointermove', move);
+      r.addEventListener('pointerup', up, { once: true });
+    });
+    r.addEventListener('keydown', (e) => {
+      const keys: Record<string, number> =
+        side === 'bottom' ? { ArrowUp: 1, ArrowDown: -1 } : { ArrowRight: 1, ArrowLeft: -1 };
+      const d = keys[e.key];
+      if (!d) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const step = e.shiftKey ? 64 : 16;
+      const grow = side === 'bottom' ? d : d * sign;
+      this.setLayout(setSize(this.layout, id, limit(this.layout.panes[id].size + grow * step)));
     });
   }
 
-  private showAssistant(on: boolean): void {
-    this.assistant.hidden = !on;
-    this.assistantBtn.setAttribute('aria-pressed', String(on));
-    if (on) this.assistant.querySelector<HTMLTextAreaElement>('textarea')?.focus();
+  /** The toolbar's Panels menu: show or hide each panel, Focus canvas, reset. */
+  private panelsMenu(): HTMLElement {
+    const items: HTMLElement[] = [];
+    for (const id of PANE_IDS) {
+      const b = el('button', {
+        type: 'button',
+        role: 'menuitemcheckbox',
+        'aria-checked': 'false',
+        text: PANES[id].label,
+      });
+      b.onclick = () => {
+        menu.open = false;
+        this.togglePane(id);
+      };
+      this.paneItems[id] = b;
+      items.push(b);
+    }
+    const focus = el('button', {
+      type: 'button',
+      role: 'menuitem',
+      text: 'Focus canvas (F)',
+      title: 'Hide every panel; again to bring them back (F or Ctrl+.)',
+    });
+    focus.onclick = () => {
+      menu.open = false;
+      this.setLayout(toggleFocus(this.layout));
+    };
+    const reset = el('button', {
+      type: 'button',
+      role: 'menuitem',
+      text: 'Reset layout',
+      title: 'Every panel back where and how big it started',
+    });
+    reset.onclick = () => {
+      menu.open = false;
+      this.setLayout(defaultLayout());
+    };
+    const menu = el(
+      'details',
+      { class: 'menu panels-menu' },
+      el(
+        'summary',
+        { class: 'button', title: 'Show, hide and pin the panels around the canvas' },
+        icon('panels'),
+        el('span', { class: 'hide-narrow', text: 'Panels' })
+      ),
+      el(
+        'div',
+        { class: 'menu-items', role: 'menu', 'aria-label': 'Panels' },
+        ...items,
+        el('hr', {}),
+        focus,
+        reset
+      )
+    );
+    this.menus.push(menu);
+    return menu;
+  }
+
+  /** Open a closed panel (showing it over the canvas if unpinned), or close an open one. */
+  private togglePane(id: PaneId): void {
+    if (this.layout.panes[id].open) {
+      this.setLayout(setOpen(this.layout, id, false));
+      return;
+    }
+    this.reveal(id);
+    if (id === 'assistant') this.assistant.querySelector<HTMLTextAreaElement>('textarea')?.focus();
+  }
+
+  /** Make a panel visible: open it, and show it over the canvas if it is unpinned. */
+  private reveal(id: PaneId): void {
+    this.setLayout(setOpen(this.layout, id, true));
+    if (!this.layout.panes[id].pinned) this.peek(id);
+  }
+
+  /** Show one unpinned panel over the canvas, or none. */
+  private peek(id: PaneId | null): void {
+    if (id && (!this.layout.panes[id].open || this.layout.panes[id].pinned)) id = null;
+    if (id === this.peeking) return;
+    this.peeking = id;
+    this.renderLayout();
+  }
+
+  private setLayout(l: Layout): void {
+    this.layout = l;
+    try {
+      localStorage.setItem(LAYOUT_KEY, serialiseLayout(l));
+    } catch {
+      // Not remembered.
+    }
+    this.renderLayout();
+  }
+
+  private renderLayout(): void {
+    const l = this.layout;
+    if (this.peeking && (!l.panes[this.peeking].open || l.panes[this.peeking].pinned))
+      this.peeking = null;
+    for (const id of PANE_IDS) {
+      const p = this.panes[id];
+      if (!p) continue;
+      const s = l.panes[id];
+      p.frame.hidden = !s.open;
+      p.frame.classList.toggle('unpinned', !s.pinned);
+      p.frame.classList.toggle('peek', this.peeking === id);
+      p.frame.style.setProperty('--pane-size', `${s.size}px`);
+      p.pin.setAttribute('aria-pressed', String(s.pinned));
+      p.pin.title = s.pinned
+        ? `Unpin ${PANES[id].label}: fold it to a tab at the edge`
+        : `Pin ${PANES[id].label}: keep it open beside the canvas`;
+      p.tab.setAttribute('aria-expanded', String(this.peeking === id));
+      p.resizer.setAttribute('aria-valuenow', String(s.size));
+      this.paneItems[id]?.setAttribute('aria-checked', String(s.open));
+    }
+    this.assistantBtn?.setAttribute('aria-pressed', String(l.panes.assistant.open));
   }
 
   /**
@@ -804,9 +1039,30 @@ export class StudioPage extends BaseComponent {
 
   private onKeyDown(e: KeyboardEvent): void {
     const mod = e.ctrlKey || e.metaKey;
-    if (!mod) return;
     const t = e.target as HTMLElement;
-    const typing = t.closest('input, textarea, select, .monaco-editor') !== null;
+    const typing =
+      t.closest?.('input, textarea, select, [contenteditable], .monaco-editor') != null;
+    if (e.key === 'Escape' && this.peeking) {
+      const id = this.peeking;
+      this.peek(null);
+      this.panes[id].tab.focus();
+      return;
+    }
+    // Focus canvas: F, or Ctrl/⌘ + . (issue #27).
+    if (
+      (!mod &&
+        !e.altKey &&
+        !typing &&
+        e.key.toLowerCase() === 'f' &&
+        !t.closest?.('dialog') &&
+        !e.defaultPrevented) ||
+      (mod && e.key === '.')
+    ) {
+      e.preventDefault();
+      this.setLayout(toggleFocus(this.layout));
+      return;
+    }
+    if (!mod) return;
     if (e.key === 'Enter') {
       e.preventDefault();
       void this.run();
