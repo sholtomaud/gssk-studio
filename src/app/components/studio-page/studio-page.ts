@@ -27,6 +27,7 @@ import { reconcileMarks } from '../../../model/provenance.ts';
 import { cloneModel, emptyModel, type StudioModel } from '../../../model/types.ts';
 import { explainRun } from '../../../sim/explain.ts';
 import { hasErrors, validate, type Issue } from '../../../model/validate.ts';
+import { layoutIssues, tidyLayout } from '../../../diagram/layout.ts';
 import type { RunResult } from '../../../sim/run.ts';
 import type { EnsembleOptions } from '../../../sim/ensemble.ts';
 import { getModel, saveModel } from '../../../store/models.ts';
@@ -214,6 +215,11 @@ export class StudioPage extends BaseComponent {
     this.redoBtn = iconButton('redo', 'Redo (Ctrl+Shift+Z)');
     this.undoBtn.onclick = () => this.undo();
     this.redoBtn.onclick = () => this.redo();
+    const tidyBtn = iconButton(
+      'tidy',
+      'Tidy diagram: sources left, sinks below, flows clear of symbols (the selection, if several are selected)'
+    );
+    tidyBtn.onclick = () => this.tidy();
     this.checksBadge = el('span', { class: 'badge hide-narrow' });
     const viewBtn = (view: 'diagram' | 'code', label: string, title: string) => {
       const b = el('button', { type: 'button', text: label, title, 'aria-pressed': 'false' });
@@ -257,6 +263,7 @@ export class StudioPage extends BaseComponent {
       el('span', { class: 'sep' }),
       this.undoBtn,
       this.redoBtn,
+      tidyBtn,
       el('span', { class: 'sep' }),
       el(
         'span',
@@ -910,12 +917,26 @@ export class StudioPage extends BaseComponent {
     this.inspector.selection = s;
   }
 
+  /** Tidy the diagram in the energese style (issue #31): the selected symbols, or all of it. */
+  private tidy(): void {
+    const m = this.model;
+    if (!m) return;
+    const s = this.selection;
+    const ids = s?.kind === 'nodes' ? s.ids : undefined;
+    const next = tidyLayout(m, ids ? { ids } : {});
+    if (JSON.stringify(next) === JSON.stringify(m)) {
+      toast('Already tidy.');
+      return;
+    }
+    this.commit({ model: next, label: ids ? `Tidy ${ids.length} symbols` : 'Tidy diagram' });
+  }
+
   private update(): void {
     const m = this.model;
     if (!m) return;
     // A selection whose target is gone (undo, delete) falls back to the model.
     this.selection = pruneSelection(m, this.selection);
-    this.issues = validate(m);
+    this.issues = [...validate(m), ...layoutIssues(m)];
     const errors = this.issues.filter((i) => i.severity === 'error').length;
     const warnings = this.issues.filter((i) => i.severity === 'warning').length;
     this.checksBadge.className = `badge hide-narrow ${errors ? 'critical' : warnings ? 'warning' : 'good'}`;

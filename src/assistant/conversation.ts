@@ -11,7 +11,14 @@ import {
   type ProviderConfig,
   type Turn,
 } from './providers.ts';
-import { callTool, modelBrief, symbolCatalogue, TOOLS, type ToolContext } from './tools.ts';
+import {
+  callTool,
+  modelBrief,
+  placeUnplaced,
+  symbolCatalogue,
+  TOOLS,
+  type ToolContext,
+} from './tools.ts';
 import type { StudioModel } from '../model/types.ts';
 
 /** Tool rounds in one turn before the assistant must stop and answer. */
@@ -25,6 +32,7 @@ How to answer:
 - Be brief and specific: a few sentences, or a short list. Name the symbols you mean by their labels. Use Markdown sparingly: bold for a term, a short list for steps.
 - When the person asks for a change, or asks whether something should be done and the answer is yes, make it with your tools in the same turn rather than only describing it. Then say in a sentence or two what you did and why. Your edits reach their model only as a card they apply, so acting is safe.
 - Keep each turn to a few related changes. Read the checks each tool returns and fix what they report: the app's checks, not your own guesses, say what is valid.
+- Lay symbols out by rank, not raw coordinates: leave x and y null when adding (the app places new symbols by Odum's layout when your turn ends), use place to put one beside another, and tidy_layout when the person asks for a tidier diagram.
 - Declare a carrier before using it: money by its ISO 4217 currency, physical things by a UCUM unit (kL, kW.h, kg).
 
 Odum's energy systems language:
@@ -105,6 +113,7 @@ export async function runTurn(opts: {
     if (reply.stop === 'refusal') return { text, stop: 'refusal', toolText, model };
     if (reply.calls.length === 0) {
       const stop = reply.stop === 'tool' ? 'other' : reply.stop;
+      settle(ctx, opts.onDraft);
       return { text, stop, toolText, model };
     }
     // Every call's result goes back in one message, failed ones marked.
@@ -120,6 +129,7 @@ export async function runTurn(opts: {
     }
     history.push({ role: 'tool', results });
   }
+  settle(ctx, opts.onDraft);
   return {
     text: [
       ...said,
@@ -129,4 +139,11 @@ export async function runTurn(opts: {
     toolText,
     model,
   };
+}
+
+/** At the end of a turn, place what it added without a position (issue #31). */
+function settle(ctx: ToolContext, onDraft?: (draft: StudioModel) => void): void {
+  const was = ctx.draft;
+  placeUnplaced(ctx);
+  if (ctx.draft !== was) onDraft?.(ctx.draft);
 }
