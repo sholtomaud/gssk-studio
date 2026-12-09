@@ -349,7 +349,17 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   closes it. **Focus canvas** (F, or Ctrl/⌘+.) hides every panel and the same brings back the
   ones it hid. Which panels are open and pinned, and their sizes, are kept in this browser. The
   inspector stays closed when a symbol is selected; renaming one opens it.
-- **FR-EDIT-017** Tidy diagram (issue #31), in the energese style. The toolbar's **Tidy** button
+
+- **FR-EDIT-017** Flows from the palette (issue #29, ADR 0019). A flow type (§5.5) clicked, or
+  dragged onto empty canvas, places a **loose flow**: drawn in its kind's line style with a hollow
+  handle at each end. Dragging an end onto a symbol puts it there (filled handle); with both ends
+  on symbols it becomes a model edge under the same id, linear with k = 0.1 (constant out of a
+  constant), as a wired flow. A selected flow shows end handles too: dragging one off its symbol
+  makes the flow loose again, keeping its logic, rate, carrier and forcing; a process pathway or
+  half of a transaction refuses, saying why. A loose flow is an error (FR-VAL-001), is never sent to
+  the kernel, and is kept in `_diagram.flows` so it survives saving. A flow type dropped onto a
+  flow sets what it carries (undoable). Wiring from a port (FR-EDIT-003) is unchanged.
+- **FR-EDIT-018** Tidy diagram (issue #31), in the energese style. The toolbar's **Tidy** button
   (and the assistant's `tidy_layout`) ranks symbols by depth from the sources, the stand-in for
   transformity until quality accounting reaches the studio: sources on the left, each symbol a
   rank right of what feeds it, money ranked against the goods it pays for, heat sinks under their
@@ -361,16 +371,6 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   and wires up are placed the same way, around the existing ones, when its turn ends; `place` puts
   one beside another. The checks list (info) symbols that overlap, flows through a symbol, a heat
   sink above what drains into it, and money running the same way as its goods.
-
-- **FR-EDIT-017** Flows from the palette (issue #29, ADR 0019). A flow type (§5.5) clicked, or
-  dragged onto empty canvas, places a **loose flow**: drawn in its kind's line style with a hollow
-  handle at each end. Dragging an end onto a symbol puts it there (filled handle); with both ends
-  on symbols it becomes a model edge under the same id, linear with k = 0.1 (constant out of a
-  constant), as a wired flow. A selected flow shows end handles too: dragging one off its symbol
-  makes the flow loose again, keeping its logic, rate, carrier and forcing; a process pathway or
-  half of a transaction refuses, saying why. A loose flow is an error (FR-VAL-001), is never sent to
-  the kernel, and is kept in `_diagram.flows` so it survives saving. A flow type dropped onto a
-  flow sets what it carries (undoable). Wiring from a port (FR-EDIT-003) is unchanged.
 
 ### 6.1 Packing and unpacking (M7a, FR-GRP-001)
 
