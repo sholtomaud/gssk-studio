@@ -8,10 +8,19 @@ import { symbolFor } from '../model/catalogue.ts';
 import { assumedCount } from '../model/provenance.ts';
 import { canonicalJson, toKernelModel } from '../model/kernel-json.ts';
 import type { NodeType, StudioModel } from '../model/types.ts';
-import { sha256Hex, type GsskInstance, type GsskKernel } from './gssk.ts';
+import {
+  ERR_DIVERGENCE,
+  GsskError,
+  sha256Hex,
+  type GsskInstance,
+  type GsskKernel,
+} from './gssk.ts';
 
 /** Samples kept per series; the final state is always kept exactly. */
 export const MAX_SAMPLES = 2000;
+
+/** Fallback spans kept per run; past this, later steps extend the last span. */
+export const MAX_FALLBACK_SPANS = 200;
 
 export interface NodeSeries {
   /** The studio node id (for a composite, its instance id, not the member's). */
@@ -47,13 +56,43 @@ export interface RunManifest {
   seed: string;
   /** Inputs the assistant set that nobody has replaced: how much of the result rests on guesses (ADR 0016). */
   assumedInputs: number;
+  /**
+   * Steps whose result came from RK4 because auto mode's cross-check failed:
+   * which method produced the numbers (NFR-HON-001). 0 outside auto mode.
+   */
+  rk4FallbackSteps: number;
+  /** Steps actually taken: fewer than `steps` when the run blew up. */
+  stepsTaken: number;
+}
+
+/** A run that stopped on NaN or Inf (GSSK_ERR_DIVERGENCE). */
+export interface BlowUp {
+  /** The step that failed (1-based) and its end time. */
+  step: number;
+  t: number;
+  /** Studio nodes whose level went to NaN/Inf (for a composite, its instance id). */
+  nodes: string[];
+  /** Studio flows whose rate went to NaN/Inf. */
+  flows: string[];
+  /** Time of the last sample kept: results run up to here. */
+  lastGoodT: number;
 }
 
 export interface RunDiagnostics {
-  /** False if the auto-mode dual solver lost agreement at any step. */
+  /** False if the auto-mode cross-check failed at any step, or the run blew up. */
   solverConfident: boolean;
-  /** Steps the kernel took while warning GSSK_WARN_SOLVER_DIVERGENCE. */
-  divergedSteps: number;
+  /**
+   * Steps where auto mode's matrix-exponential and RK4 disagreed beyond
+   * solver_tolerance, so the kernel kept RK4's result
+   * (GSSK_WARN_SOLVER_DIVERGENCE). Not a failure: the run continued.
+   */
+  fallbackSteps: number;
+  /** Time at the end of the first such step; null if none. */
+  firstFallbackT: number | null;
+  /** [from, to] time spans covered by fallback steps, merged when consecutive. */
+  fallbackSpans: [number, number][];
+  /** Set when the run stopped on NaN/Inf; the result holds what came before. */
+  blowUp: BlowUp | null;
   maxConservationError: number;
 }
 
@@ -121,7 +160,10 @@ export class RunSession {
   private sample = 0;
   private step = 0;
   private confident = true;
-  private divergedSteps = 0;
+  private fallbackSteps = 0;
+  private firstFallbackT: number | null = null;
+  private readonly fallbackSpans: [number, number][] = [];
+  private blowUp: BlowUp | null = null;
   private maxCons = 0;
 
   private constructor(kernel: GsskKernel, model: StudioModel, json: string, modelHash: string) {
@@ -177,8 +219,9 @@ export class RunSession {
     return new RunSession(kernel, model, json, await sha256Hex(json));
   }
 
+  /** Finished: every step taken, or stopped by a blow-up. */
   get done(): boolean {
-    return this.step >= this.steps;
+    return this.step >= this.steps || this.blowUp !== null;
   }
 
   /** Steps taken so far. */
@@ -207,11 +250,19 @@ export class RunSession {
   advance(budgetMs = Infinity): number {
     const inst = this.live;
     const deadline = performance.now() + budgetMs;
-    while (this.step < this.steps) {
+    while (!this.done) {
       // Check the clock every 64 steps: reading it costs more than a small step.
       for (let k = 0; k < 64 && this.step < this.steps; k++) {
         const s = ++this.step;
-        if (inst.step(this.dt)) this.divergedSteps++;
+        let fellBack: boolean;
+        try {
+          fellBack = inst.step(this.dt);
+        } catch (err) {
+          if (!(err instanceof GsskError) || err.status !== ERR_DIVERGENCE) throw err;
+          this.stopOnBlowUp(s);
+          return this.step;
+        }
+        if (fellBack) this.noteFallback(s);
         this.confident &&= inst.solverConfident();
         const ce = Math.abs(inst.conservationError());
         if (Number.isFinite(ce)) this.maxCons = Math.max(this.maxCons, ce);
@@ -220,6 +271,63 @@ export class RunSession {
       if (performance.now() >= deadline) break;
     }
     return this.step;
+  }
+
+  private noteFallback(s: number): void {
+    this.fallbackSteps++;
+    const from = this.t0 + (s - 1) * this.dt;
+    const to = this.t0 + s * this.dt;
+    this.firstFallbackT ??= to;
+    const last = this.fallbackSpans.at(-1);
+    // Consecutive steps share a span; past the cap, later ones stretch the last.
+    if (
+      last &&
+      (Math.abs(last[1] - from) < this.dt * 1e-6 || this.fallbackSpans.length >= MAX_FALLBACK_SPANS)
+    )
+      last[1] = to;
+    else this.fallbackSpans.push([from, to]);
+  }
+
+  /**
+   * GSSK_ERR_DIVERGENCE: name what went to NaN/Inf, then stop. The samples
+   * recorded so far are kept, so the run shows how it got there (issue #36).
+   */
+  private stopOnBlowUp(s: number): void {
+    const inst = this.live;
+    inst.stateInto(this.state);
+    inst.flowsInto(this.flowBuf);
+    const bad = (v: number | undefined) => v === undefined || !Number.isFinite(v);
+    const studioNode = new Map<number, string>();
+    for (const n of this.nodes) studioNode.set(n.column, n.id);
+    const nodes = new Set<string>();
+    inst.nodeIds.forEach((id, i) => {
+      if (!bad(this.state[i])) return;
+      nodes.add(studioNode.get(i) ?? (inst.nodeComposite(i) || id));
+    });
+    // Everything downstream goes non-finite in the same step, so lead with the
+    // storages that were already largest: the likeliest source of the blow-up.
+    const last = this.sample - 1;
+    const rank = (id: string): [number, number] => {
+      const n = this.nodes.find((x) => x.id === id);
+      const v = Math.abs(n?.values[last] ?? 0);
+      return [n?.holdsState ? 1 : 0, Number.isFinite(v) ? v : 0];
+    };
+    const ranked = [...nodes].sort((a, b) => {
+      const [sa, va] = rank(a);
+      const [sb, vb] = rank(b);
+      return sb - sa || vb - va;
+    });
+    const flows = this.flows.flatMap((f, i) =>
+      bad(this.flowBuf[this.flowCols[i] ?? -1]) ? [f.id] : []
+    );
+    this.blowUp = {
+      step: s,
+      t: this.t0 + s * this.dt,
+      nodes: ranked,
+      flows,
+      lastGoodT: this.times[this.sample - 1] ?? this.t0,
+    };
+    this.confident = false;
   }
 
   /** The finished run. Closes the session. */
@@ -241,14 +349,19 @@ export class RunSession {
         samples: n,
         seed: this.seed,
         assumedInputs: assumedCount(this.model),
+        rk4FallbackSteps: this.fallbackSteps,
+        stepsTaken: this.blowUp ? this.blowUp.step - 1 : this.step,
       },
       times: this.times.subarray(0, n),
       nodes: this.nodes.map((x) => ({ ...x, values: x.values.subarray(0, n) })),
       flows: this.flows.map((x) => ({ ...x, values: x.values.subarray(0, n) })),
       final,
       diagnostics: {
-        solverConfident: this.confident && this.divergedSteps === 0,
-        divergedSteps: this.divergedSteps,
+        solverConfident: this.confident && this.fallbackSteps === 0,
+        fallbackSteps: this.fallbackSteps,
+        firstFallbackT: this.firstFallbackT,
+        fallbackSpans: this.fallbackSpans,
+        blowUp: this.blowUp,
         maxConservationError: this.maxCons,
       },
       elapsedMs: performance.now() - this.started,

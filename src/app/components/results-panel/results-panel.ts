@@ -9,7 +9,8 @@ import { sampleAt, type RunResult } from '../../../sim/run.ts';
 import { fitSeries } from '../../../fit/stats.ts';
 import type { Elasticity } from '../../../fit/sensitivity.ts';
 import type { EnsembleOptions, EnsembleResult, EnsembleSeries } from '../../../sim/ensemble.ts';
-import type { ObservationSeries } from '../../../model/types.ts';
+import type { ObservationSeries, StudioModel } from '../../../model/types.ts';
+import { explainRun, type RunExplanation } from '../../../sim/explain.ts';
 import { resultCsv } from '../../../viz/csv.ts';
 import { seriesColor, SlotAssigner } from '../../../viz/colors.ts';
 import { decimate, extent, linear, niceTicks, tickLabel } from '../../../viz/scale.ts';
@@ -53,7 +54,8 @@ export type RunStatus =
   | { state: 'idle' }
   | { state: 'running' }
   | { state: 'error'; message: string }
-  | { state: 'done'; stale: boolean };
+  /** `model` is the model that was run, for explaining its diagnostics (issue #36). */
+  | { state: 'done'; stale: boolean; model?: StudioModel | null };
 
 export class ResultsPanel extends BaseComponent {
   private result: RunResult | null = null;
@@ -77,6 +79,9 @@ export class ResultsPanel extends BaseComponent {
   private maxFlow = 0;
 
   private statusEl!: HTMLElement;
+  /** What the solver badge means and what to try (issue #36); opened from the badge. */
+  private noteEl!: HTMLElement;
+  private noteOpen = false;
   private seriesEl!: HTMLElement;
   private plot!: HTMLElement;
   private range!: HTMLInputElement;
@@ -141,7 +146,15 @@ export class ResultsPanel extends BaseComponent {
         this.csvBtn
       )
     );
-    this.append(this.ensForm);
+    // A popover over the chart, so opening it never squeezes the run it explains.
+    this.noteEl = el('div', {
+      class: 'solver-note',
+      id: 'solver-note',
+      role: 'region',
+      'aria-label': 'What the solver status means',
+      hidden: '',
+    });
+    this.append(this.ensForm, this.noteEl);
     this.seriesEl = el('div', { class: 'series', role: 'group', 'aria-label': 'Series to chart' });
     this.plot = el('div', { class: 'plot' });
     this.append(el('div', { class: 'body' }, this.seriesEl, this.plot));
@@ -173,6 +186,7 @@ export class ResultsPanel extends BaseComponent {
     this.status = status;
     this.fileName = fileName;
     if (fresh) this.ens = null;
+    if (fresh) this.noteOpen = false;
     if (fresh && result) {
       const all = seriesOf(result);
       this.slots.retain(new Set(all.map((x) => x.id)));
@@ -306,6 +320,78 @@ export class ResultsPanel extends BaseComponent {
             : 'Every run is perturbed, so the band’s mean is not the run itself. Only flows’ rates k are varied, not initial or fixed values.';
   }
 
+  /** The solver badge: a button that opens what it means, unless all is well. */
+  private solverBadge(x: RunExplanation): HTMLElement {
+    const ic = icon(x.tone === 'good' ? 'check' : 'alert');
+    if (x.tone === 'good')
+      return el('span', { class: 'badge good', title: x.summary }, ic, x.label);
+    const b = el(
+      'button',
+      {
+        type: 'button',
+        class: `badge ${x.tone} solver`,
+        title: `${x.summary} Click for details and fixes.`,
+        'aria-expanded': String(this.noteOpen),
+        'aria-controls': 'solver-note',
+      },
+      ic,
+      x.label
+    );
+    b.onclick = () => {
+      this.noteOpen = !this.noteOpen;
+      b.setAttribute('aria-expanded', String(this.noteOpen));
+      this.noteEl.hidden = !this.noteOpen;
+    };
+    return b;
+  }
+
+  private renderNote(x: RunExplanation | null): void {
+    const n = this.noteEl;
+    n.replaceChildren();
+    n.hidden = !x || x.tone === 'good' || !this.noteOpen;
+    if (!x || x.tone === 'good') return;
+    n.className = `solver-note card ${x.tone}`;
+    const close = iconButton('x', 'Close', 'ghost icon');
+    close.classList.add('close');
+    close.onclick = () => {
+      this.noteOpen = false;
+      n.hidden = true;
+      this.statusEl.querySelector('button.solver')?.setAttribute('aria-expanded', 'false');
+    };
+    const fixes = x.fixes.map((f) => {
+      const b = el('button', { type: 'button', title: f.title, text: f.label });
+      // The studio applies the change as an edit (undoable) and runs again.
+      b.onclick = () =>
+        this.dispatchEvent(
+          new CustomEvent('run-fix', { detail: f.config, bubbles: true, composed: true })
+        );
+      return b;
+    });
+    n.append(
+      close,
+      el('p', { class: 'summary', text: x.summary }),
+      el(
+        'details',
+        {},
+        el('summary', {
+          text: x.tone === 'critical' ? 'What blew up, and likely causes' : 'Why, on this model',
+        }),
+        ...x.details.map((d) => el('p', { text: d }))
+      ),
+      el(
+        'div',
+        { class: 'fixes' },
+        ...fixes,
+        el('a', {
+          href: `${import.meta.env.BASE_URL}reference#solver`,
+          target: '_blank',
+          rel: 'noopener',
+          text: 'About solver methods',
+        })
+      )
+    );
+  }
+
   private setView(v: 'chart' | 'table' | 'fit' | 'sens'): void {
     this.view = v;
     this.sensBtn.setAttribute('aria-pressed', String(v === 'sens'));
@@ -349,25 +435,14 @@ export class ResultsPanel extends BaseComponent {
       );
       this.setProgress(this.lastFraction);
     } else if (s.state === 'error') {
+      this.renderNote(null);
       this.statusEl.append(el('span', { class: 'badge critical' }, icon('alert'), s.message));
     } else if (r) {
       const m = r.manifest;
-      const solver = r.diagnostics.solverConfident
-        ? el(
-            'span',
-            { class: 'badge good', title: 'The kernel reported no solver divergence.' },
-            icon('check'),
-            'Solver OK'
-          )
-        : el(
-            'span',
-            {
-              class: 'badge warning',
-              title: `${r.diagnostics.divergedSteps} step(s) warned of solver divergence. Try a smaller step or the rk4 method.`,
-            },
-            icon('alert'),
-            'Solver diverged'
-          );
+      const model = s.state === 'done' ? s.model : null;
+      const x = model ? explainRun(r, model) : null;
+      const solver = x ? this.solverBadge(x) : el('span');
+      this.renderNote(x);
       this.statusEl.append(
         solver,
         ' ',
@@ -382,6 +457,7 @@ export class ResultsPanel extends BaseComponent {
           el('span', { class: 'badge warning', text: 'Model changed since this run' })
         );
     } else {
+      this.renderNote(null);
       this.statusEl.textContent = 'Run the model to see how it behaves over time.';
     }
     this.csvBtn.disabled = !r;
@@ -489,7 +565,9 @@ export class ResultsPanel extends BaseComponent {
     const endLabels = series.length > 0 && series.length <= 4;
     const right = endLabels ? END_LABEL_W : M.r;
     const t0 = r.times[0] ?? 0;
-    const t1 = r.times[r.times.length - 1] ?? 1;
+    const blowUp = r.diagnostics.blowUp;
+    // A blown-up run's axis reaches the failure, so the gap after the last sample shows.
+    const t1 = Math.max(r.times[r.times.length - 1] ?? 1, blowUp?.t ?? -Infinity);
     const xt = niceTicks(t0, t1, Math.max(2, Math.floor((W - M.l - right) / 90)));
     const x = linear([t0, t1], [M.l, W - right]);
     const base = this.baseline && this.baseline !== r ? this.baseline : null;
@@ -531,6 +609,36 @@ export class ResultsPanel extends BaseComponent {
       axis,
       svg('line', { class: 'baseline', x1: M.l, x2: W - right, y1: H - M.b, y2: H - M.b })
     );
+    // Issue #36: where auto fell back to RK4, a strip on the time axis.
+    const spans = r.diagnostics.fallbackSpans;
+    if (spans.length) {
+      const strip = svg('g', { class: 'fallback-strip' });
+      const title = svg('title');
+      title.textContent = `Auto used RK4 on ${r.diagnostics.fallbackSteps.toLocaleString('en')} step(s) here: the matrix exponential and RK4 disagreed beyond the tolerance.`;
+      strip.append(title);
+      for (const [a, b] of spans) {
+        const xa = x(Math.max(a, t0));
+        strip.append(
+          svg('rect', {
+            x: xa,
+            y: H - M.b,
+            width: Math.max(1, x(Math.min(b, t1)) - xa),
+            height: 4,
+          })
+        );
+      }
+      root.append(strip);
+    }
+    if (blowUp) {
+      const bx = x(blowUp.t);
+      const mark = svg('g', { class: 'blowup' });
+      const title = svg('title');
+      title.textContent = `The run blew up here (t = ${formatNumber(blowUp.t)}): a value became infinite or not a number.`;
+      const label = svg('text', { x: bx - 4, y: M.t + 12, 'text-anchor': 'end' });
+      label.textContent = 'blew up';
+      mark.append(title, svg('line', { x1: bx, x2: bx, y1: M.t, y2: H - M.b }), label);
+      root.append(mark);
+    }
 
     const budget = Math.max(50, Math.floor((W - M.l - right) * 1.5));
     const ens = this.ens?.data && typeof this.ens.data !== 'string' ? this.ens.data : null;

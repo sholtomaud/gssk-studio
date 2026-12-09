@@ -32,6 +32,9 @@ const STATUS_NAMES = [
 /** A status that reports a completed step, not a failure. */
 const WARN_SOLVER_DIVERGENCE = STATUS_NAMES.indexOf('GSSK_WARN_SOLVER_DIVERGENCE');
 
+/** A real numerical blow-up: the step produced NaN or Inf (GSSK_ERR_DIVERGENCE). */
+export const ERR_DIVERGENCE = STATUS_NAMES.indexOf('GSSK_ERR_DIVERGENCE');
+
 export class GsskError extends Error {
   readonly status: number;
   constructor(op: string, status: number, detail = '') {
@@ -213,7 +216,9 @@ export class GsskInstance {
 
   /**
    * One fixed step. Returns true when the kernel took the step but warned that
-   * its solvers diverged (GSSK_WARN_SOLVER_DIVERGENCE); throws on any error.
+   * auto mode's two solvers disagreed and it kept the RK4 result
+   * (GSSK_WARN_SOLVER_DIVERGENCE); throws on any error, including a NaN/Inf
+   * blow-up (GSSK_ERR_DIVERGENCE).
    */
   step(dt = this.dt): boolean {
     const status = this.kernel.module._GSSK_Step(this.p, dt);

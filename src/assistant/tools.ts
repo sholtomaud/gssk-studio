@@ -91,6 +91,8 @@ export interface RunSummary {
   method: string;
   assumedInputs: number;
   solverConfident: boolean;
+  /** What the solver diagnostics mean, in words: an RK4 fallback or a blow-up, and why (issue #36). */
+  solver?: string;
   /** Each node's level at the end of the run. */
   final: Record<string, number>;
 }

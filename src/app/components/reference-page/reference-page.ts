@@ -13,7 +13,7 @@ import style from './reference-page.css?raw';
 const SECTIONS: { kind: ReferenceEntry['kind']; title: string }[] = [
   { kind: 'symbol', title: 'Symbols' },
   { kind: 'convention', title: 'Conventions' },
-  { kind: 'method', title: 'Building a model' },
+  { kind: 'method', title: 'Building and running a model' },
 ];
 
 export class ReferencePage extends BaseComponent {
@@ -93,6 +93,9 @@ export class ReferencePage extends BaseComponent {
         )
       )
     );
+    // Opened at an entry (the results panel links to #solver): show it.
+    const at = location.hash.slice(1);
+    if (at) this.querySelector(`[id="${CSS.escape(at)}"]`)?.scrollIntoView({ block: 'start' });
   }
 }
 

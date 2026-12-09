@@ -32,7 +32,10 @@ export interface EnsembleSeries {
 }
 
 export interface EnsembleResult {
-  manifest: RunManifest & { runs: number; perturbation: number };
+  manifest: Omit<RunManifest, 'rk4FallbackSteps' | 'stepsTaken'> & {
+    runs: number;
+    perturbation: number;
+  };
   times: Float64Array;
   nodes: EnsembleSeries[];
   elapsedMs: number;

@@ -368,6 +368,29 @@ Start with the simplest diagram that can answer the question, and add detail onl
 - **Buying water for a home**: a utility's dam selling water to a home, packed with ports.`,
     see: ['method', 'transaction', 'aggregation'],
   },
+  {
+    id: 'solver',
+    title: 'Solver methods and run messages',
+    gist: 'auto, rk4, euler, expm; what “Auto used RK4” and “Blew up” mean, and what to do.',
+    text: `The kernel advances the model in fixed time steps of size **dt**. The model's **Method** chooses how each step is computed:
+
+- **rk4** (Runge–Kutta, 4th order): accurate for most models at a reasonable step. The safe choice, and the one to use for forced models.
+- **euler**: one evaluation per step. Fast and simple; needs a small step.
+- **expm** (matrix exponential): exact for linear flows over a step, but holds forcing and nonlinear terms constant across it.
+- **auto**: steps with the matrix exponential *and* RK4 side by side, and checks that they agree within the solver tolerance.
+
+**“Auto used RK4 on N of M steps”**: on those steps the two methods disagreed beyond the tolerance, so the kernel kept RK4's result. Nothing failed: the numbers on those steps are RK4's. It happens on nearly every step of a forced model (the matrix exponential holds the forcing constant across a step, kernel request K-7), and often with composites, limit logic and other nonlinear flows (K-2). The shaded strip on the time axis marks the steps. To silence it, run with **rk4**; a smaller step brings the two methods closer.
+
+**“Blew up at t = …”**: a value became infinite or not a number, so the run stopped there. The chart keeps the run up to that time and names what blew up first. Common causes:
+
+- **Step too coarse for a fast storage** (a stiff model): a drain with rate k empties its storage on a time scale of 1/k. When k·dt is more than about 1, each step overshoots and the overshoot grows. Use a step below 1/k of the fastest drain; the checks warn when it is not.
+- **A negative k**, which turns a drain into exponential growth.
+- **An interaction that feeds itself**: a product that flows back into what it multiplies grows faster than exponentially unless a limit or a drain holds it. A ratio blows up when its divisor reaches zero.
+- **Units**: every k is per unit of model time. A rate per day in a model stepping in years is 365 times too large.
+
+A run that oscillates wildly or reaches absurd sizes without blowing up has the same causes: rk4 can overshoot to 10²⁷⁰ before anything becomes infinite.`,
+    see: ['method', 'logics'],
+  },
 ];
 
 export const REFERENCE: readonly ReferenceEntry[] = [
