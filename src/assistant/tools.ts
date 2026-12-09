@@ -55,6 +55,7 @@ import {
 import type { CalibrationResult } from '../fit/calibrate.ts';
 import {
   addCounterFlow,
+  partnerOf,
   toggleTransaction,
   transactionOf,
   updateTransaction,
@@ -355,6 +356,29 @@ export const TOOLS: readonly ToolSpec[] = [
     }),
   },
   {
+    name: 'add_purchase',
+    description:
+      'A purchase in one step (Odum’s transaction, FR-TRX-001): the flow of what is bought, its transaction marking, and the money counter-flow running the other way. Use it whenever the person says buy, pay, bill, sell or purchase. Give an existing flow to mark it, or from and to to draw a new one. Null payer or payee uses the money storage in the same group as the buyer or seller, or places a new one.',
+    parameters: schema({
+      flow: optStr('An existing flow of what is bought, or null to draw a new one'),
+      from: optStr('For a new flow: the seller’s symbol (where the goods come from), or null'),
+      to: optStr('For a new flow: the buyer’s symbol (where the goods go), or null'),
+      carrier: optStr('For a new flow: the declared carrier of what is bought, or null'),
+      logic: {
+        type: ['string', 'null'],
+        enum: [...EDGE_LOGICS, null],
+        description: 'For a new flow: its logic; null for linear',
+      },
+      k: optNum('For a new flow: its rate k; null keeps the default 0.1'),
+      purpose: optStr('A COICOP 2018 code for the household purpose, or null'),
+      payer: optStr('The symbol that pays (the buyer’s money), or null'),
+      payee: optStr('The symbol paid (the seller’s money), or null'),
+      currency: str('A declared monetary carrier id, or an ISO 4217 code'),
+      price_k: num('The money flow’s rate: money per unit time'),
+      why: str('Why these numbers, in a few words'),
+    }),
+  },
+  {
     name: 'run_model',
     description:
       'Run the model as it stands in this turn on the GSSK kernel. Returns the run id and each symbol’s final level: the only numbers you may report as results.',
@@ -417,6 +441,25 @@ function freeSpot(m: StudioModel): Point {
     }
   }
   return { x: 120, y: 140 };
+}
+
+/**
+ * The money storage that pays or is paid for a symbol: one holding money in
+ * the same group, if there is exactly one.
+ */
+function moneyNear(m: StudioModel, nodeId: string): string | undefined {
+  const g = groupOfNode(m, nodeId);
+  if (!g) return undefined;
+  const found = g.nodes
+    .map((id) => findNode(m, id))
+    .filter(
+      (x): x is ModelNode =>
+        !!x &&
+        symbolFor(x.type).holdsState &&
+        x.type !== 'sink' &&
+        kindOfCarrierId(m, x.carrier) === 'monetary'
+    );
+  return found.length === 1 ? found[0]!.id : undefined;
 }
 
 /** The checks a reply should see after an edit: errors and warnings, briefly. */
@@ -617,7 +660,23 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
       const carrier = s(a, 'carrier');
       if (carrier) e.carrier = carrier;
       commit(model, `Connect “${labelOf(m, from)}” → “${labelOf(m, to)}”`, marked, s(a, 'why'));
-      return { id, checks: checksOf(ctx.draft) };
+      // A flow of goods from one party to another is usually bought: say so,
+      // so a purchase is not left half drawn (FR-TRX-001).
+      const gFrom = groupOfNode(m, from);
+      const gTo = groupOfNode(m, to);
+      const crosses =
+        gFrom?.id !== gTo?.id &&
+        kindOfCarrierId(m, carrier) !== 'monetary' &&
+        findNode(m, to)!.type !== 'sink';
+      return {
+        id,
+        ...(crosses
+          ? {
+              note: `${id} crosses from ${gFrom ? `“${gFrom.label}”` : 'outside any group'} to ${gTo ? `“${gTo.label}”` : 'outside any group'}. If it is bought, it needs a transaction and a money flow back: add_purchase with flow “${id}”.`,
+            }
+          : {}),
+        checks: checksOf(ctx.draft),
+      };
     }
 
     case 'set_control': {
@@ -884,7 +943,66 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
       const purpose = s(a, 'purpose');
       if (purpose) next = updateTransaction(next, flow, (t) => (t.purpose = purpose));
       commit(next, `Transaction on ${flow}`);
-      return { flow, checks: checksOf(ctx.draft) };
+      return {
+        flow,
+        next: `Now add the money counter-flow for ${flow} with add_counter_flow, running from the buyer's money to the seller's: until then the transaction is invalid.`,
+        checks: checksOf(ctx.draft),
+      };
+    }
+
+    case 'add_purchase': {
+      // Atomic: the goods flow, its marking and its money flow land together
+      // or not at all, each marked as the step that made it would mark it.
+      const sub: ToolContext = { ...ctx, steps: [] };
+      let flow = s(a, 'flow');
+      const why = s(a, 'why');
+      if (!flow) {
+        if (!s(a, 'from') || !s(a, 'to'))
+          refuse('Give an existing flow, or from and to for a new one.');
+        const made = (await dispatch(sub, 'connect', {
+          from: a.from,
+          to: a.to,
+          logic: a.logic ?? null,
+          k: a.k ?? null,
+          carrier: a.carrier ?? null,
+          why: why ?? null,
+        })) as { id: string };
+        flow = made.id;
+      }
+      const goods = findEdge(sub.draft, flow);
+      if (!goods) refuse(`There is no flow “${flow}”.`);
+      if (kindOfCarrierId(sub.draft, goods.carrier) === 'monetary')
+        refuse(`“${flow}” carries money: name the flow of what is bought.`);
+      const trx = transactionOf(sub.draft, goods);
+      if (trx && goods.coupled_edge) refuse(`“${flow}” is already paid for.`);
+      if (!trx) await dispatch(sub, 'add_transaction', { flow, purpose: a.purpose ?? null });
+      else if (trx.marked !== goods) refuse(`“${flow}” is already part of a transaction.`);
+      const price = n(a, 'price_k');
+      if (price === undefined) refuse('Give the money flow’s rate, price_k.');
+      const payer = s(a, 'payer') ?? moneyNear(sub.draft, goods.target);
+      let payee = s(a, 'payee') ?? moneyNear(sub.draft, goods.origin);
+      if (payee === payer && !s(a, 'payee')) payee = undefined;
+      const pay = (await dispatch(sub, 'add_counter_flow', {
+        flow,
+        payer: payer ?? null,
+        payee: payee ?? null,
+        currency: a.currency,
+        k: price,
+        why: why ?? 'the price of the purchase',
+      })) as { id: string };
+      const bought = findEdge(sub.draft, flow)!;
+      const money = findEdge(sub.draft, pay.id)!;
+      ctx.draft = sub.draft;
+      ctx.steps.push(
+        `Purchase: ${flow} “${labelOf(sub.draft, bought.origin)}” → “${labelOf(sub.draft, bought.target)}”, paid by ${pay.id} “${labelOf(sub.draft, money.origin)}” → “${labelOf(sub.draft, money.target)}”`
+      );
+      return {
+        flow,
+        payment: pay.id,
+        payer: money.origin,
+        payee: money.target,
+        checks: checksOf(ctx.draft),
+      };
     }
 
     case 'add_counter_flow': {
@@ -1026,8 +1144,10 @@ export function symbolCatalogue(): string {
 
 /**
  * The model in a few lines, sent with each message so a reply is about this
- * model (ADR 0016): its symbols and flows by id, and the storages with no
- * loss to a heat sink. Long models are cut short; describe_model has it all.
+ * model (ADR 0016): its symbols, flows (with carrier and transaction) and
+ * carriers by id, the storages with no loss to a heat sink, and the
+ * transactions not yet paid for. Long models are cut short; describe_model
+ * has it all.
  */
 export function modelBrief(m: StudioModel, limit = 40): string {
   if (m.nodes.length === 0) return 'The model is empty.';
@@ -1037,9 +1157,24 @@ export function modelBrief(m: StudioModel, limit = 40): string {
       (x) =>
         `${x.id} (${x.type}${x.visual.label && x.visual.label !== x.id ? ` “${x.visual.label}”` : ''}${x.carrier ? `, ${x.carrier}` : ''})`
     );
+  const trxMark = (e: (typeof m.edges)[number]): string => {
+    const t = transactionOf(m, e);
+    if (!t) return '';
+    if (t.marked !== e) return ` [pays for ${t.marked.id}]`;
+    const p = partnerOf(m, e);
+    return p ? ` [transaction ↔ ${p.id}]` : ' [transaction, unpaid]';
+  };
   const flows = m.edges
     .slice(0, limit)
-    .map((e) => `${e.id}: ${e.origin}→${e.target} ${e.logic} k=${e.params.k}`);
+    .map(
+      (e) =>
+        `${e.id}: ${e.origin}→${e.target} ${e.logic} k=${e.params.k}${e.carrier ? ` ${e.carrier}` : ''}${trxMark(e)}`
+    );
+  const carriers = (m.carriers ?? []).map((c) => {
+    const unit = unitOf(c);
+    return `${c.id} (${kindOf(c) ?? 'unknown'}${unit ? `, ${unit}` : ''})`;
+  });
+  const unpaid = m.edges.filter((e) => e.visual?.transaction && !partnerOf(m, e)).map((e) => e.id);
   const sinks = new Set(m.nodes.filter((x) => x.type === 'sink').map((x) => x.id));
   const lossless = m.nodes
     .filter(
@@ -1054,6 +1189,10 @@ export function modelBrief(m: StudioModel, limit = 40): string {
   return [
     `Symbols: ${sym.join(', ')}${more(m.nodes)}.`,
     `Flows: ${flows.length ? flows.join('; ') : 'none'}${more(m.edges)}.`,
+    `Carriers: ${carriers.length ? carriers.join(', ') : 'none declared'}.`,
     ...(lossless.length ? [`Storages with no loss to a heat sink: ${lossless.join(', ')}.`] : []),
+    ...(unpaid.length
+      ? [`Marked transactions with no money flow: ${unpaid.join(', ')} (add_purchase).`]
+      : []),
   ].join('\n');
 }

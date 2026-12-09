@@ -586,6 +586,13 @@ and builds or changes the model with the person.
   process (or make a flow one with a control), add a transaction and its
   counter-flow, and run the model through the app's worker. A refused call changes nothing and
   says why; every edit returns the checks.
+  - **add_purchase** makes a purchase in one atomic step (FR-TRX-001): the flow of what is
+    bought (new, or one already drawn), its transaction marking, and the money counter-flow
+    the other way. A null payer or payee is the one money storage in the buyer's or seller's
+    group, or a new money storage. The goods k and the price are marked as the assistant's
+    assumptions (§5.7). The instructions ask for it whenever the person says buy, pay, bill,
+    sell or purchase. **connect** notes when a flow crosses from one group to another that it
+    may be bought, and **add_transaction** says that the counter-flow comes next (FR-VAL-002).
   - **calibrate** fits chosen rates to the model's observations with the app's own calibration
     (§FR-CAL-001, the sim worker). The fitted rates are marked `by: "calibration"` with the
     series they were fitted to, not as the assistant's assumption, and the tool returns each
@@ -614,7 +621,9 @@ and builds or changes the model with the person.
   Markdown (paragraphs, headings, lists, bold, italic, code) by an in-house reader that builds DOM
   nodes and never sets HTML.
 - **About this model, and acting on it**: each message carries a short summary of the model
-  (its symbols and flows by id, and the storages with no loss to a heat sink). The instructions
+  (its symbols and flows by id, each flow's carrier and transaction pairing, the declared
+  carriers and their kinds, the storages with no loss to a heat sink, and the marked transactions
+  with no money flow). The instructions
   ask for brief answers, and for a change the person asks for, or agrees should be made, to be
   made with the tools in the same turn, not only described. They state Odum's conventions,
   among them that every storage loses something as it stores. **add_loss** drains a storage to a
