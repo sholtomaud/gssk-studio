@@ -562,7 +562,12 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   (ADR 0008). It runs in the worker with progress and Cancel.
 - The result shows each rate before and after, a linearised standard error (σ²(JᵀJ)⁻¹, stated as
   indicative), rates the data do not inform (left unchanged), NSE and RMSE before and after, the
-  stopping reason and the number of kernel runs. Nothing changes until **Apply rates**, which is
+  stopping reason and the number of kernel runs.
+- It also shows each rate's approximate 95% interval (exp(ln k ± t·se), t with n − p df), the
+  rates' correlation, and the calibrated model against the starting one: AIC, BIC and a
+  likelihood-ratio test, the starting model being the calibrated one with these rates fixed (a
+  declared nesting). The assumptions are stated beside them. This is the only p-value the studio
+  shows (ADR 0020). Nothing changes until **Apply rates**, which is
   one undoable edit; applied rates are rounded to six significant figures.
 
 ### 12.2 Sensitivity (M4, FR-SEN-001)

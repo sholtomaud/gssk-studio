@@ -159,6 +159,11 @@ export class LevenbergMarquardt {
     s.stop = 'no-progress';
   }
 
+  /** The Jacobian at the current θ (one forward-difference evaluation per parameter). */
+  jacobianAtOptimum(): number[][] {
+    return this.jac(this.state.theta);
+  }
+
   /**
    * Linearised standard errors of θ at the current point, σ²(JᵀJ)⁻¹ with
    * σ² = SSE / (n − p). Null when there are no spare observations or JᵀJ is

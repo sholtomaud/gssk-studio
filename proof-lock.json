@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "1c5ba4a47dd0e857ffcdc731107ff06d61ee79595e0b5520fd9b5eb88cdb38bf",
+  "rootSha256": "ba856f712da3e4929133c23384ad99f023441dc04a841010efc7017db3c4ab3b",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -52,6 +52,11 @@
       "path": "tests/e2e/assistant.spec.ts",
       "zone": "tests",
       "sha256": "8575544dfc17867b2a9eff40294122a8f1c53b0a435ce1b86f066456b1e98f81"
+    },
+    {
+      "path": "tests/e2e/calibrate-uncertainty.spec.ts",
+      "zone": "tests",
+      "sha256": "129dffc9646e0a9e3633e7018ca9ca0da9cbd4b0570121d2e211014e20954279"
     },
     {
       "path": "tests/e2e/calibrate.spec.ts",
@@ -132,6 +137,11 @@
       "path": "tests/kernel/__snapshots__/run.test.ts.snap",
       "zone": "harness",
       "sha256": "30a28b1530ddcd7cf792a885adb77806435fcf352a5a3867ffefa26e341c6c65"
+    },
+    {
+      "path": "tests/kernel/calibrate-uncertainty.test.ts",
+      "zone": "tests",
+      "sha256": "0ec2b3077799879a98df44ef90e71df58358da072a2dd1fc2f8fbffa8c237a74"
     },
     {
       "path": "tests/kernel/calibrate.test.ts",
@@ -242,6 +252,11 @@
       "path": "tests/unit/icons.test.ts",
       "zone": "tests",
       "sha256": "e552d2aafd1f76869d12790b5196b9c5d23134adf78ff2523e7dcc688c572a2a"
+    },
+    {
+      "path": "tests/unit/inference.test.ts",
+      "zone": "tests",
+      "sha256": "52d6c270e3e73d05240293af99b51d02f097b29ad6c9eb17e57f95021de83c50"
     },
     {
       "path": "tests/unit/io.test.ts",

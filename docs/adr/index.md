@@ -21,3 +21,4 @@
 | [0017](0017-a-library-of-building-blocks.md)                    | Proposed: a library of reusable, cited, checked blocks in its own repository       |
 | [0018](0018-interactions-are-production-processes.md)           | An interaction is a production process: one chevron, its pathways as flows         |
 | [0019](0019-loose-flows-are-diagram-data.md)                    | A flow not yet connected is diagram data                                           |
+| [0020](0020-parameter-uncertainty-and-model-comparison.md)      | Parameter uncertainty and model comparison for calibrated models                   |
