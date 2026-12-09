@@ -457,6 +457,19 @@
   stroke-dasharray: 1.5 3.5;
   stroke-linecap: round;
 }
+/* Flows' ends (FR-EDIT-017): hollow where loose, filled where on a symbol. */
+:host .flow-end {
+  fill: var(--canvas-bg);
+  stroke: var(--select);
+  stroke-width: 1.5;
+  cursor: grab;
+}
+:host .flow-end.on {
+  fill: var(--select);
+}
+:host .edge.loose .line {
+  opacity: 0.85;
+}
 /* Transactions (FR-TRX-001) */
 :host .edge .transaction {
   color: var(--ink-flow);

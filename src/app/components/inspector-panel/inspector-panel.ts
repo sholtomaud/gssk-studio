@@ -79,6 +79,7 @@ import {
   NODE_TYPES,
   type EdgeLogic,
   type Forcing,
+  type LooseFlow,
   type Method,
   type ModelEdge,
   type ModelNode,
@@ -90,6 +91,7 @@ import {
 } from '../../../model/types.ts';
 import type { Issue } from '../../../model/validate.ts';
 import { symbolIcon } from '../../symbol-icon.ts';
+import { findLoose, looseGaps } from '../../../model/flows.ts';
 import { el, formatNumber, icon, iconButton, svg, toast } from '../../ui.ts';
 import { observationsFromCsv, observationTargets } from '../../../fit/observations.ts';
 import type { EditDetail, Playback } from '../diagram-canvas/diagram-canvas.ts';
@@ -321,6 +323,9 @@ export class InspectorPanel extends BaseComponent {
     } else if (s?.kind === 'edge') {
       const e = findEdge(m, s.id);
       if (e) return this.edgeForm(m, e);
+    } else if (s?.kind === 'flow') {
+      const f = findLoose(m, s.id);
+      if (f) return this.looseForm(m, f);
     } else if (s?.kind === 'process') {
       const pr = findProcess(m, s.id);
       if (pr) return this.processForm(m, pr);
@@ -1045,6 +1050,40 @@ export class InspectorPanel extends BaseComponent {
       this.carriersSection(m),
       this.observationsSection(m),
       ...(iconsOf(m).length ? [this.iconsSection(m)] : [])
+    );
+  }
+
+  /** A loose flow (FR-EDIT-017): what it carries, what it still needs, and Delete. */
+  private looseForm(m: StudioModel, f: LooseFlow): void {
+    const gaps = looseGaps(f);
+    const del = el('button', { type: 'button', class: 'danger' }, icon('trash'), 'Delete flow');
+    del.onclick = () =>
+      this.emit(removeSelection(m, { kind: 'flow', id: f.id }), `Delete ${f.id}`, undefined, null);
+    const end = (what: string, id: string | undefined) =>
+      el('li', {
+        text: `${what}: ${id ? (findNode(m, id)?.visual.label ?? id) : 'loose'}`,
+      });
+    this.form.append(
+      el(
+        'section',
+        {},
+        el('div', { class: 'kind' }, icon('flow'), el('span', { class: 't', text: f.id })),
+        el('p', {
+          class: 'warn-text',
+          text: `Not connected: drag its loose ${gaps.length > 1 ? 'ends' : 'end'} onto ${gaps.length > 1 ? 'symbols' : 'a symbol'}. Until then the kernel does not see it, and the model cannot run.`,
+        }),
+        el('ul', { class: 'ends' }, end('From', f.origin), end('To', f.target)),
+        this.carrierField(m, f.carrier, (v) => {
+          const cur = this._model ?? m;
+          const next = cloneModel(cur);
+          const x = findLoose(next, f.id);
+          if (!x) return;
+          if (v) x.carrier = v;
+          else delete x.carrier;
+          this.emit(next, `Carrier of ${f.id}`, 'carrier');
+        }),
+        el('div', { class: 'actions' }, del)
+      )
     );
   }
 
