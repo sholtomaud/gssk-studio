@@ -29,6 +29,37 @@ export const MAX_STEPS = 500_000;
 
 const ID_RE = /^[A-Za-z0-9_.-]+$/;
 
+/**
+ * k·dt above this on a linear drain makes a fixed step overshoot: Euler
+ * oscillates past 1 and blows up past 2, RK4 blows up past about 2.8.
+ */
+export const STIFF_K_DT = 1;
+
+export interface FastDrain {
+  edge: string;
+  storage: string;
+  k: number;
+}
+
+/**
+ * Linear flows out of a storage, fastest first: their k sets the shortest
+ * time scale (1/k) a fixed step must resolve (issue #36).
+ */
+export function fastDrains(m: StudioModel): FastDrain[] {
+  const storages = new Set(m.nodes.filter((n) => symbolFor(n.type).holdsState).map((n) => n.id));
+  return m.edges
+    .filter((e) => e.logic === 'linear' && storages.has(e.origin) && e.params.k > 0)
+    .map((e) => ({ edge: e.id, storage: e.origin, k: e.params.k }))
+    .sort((a, b) => b.k - a.k);
+}
+
+/** A round step no longer than `max`: 1, 2 or 5 × 10ⁿ. */
+export function niceStepBelow(max: number): number {
+  const p = 10 ** Math.floor(Math.log10(max));
+  for (const f of [5, 2, 1]) if (f * p <= max) return f * p;
+  return p;
+}
+
 /** The pinned kernel, named in messages about what it does today. */
 const KERNEL_VERSION = pin.version;
 
@@ -229,6 +260,16 @@ export function validate(m: StudioModel): Issue[] {
       'forcing-auto',
       'Forced models disagree with the auto method’s solver check on nearly every step: choose rk4.',
       cref
+    );
+  }
+  const fastest = fastDrains(m)[0];
+  if (fastest && c.dt > 0 && fastest.k * c.dt > STIFF_K_DT) {
+    // Issue #36: catch a too-coarse step before the run oscillates or blows up.
+    const label = (id: string) => m.nodes.find((n) => n.id === id)?.visual.label ?? id;
+    warn(
+      'stiff',
+      `Flow “${fastest.edge}” drains “${label(fastest.storage)}” at k = ${fastest.k}, so a step of ${c.dt} is ${+(fastest.k * c.dt).toPrecision(3)}× its time scale (1/k): the run can oscillate or blow up. Use a step of ${niceStepBelow(1 / fastest.k)} or less.`,
+      { kind: 'edge', id: fastest.edge }
     );
   }
   // Interaction processes (ADR 0018): complete, and a divisor or subtraction takes one control.

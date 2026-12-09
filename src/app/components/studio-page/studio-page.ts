@@ -24,7 +24,8 @@ import { revealNode } from '../../../model/groups.ts';
 import { toggleTransaction, transactionOf } from '../../../model/transactions.ts';
 import { canonicalJson, toKernelModel } from '../../../model/kernel-json.ts';
 import { reconcileMarks } from '../../../model/provenance.ts';
-import { emptyModel, type StudioModel } from '../../../model/types.ts';
+import { cloneModel, emptyModel, type StudioModel } from '../../../model/types.ts';
+import { explainRun } from '../../../sim/explain.ts';
 import { hasErrors, validate, type Issue } from '../../../model/validate.ts';
 import type { RunResult } from '../../../sim/run.ts';
 import type { EnsembleOptions } from '../../../sim/ensemble.ts';
@@ -423,6 +424,19 @@ export class StudioPage extends BaseComponent {
       );
     }
     this.addEventListener('calibrate-request', () => this.openCalibration());
+    // A fix offered by the results' solver note (issue #36): an undoable edit, then a run.
+    this.results.addEventListener('run-fix', (e) => {
+      const m = this.model;
+      if (!m || this.running) return;
+      const patch = (e as CustomEvent<Partial<StudioModel['config']>>).detail;
+      const next = cloneModel(m);
+      Object.assign(next.config, patch);
+      const what = Object.entries(patch)
+        .map(([k, v]) => `${k === 'dt' ? 'step' : k} ${v}`)
+        .join(', ');
+      this.commit({ model: next, label: `Run with ${what}` });
+      void this.run();
+    });
     this.results.addEventListener('sensitivity-request', (e) => {
       const r = this.result;
       const m = this.resultModel;
@@ -805,6 +819,7 @@ export class StudioPage extends BaseComponent {
       method: r.manifest.method,
       assumedInputs: r.manifest.assumedInputs,
       solverConfident: r.diagnostics.solverConfident,
+      solver: explainRun(r, m).summary,
       final: Object.fromEntries(
         Object.entries(r.final).map(([k, v]) => [k, Number(v.toPrecision(6))])
       ),
@@ -941,7 +956,7 @@ export class StudioPage extends BaseComponent {
       this.running
         ? { state: 'running' }
         : this.result
-          ? { state: 'done', stale: this.changedSinceRun(m) }
+          ? { state: 'done', stale: this.changedSinceRun(m), model: this.resultModel }
           : { state: 'idle' },
       fileNameFor(m).replace(/\.gssk\.json$/, '')
     );

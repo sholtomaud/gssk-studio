@@ -389,7 +389,15 @@ boundaries and layout are not in it.
 - **FR-SIM-003** Every run carries a manifest: kernel version and SHA-256, SHA-256 of the canonical
   kernel JSON (layout-independent), method, dt, steps, samples, elapsed time.
 - **FR-SIM-004** Diagnostics: dual-solver confidence and the count of steps the kernel warned
-  `GSSK_WARN_SOLVER_DIVERGENCE`; the result says "Solver diverged" if any.
+  `GSSK_WARN_SOLVER_DIVERGENCE`, which in `auto` mode means the kernel kept RK4's result because
+  the matrix exponential disagreed. The result says so ("Auto used RK4 on N of M steps"), marks
+  those steps on the time axis, says why where the model shows it (forcing, K-7; composites or
+  limit logic, K-2), and offers a one-click re-run with `rk4` or half the step. The manifest
+  records the count (`rk4FallbackSteps`). A step that returns `GSSK_ERR_DIVERGENCE` (NaN/Inf)
+  stops the run but keeps its samples up to the failure: the result marks the time, names the
+  storages and flows that went non-finite, lists likely causes (a step too coarse for the
+  fastest drain, a negative k, a self-feeding interaction, units) and offers a step that fits.
+  A check warns before the run when the fastest linear drain has k·dt > 1 (issue #36).
 - **FR-SIM-005** Long runs advance in the worker in ~120 ms chunks: the results panel shows
   progress, Run becomes Cancel, and a cancel takes effect at the next chunk and frees the
   kernel instance. Starting a run closes any other run in the worker.
@@ -712,7 +720,7 @@ and builds or changes the model with the person.
   pins the current behaviour and will fail when the kernel changes).
 - **K-2** In `auto` mode, models with composites or limit logic return
   `GSSK_WARN_SOLVER_DIVERGENCE` on most steps. Request: document when the dual solver is expected to
-  disagree, and expose why. Workaround: the examples use `rk4`; the result reports diverged steps.
+  disagree, and expose why. Workaround: the examples use `rk4`; the result reports the steps where auto fell back to RK4.
 - **K-3** `GSSK_GetErrorDescription` needs an instance, so an init failure has no message beyond
   its status. Request: an instance-free last-error string.
 - **K-4** Per-step cost grows roughly with the square of the node count even under `euler`

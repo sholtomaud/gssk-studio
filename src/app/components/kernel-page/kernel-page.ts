@@ -69,7 +69,17 @@ export class KernelPage extends BaseComponent {
               {},
               r.diagnostics.solverConfident
                 ? el('span', { class: 'badge good' }, icon('check'), 'OK')
-                : el('span', { class: 'badge warning' }, icon('alert'), 'diverged')
+                : r.diagnostics.blowUp
+                  ? el('span', { class: 'badge critical' }, icon('alert'), 'blew up')
+                  : el(
+                      'span',
+                      {
+                        class: 'badge warning',
+                        title: `Auto mode kept RK4's result on ${r.diagnostics.fallbackSteps} step(s): the matrix exponential and RK4 disagreed.`,
+                      },
+                      icon('alert'),
+                      'RK4 fallback'
+                    )
             ),
             el('td', {}, el('code', { text: r.manifest.modelHash.slice(0, 16) }))
           )
