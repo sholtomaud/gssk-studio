@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "ba856f712da3e4929133c23384ad99f023441dc04a841010efc7017db3c4ab3b",
+  "rootSha256": "89d2ac49b1bb729a03c58d03a4479c3d198d5b9f758b3907722179967e77c77a",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -99,6 +99,11 @@
       "sha256": "1f8b9f93e20240f28a126320788754c0cdc473b9c98e1aa7e65691a4f14ea743"
     },
     {
+      "path": "tests/e2e/inputs.spec.ts",
+      "zone": "tests",
+      "sha256": "22e6ec0c652102cfc85b9534c7aef60d9ecc38180a607490884ef01c2762a8ce"
+    },
+    {
       "path": "tests/e2e/multi.spec.ts",
       "zone": "tests",
       "sha256": "3383302e3dd292a9009b2a0d12b1880e34e3eb79c25fd6180419ac84aaae38d8"
@@ -127,6 +132,11 @@
       "path": "tests/e2e/studio.spec.ts",
       "zone": "tests",
       "sha256": "6d37735af27cb5786ff10f0570fd3a7c63f10e739cd21ae0d25b391b8e6961e5"
+    },
+    {
+      "path": "tests/e2e/tidy.spec.ts",
+      "zone": "tests",
+      "sha256": "8ab1633c4aee1150720268b679e27369bdb127ac266418755dbdaec238a47891"
     },
     {
       "path": "tests/e2e/transactions.spec.ts",
@@ -259,6 +269,11 @@
       "sha256": "52d6c270e3e73d05240293af99b51d02f097b29ad6c9eb17e57f95021de83c50"
     },
     {
+      "path": "tests/unit/input-origin.test.ts",
+      "zone": "tests",
+      "sha256": "2989f052b419405cff7ec49aaa586828f7a970b159db628306b92bdef38c2b82"
+    },
+    {
       "path": "tests/unit/io.test.ts",
       "zone": "tests",
       "sha256": "6402ae79dd8335c2308c5938ac447e43401d6c84d1113dfd1787efe1f441469c"
@@ -267,6 +282,11 @@
       "path": "tests/unit/kernel-json.test.ts",
       "zone": "tests",
       "sha256": "961538226abb313c633257fe159fb58eff9c605044044b151b6fec68a9c3a2f5"
+    },
+    {
+      "path": "tests/unit/layout.test.ts",
+      "zone": "tests",
+      "sha256": "7cf7e2bea46359c536c4c4162d063d47e598f4f14fe08ebb593169f6ee9f72b5"
     },
     {
       "path": "tests/unit/lm.test.ts",

@@ -31,3 +31,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Re-seal after merging main (#48): add tests for parameter uncertainty and model comparison (#45)
 - **Previous Attestation:** `10a9ec8f6232389b7eaa60cd7da01f4e72974ebc13d4a172630bb5c2e9f81c60`
 - **Attestation SHA-256:** `8b412e06ecfeda0e22e2a2fff2fe77a9d8a8d6634138703874e4a1187121cfeb`
+
+## 2026-12-10T06:43:28Z — `55a0944` (PASS)
+
+- **Commit:** `55a0944`
+- **Timestamp:** `2026-12-10T06:43:28Z`
+- **Proof Lock Root SHA-256:** `89d2ac49b1bb729a03c58d03a4479c3d198d5b9f758b3907722179967e77c77a`
+- **Verdict:** `PASS`
+- **Summary:** Add tests for source background colour and input-origin marks (#73): tests/unit/input-origin.test.ts, tests/e2e/inputs.spec.ts
+- **Previous Attestation:** `8b412e06ecfeda0e22e2a2fff2fe77a9d8a8d6634138703874e4a1187121cfeb`
+- **Attestation SHA-256:** `2a4e59e43452731b34e89e788b7c866c1eb7bb4e159b984524cd9df46f8dc7cf`
