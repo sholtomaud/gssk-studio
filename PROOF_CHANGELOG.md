@@ -61,3 +61,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Re-seal after merging main into #72: flows.test.ts and flows.spec.ts changed (money is Fiat money and Crypto); money.test.ts and money.spec.ts added
 - **Previous Attestation:** `7e1bffed76df31549cf1d9ae71a83095b43d9d0e3a5144e191ebf5e0080c5183`
 - **Attestation SHA-256:** `1d1830b2742bdd9bfc0b7602408a1e1ace24ba5c6f9f65fa4bfea578ab289ddb`
+
+## 2026-12-10T19:00:11Z — `0ccd60b` (PASS)
+
+- **Commit:** `0ccd60b`
+- **Timestamp:** `2026-12-10T19:00:11Z`
+- **Proof Lock Root SHA-256:** `718ccfe85131ed56ad354ad78571300234bb23be258d2679198dc7d30c1e3b7a`
+- **Verdict:** `PASS`
+- **Summary:** Re-seal after merging main (#85 stale-build tests) into #72
+- **Previous Attestation:** `1d1830b2742bdd9bfc0b7602408a1e1ace24ba5c6f9f65fa4bfea578ab289ddb`
+- **Attestation SHA-256:** `91e7afac28681eb0fc5f84a5eb66a727a2d6d216ff73974cb948667c22afbb61`
