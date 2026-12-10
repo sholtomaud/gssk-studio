@@ -132,7 +132,7 @@
 }
 :host .obs-row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr 5.5em auto;
   align-items: end;
   gap: 4px;
 }

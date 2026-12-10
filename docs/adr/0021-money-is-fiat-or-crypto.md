@@ -18,7 +18,9 @@ currencies, which needs exchange rates with provenance (NFR-HON-001).
 2. **Defaults: EUR and BTC**, chosen as neutral, widely used codes rather than the examples' AUD.
    A flow given a default carries `visual.money_default: true` until the person confirms it or
    chooses a currency or coin (even the same one). The mark is diagram data, so the kernel model
-   and its hash are the same either way. The model always runs; the guess is never hidden.
+   and its hash are the same either way. The model always runs; the guess is never hidden. A
+   default takes the currency or coin of a symbol it connects that holds money of its kind, so
+   it does not make a unit error (ADR 0022) where the model's money is already in AUD.
 3. **Shown, not only coloured**: the canvas draws the code (or €, ₿ …) on every money flow; a
    default or missing currency adds a “?”, the warning colour and the reason in the tooltip and in
    Checks (FR-VAL-001, NFR-A11Y-001).

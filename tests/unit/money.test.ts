@@ -302,3 +302,34 @@ describe('results in a reporting currency (issue #72)', () => {
     expect(none).toMatchObject({ values: v, missing: true });
   });
 });
+
+describe('a default follows the money of the symbols it connects (issue #72, #62)', () => {
+  function audStores() {
+    const m = twoNodes();
+    m.carriers = [{ id: 'aud', _currency: 'AUD' }];
+    for (const n of m.nodes) n.carrier = 'aud';
+    return m;
+  }
+
+  it('dropped on a flow between AUD stores, fiat money starts as AUD, still unconfirmed', () => {
+    const c = connect(audStores(), 'bank', 'wallet');
+    const m = setFlowType(c.model, c.id!, FIAT_TYPE);
+    expect(m.edges[0]).toMatchObject({ carrier: 'aud', visual: { money_default: true } });
+    expect(m.carriers).toHaveLength(1);
+    expect(validate(m).filter((i) => i.severity === 'error')).toEqual([]);
+  });
+
+  it('a loose fiat flow switches to AUD when its end goes onto an AUD store', () => {
+    const { model, id } = placeFlow(audStores(), FIAT_TYPE, { x: 0, y: 0 });
+    expect(model._diagram.flows?.[0]?.carrier).toBe('eur');
+    const a = attachFlowEnd(model, id, 'origin', 'bank').model;
+    expect(a._diagram.flows?.[0]?.carrier).toBe('aud');
+  });
+
+  it('a confirmed currency never changes on its own', () => {
+    const { model, id } = placeFlow(audStores(), FIAT_TYPE, { x: 0, y: 0 });
+    const confirmed = confirmFlowMoney(model, id);
+    const a = attachFlowEnd(confirmed, id, 'origin', 'bank').model;
+    expect(a._diagram.flows?.[0]?.carrier).toBe('eur');
+  });
+});

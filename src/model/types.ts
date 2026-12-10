@@ -348,6 +348,12 @@ export interface ModelMetadata {
   schema_version: 4;
   name: string;
   description?: string;
+  /**
+   * What one unit of model time is, as a UCUM code (`d`, `h`, `a`): the
+   * time in every rate (issue #62, FR-TYP-002). Never sent to the kernel,
+   * which has no time unit, so it leaves the model hash unchanged.
+   */
+  _time_unit?: string;
 }
 
 /**
@@ -362,6 +368,8 @@ export interface ObservationSeries {
   target: string | null;
   times: number[];
   values: number[];
+  /** What the values are measured in, as a UCUM code or currency (issue #62). */
+  unit?: string;
   /** The file it was imported from. */
   source?: string;
 }

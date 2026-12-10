@@ -114,11 +114,56 @@ function declareMoney(m: StudioModel, kind: MoneyKind, code: string): string {
 }
 
 /**
- * The carrier a palette money type resolves to, declared in `m` (mutated):
- * the default currency or coin. Returns its id.
+ * The default currency or coin for a money flow of a kind: what a symbol at
+ * either end holds, if it holds money of that kind (so a flow between AUD
+ * stores starts as AUD), else EUR or BTC.
  */
-export function declareDefaultMoney(m: StudioModel, type: Carrier): string {
-  return declareMoney(m, type._money!, MONEY_DEFAULTS[type._money!]);
+export function defaultCode(
+  m: StudioModel,
+  kind: MoneyKind,
+  ends: readonly (string | undefined)[] = []
+): string {
+  return endCode(m, kind, ends) ?? MONEY_DEFAULTS[kind];
+}
+
+/** The currency or coin of that kind a symbol at either end holds, if one does. */
+function endCode(
+  m: StudioModel,
+  kind: MoneyKind,
+  ends: readonly (string | undefined)[]
+): string | undefined {
+  for (const id of ends) {
+    const c = findCarrier(m, m.nodes.find((n) => n.id === id)?.carrier);
+    const code = moneyOf(c) === kind ? moneyCode(c) : undefined;
+    if (code) return code;
+  }
+  return undefined;
+}
+
+/**
+ * The carrier a palette money type resolves to, declared in `m` (mutated):
+ * the default currency or coin, following the flow's ends. Returns its id.
+ */
+export function declareDefaultMoney(
+  m: StudioModel,
+  type: Carrier,
+  ends: readonly (string | undefined)[] = []
+): string {
+  return declareMoney(m, type._money!, defaultCode(m, type._money!, ends));
+}
+
+/**
+ * A flow whose money is still the default follows a symbol it is connected
+ * to that holds money of the same kind in another currency (mutates).
+ */
+export function followEnds(m: StudioModel, f: ModelEdge | LooseFlow): void {
+  if (!f.visual?.money_default) return;
+  const c = findCarrier(m, f.carrier);
+  const kind = moneyOf(c);
+  if (!kind) return;
+  const code = defaultCode(m, kind, [f.origin, f.target]);
+  if (code !== moneyCode(c) && code !== MONEY_DEFAULTS[kind])
+    f.carrier = declareMoney(m, kind, code);
 }
 
 /** Mark a flow's money as the palette's default, not yet confirmed (mutates). */

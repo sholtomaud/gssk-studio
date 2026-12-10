@@ -187,7 +187,31 @@ to real data:
     wrong shape; both a currency and a DTI;
   - warnings: a carrier whose kind is unknown (no unit, or one that cannot tell); a symbol or
     flow carrying an id not in the carriers.
-  - Not yet: matching an observation's unit to its target's, and a flow's carrier to its ends'.
+  - Units and dimensions: FR-TYP-002 below.
+- **FR-TYP-002 Unit and dimension checks** (issue #62, ADR 0022). Every UCUM unit is read as a
+  scale and a dimension over base quantities (length, mass, time, information, amount,
+  temperature), with each annotation (`{subscription}`) and each currency a base of its own, so
+  counts of different things and different currencies never match by accident. The model's
+  **time unit** (Run settings; `metadata._time_unit`, a UCUM time code; never sent to the kernel)
+  is the time in every rate. An observation series has a unit (its inspector row, or a CSV heading
+  such as `Dam (ML)`). Errors, which **block fitting but not a run**:
+  - a flow's carrier measures something other than an end's, unless that end transforms it (an
+    interaction, producer, consumer, box or exchange; an interaction flow; a process pathway) or
+    prices it;
+  - a flow's carrier and an end's differ only by scale (kL into ML): the kernel moves a flow's
+    number unchanged (K-12), so this is an error too;
+  - a storage with no carrier sums flows in different units;
+  - a rate carrier (kW, L/s) whose time does not match the run's time unit, or with none set;
+  - an observation whose unit cannot convert to its target's (a flow's is its carrier per run
+    time unit);
+  - a run time unit that is not a time.
+
+  Compatible observation units (L against kL, kWh against MJ) are converted when compared, in
+  the fit and in calibration, and an info item says so. A unit the studio cannot read is a
+  warning and goes unchecked. The assistant's `describe_model` gives each rate's implied unit (a
+  linear outflow's k is 1/time; a constant flow's, the carrier per time; an interaction's, what
+  makes k·A·B a flow).
+
 - **Flow types** (FR-EDIT-017): the palette's **Flows** lists carriers by kind, each drawn in its
   kind's line style. Built in: energy (natural gas, electricity, wind, tide, sunlight, sound),
   material (water, goods, food, oil, coal, petrol), information (data, code) and money (**Fiat
@@ -202,8 +226,11 @@ to real data:
     where the person adds it under Carriers; the registry is not shipped). The flow's inspector
     sets fiat or crypto and the currency or coin; a carrier is declared per currency or coin, its
     code lower-cased as its id (`eur`, `btc`), and reused by every flow in it.
-  - A new fiat flow is **EUR** and a new crypto flow **BTC**, marked `visual.money_default` until
-    the person confirms it (**Confirm EUR**) or chooses a currency or coin (even the same one).
+  - A new fiat flow is **EUR** and a new crypto flow **BTC**, unless a symbol it connects holds
+    money of that kind, whose currency it takes instead (a fiat flow between AUD stores is AUD, so
+    it is no unit error, FR-TYP-002). It is marked `visual.money_default` until the person
+    confirms it (**Confirm EUR**) or chooses a currency or coin (even the same one); while marked,
+    it follows the symbols its ends are put on.
   - The canvas draws the code on every money flow (€, $, A$, £, ¥, ₿, Ξ, or the code). A default,
     or money with no currency or coin, draws in the warning colour with a “?” after the code and
     the reason in its tooltip; colour is never the only signal (NFR-A11Y-001).
@@ -607,7 +634,8 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   missing its control or threshold, non-numeric values, a non-positive step, an end before the
   start, more than 500,000 steps, a flow with a loose end) and warnings (isolated symbols, flows into a source, flows out of
   a heat sink, long composite ids, forcing errors and forcing under `auto`, §12.3). Each names and
-  links to the node or flow at fault.
+  links to the node or flow at fault. Unit and dimension errors (FR-TYP-002) are errors that
+  block fitting (calibration, the iterate loop, acceptance) but not a run.
 - **FR-VAL-002** On the canvas, a symbol or flow with an error has a soft, slowly pulsing red
   light behind it, and one with only warnings a steady amber one. The symbol's own outline and
   line colour never change, so they stay free to carry other meaning (an energetic type, say).
@@ -638,6 +666,11 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
 
 - **Calibrate rates…** (Results → Fit) fits chosen flow rates k to the compared observations. Rates
   on flows into or out of an observed symbol are pre-selected.
+- A model with unit or dimension errors (FR-TYP-002) is not calibrated: the dialog lists them
+  under **Fix the units first** instead of offering rates, the assistant's `calibrate` refuses
+  naming them, and the calibration itself refuses before any run. A fit can hide a unit error by
+  pushing a rate to an absurd value, so units come first. The iterate loop (#60) and acceptance
+  (#58) take the same gate (`fitErrors`).
 - Least squares over θ = ln k, so rates stay positive. Each series' residuals are divided by that
   series' spread, so series in different units weigh alike. Solved by Levenberg–Marquardt, with a
   forward-difference Jacobian where every evaluation is a real run on the pinned kernel
@@ -888,6 +921,11 @@ and builds or changes the model with the person.
   - repair or deprecation of `exchange`.
 - **K-10** `coupled_edge` naming an edge that does not exist is accepted silently. Request:
   reject it, and reject self-coupling and non-reciprocal coupling (K-9 KX-14).
+- **K-12** A flow moves the same number out of its origin and into its target, whatever their
+  carriers' units, and the kernel has no time unit. Request: read each carrier's UCUM unit and a
+  model time unit, and either convert a flow between compatible units (kL out, ML in) or refuse
+  incompatible ones at `GSSK_Init`. Until then the studio's checks (FR-TYP-002) make a scale
+  difference across a flow an error, and block calibration on it (issue #62).
 - **K-13** A `forcing` on a `switch` is accepted and drives the switch's held value, but the
   switch does not gate by it: it still passes k·Q whenever its sensor is above its threshold,
   so a switch's own on/off pattern is silently ignored. Request: let a forcing on a switch set

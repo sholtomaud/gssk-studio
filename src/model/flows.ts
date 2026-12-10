@@ -11,6 +11,7 @@ import {
   CRYPTO_TYPE,
   declareDefaultMoney,
   FIAT_TYPE,
+  followEnds,
   isMoneyType,
   markDefault,
   moneyOf,
@@ -93,8 +94,12 @@ export function flowTypes(m: StudioModel | null): FlowType[] {
  * already, and return the id a flow of it carries. A money type declares its
  * default currency or coin (EUR, BTC).
  */
-function declare(m: StudioModel, type: Carrier): string {
-  if (isMoneyType(type)) return declareDefaultMoney(m, type);
+function declare(
+  m: StudioModel,
+  type: Carrier,
+  ends: readonly (string | undefined)[] = []
+): string {
+  if (isMoneyType(type)) return declareDefaultMoney(m, type, ends);
   if (!m.carriers?.some((c) => c.id === type.id)) (m.carriers ??= []).push(structuredClone(type));
   return type.id;
 }
@@ -141,7 +146,7 @@ export function setFlowType(m: StudioModel, id: string, type: Carrier): StudioMo
   const f = findEdge(next, id) ?? findLoose(next, id)!;
   const had = next.carriers?.find((c) => c.id === f.carrier);
   if (isMoneyType(type) && moneyOf(had) === type._money) return m;
-  f.carrier = declare(next, type);
+  f.carrier = declare(next, type, [f.origin, f.target]);
   if (isMoneyType(type)) markDefault(f);
   else if (f.visual?.money_default) {
     const { money_default: _d, ...rest } = f.visual;
@@ -179,6 +184,7 @@ export function attachFlowEnd(
   const next = cloneModel(m);
   const f = findLoose(next, id)!;
   f[end] = nodeId;
+  followEnds(next, f);
   if (f.origin === undefined || f.target === undefined) return { model: next, edge: false };
   next._diagram.flows = looseFlows(next).filter((x) => x.id !== id);
   if (!next._diagram.flows.length) delete next._diagram.flows;

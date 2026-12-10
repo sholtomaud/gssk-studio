@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "7318fbac8cad1f7adda3ba9b79ffa4699f576ee5c700d3b37ac9e5b19eaca850",
+  "rootSha256": "d2494d4f49eff8e5b016eadd0aecd159aec4ddca08a25d011d45e75340ed246c",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -86,7 +86,7 @@
     {
       "path": "tests/e2e/flows.spec.ts",
       "zone": "tests",
-      "sha256": "d58e918c32b93d55e71f8e87cd5544babbe6fd6659036216f86fedbd5508b45b"
+      "sha256": "3bf47764074f94ceaff24eb185aedbd6459dfc6a87a528a96b7288296b1d47e6"
     },
     {
       "path": "tests/e2e/forcing.spec.ts",
@@ -107,11 +107,6 @@
       "path": "tests/e2e/inputs.spec.ts",
       "zone": "tests",
       "sha256": "22e6ec0c652102cfc85b9534c7aef60d9ecc38180a607490884ef01c2762a8ce"
-    },
-    {
-      "path": "tests/e2e/money.spec.ts",
-      "zone": "tests",
-      "sha256": "31462828d10a82432d2153c676f0e25018b3bda1297a546db6f8aef85d1022a6"
     },
     {
       "path": "tests/e2e/multi.spec.ts",
@@ -162,6 +157,11 @@
       "path": "tests/e2e/transactions.spec.ts",
       "zone": "tests",
       "sha256": "38e5a8e81305ce75638e549330e1551947b7537a11beb5f98fe127bb614d7cb2"
+    },
+    {
+      "path": "tests/e2e/units.spec.ts",
+      "zone": "tests",
+      "sha256": "d8b33c03f395889fe4d1e6dee4efecb1fb43ccc9bb2870859708c564bb5c7404"
     },
     {
       "path": "tests/kernel/__snapshots__/run.test.ts.snap",
@@ -224,6 +224,11 @@
       "sha256": "d96ad41b56ecd1a2b8878780c8e08bb2e55c06002b10ebb247a8be19a3d3c570"
     },
     {
+      "path": "tests/unit/assistant-units.test.ts",
+      "zone": "tests",
+      "sha256": "8ba94edc25b540264f15f039f92dfff2b82235d9d07b5490c0f7a67807fd48ec"
+    },
+    {
       "path": "tests/unit/assistant.test.ts",
       "zone": "tests",
       "sha256": "e2edc31f9e7ac6e791ed0145e341aeb09b90af0bf4b31cd1106df044edc6c356"
@@ -266,7 +271,7 @@
     {
       "path": "tests/unit/flows.test.ts",
       "zone": "tests",
-      "sha256": "5516cf7cc5ea294f2035aee93e825467dc0556895a524026da3bea0ccc719ee1"
+      "sha256": "2dbfae6a449312214b8e6f65f660a71cc71055e263431016fe4788b825a3f1d2"
     },
     {
       "path": "tests/unit/forcing.test.ts",
@@ -322,11 +327,6 @@
       "path": "tests/unit/lm.test.ts",
       "zone": "tests",
       "sha256": "71816a640fe7fb4b1a1210e67bb1897650ba4747f45f03d313482bc28b2af808"
-    },
-    {
-      "path": "tests/unit/money.test.ts",
-      "zone": "tests",
-      "sha256": "8091d575621842216cd02672dfd0b1c04905968bec6bf5f178d3b574da0a2bd7"
     },
     {
       "path": "tests/unit/multi.test.ts",
@@ -387,6 +387,11 @@
       "path": "tests/unit/transactions.test.ts",
       "zone": "tests",
       "sha256": "d9d1c06977810bafce83540bcf0e6eb8ae6be81340434e038793829ed87fe0fb"
+    },
+    {
+      "path": "tests/unit/units.test.ts",
+      "zone": "tests",
+      "sha256": "8d532fe3bc7878556914900af66ac68456a3c81d060154a9e450f221f1dcbc76"
     },
     {
       "path": "tests/unit/validate.test.ts",

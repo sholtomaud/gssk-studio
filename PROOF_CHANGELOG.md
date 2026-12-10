@@ -82,12 +82,12 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Previous Attestation:** `fa38ec579ba7810e9e5b357063c4d01ccb5aff10947cebed4cccd616836adfdd`
 - **Attestation SHA-256:** `417c766851337d04b9ded9d2915ff8dbcd07615422cc59f65f3c967dbd2240f6`
 
-## 2026-12-10T19:08:55Z — `143b56d` (PASS)
+## 2026-12-10T19:09:58Z — `c487aa5` (PASS)
 
-- **Commit:** `143b56d`
-- **Timestamp:** `2026-12-10T19:08:55Z`
-- **Proof Lock Root SHA-256:** `7318fbac8cad1f7adda3ba9b79ffa4699f576ee5c700d3b37ac9e5b19eaca850`
+- **Commit:** `c487aa5`
+- **Timestamp:** `2026-12-10T19:09:58Z`
+- **Proof Lock Root SHA-256:** `d2494d4f49eff8e5b016eadd0aecd159aec4ddca08a25d011d45e75340ed246c`
 - **Verdict:** `PASS`
-- **Summary:** Re-seal after merging main (#71) into #72: flows tests changed, money tests added
+- **Summary:** Re-seal after merging main (#81) for #62
 - **Previous Attestation:** `417c766851337d04b9ded9d2915ff8dbcd07615422cc59f65f3c967dbd2240f6`
-- **Attestation SHA-256:** `76287f0209a876bc0e839f8bf17bc97f6997eef7d9f5e7c6f0608e61d35bef73`
+- **Attestation SHA-256:** `03fd1d6ef3a376d485073efc9223cb3c9c0850a537664bacc2576490567fae09`
