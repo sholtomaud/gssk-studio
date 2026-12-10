@@ -84,7 +84,7 @@ export interface NodeInput {
   rotation?: number;
   /** Drawn as in the icon view: `builtin:<name>` or one of the model's icons. */
   icon?: string;
-  /** The colour its level is filled with, `#rrggbb`. */
+  /** The colour its level is filled with, or a source's background, `#rrggbb`. */
   fill?: string;
   /** Drives the held value over time (sources and constants, FR-FRC-001). */
   forcing?: Forcing;

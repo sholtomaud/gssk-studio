@@ -10,6 +10,7 @@ import { tidyGroups } from './groups.ts';
 import { tidyProcesses } from './processes.ts';
 import { isIconHref } from './icons.ts';
 import { isFillColour } from './fill.ts';
+import { isProvenanceBy } from './provenance.ts';
 import { uniqueId } from './ids.ts';
 import {
   DEFAULT_CONFIG,
@@ -417,14 +418,19 @@ export function normaliseModel(raw: unknown): ParseResult {
       if (!isObj(rp) || !/^(node|edge):[^:]+:.+$/.test(k)) continue;
       const by = rp.by;
       const at = str(rp.at);
-      if ((by !== 'assistant' && by !== 'user' && by !== 'calibration') || !at) continue;
-      provenance[k] = {
-        by,
-        at,
-        ...(str(rp.provider) ? { provider: str(rp.provider) } : {}),
-        ...(str(rp.model) ? { model: str(rp.model) } : {}),
-        ...(str(rp.why) ? { why: str(rp.why) } : {}),
-      };
+      if (!isProvenanceBy(by) || !at) continue;
+      const mark: Provenance = { by, at };
+      for (const f of [
+        'provider',
+        'model',
+        'why',
+        'source',
+        'series',
+        'retrieved',
+        'hash',
+      ] as const)
+        if (str(rp[f])) mark[f] = str(rp[f])!;
+      provenance[k] = mark;
     }
   }
 

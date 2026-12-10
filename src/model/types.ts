@@ -97,7 +97,10 @@ export interface NodeVisual {
    * the id of one of the model's own icons. Unset: its symbol type's default.
    */
   icon?: string;
-  /** The colour its level is filled with, `#rrggbb`. Unset: the theme's light gray. */
+  /**
+   * The colour its level is filled with, or a source's background, `#rrggbb`.
+   * Unset: the theme's light gray for a level, no background for a source.
+   */
   fill?: string;
 }
 
@@ -106,13 +109,25 @@ export interface NodeVisual {
  * assumption), a person, or calibration against observations.
  */
 export interface Provenance {
-  by: 'assistant' | 'user' | 'calibration';
+  /**
+   * `data`: read from a data source (#52); `example`: a synthetic example
+   * pattern, not a measurement (#71). Both name where from in `source`.
+   */
+  by: 'assistant' | 'user' | 'calibration' | 'data' | 'example';
   /** ISO 8601 time it was set. */
   at: string;
   /** For the assistant: which provider and model, and why it chose the value. */
   provider?: string;
   model?: string;
   why?: string;
+  /** For data: the data source (a gauge, a ticker's exchange); for an example: what it is after. */
+  source?: string;
+  /** For data: the series read from the source (a site and variable, a ticker). */
+  series?: string;
+  /** For data: when it was retrieved, ISO 8601. */
+  retrieved?: string;
+  /** For data: the hash of the response the values came from. */
+  hash?: string;
 }
 
 /** A picture of the model's own for the icon view (FR-EDIT-014): an image as a data URL. */
