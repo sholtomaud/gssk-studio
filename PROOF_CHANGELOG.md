@@ -32,12 +32,32 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Previous Attestation:** `10a9ec8f6232389b7eaa60cd7da01f4e72974ebc13d4a172630bb5c2e9f81c60`
 - **Attestation SHA-256:** `8b412e06ecfeda0e22e2a2fff2fe77a9d8a8d6634138703874e4a1187121cfeb`
 
-## 2026-12-10T06:47:14Z — `f6d1eb4` (PASS)
+## 2026-12-10T06:43:28Z — `55a0944` (PASS)
 
-- **Commit:** `f6d1eb4`
-- **Timestamp:** `2026-12-10T06:47:14Z`
-- **Proof Lock Root SHA-256:** `b34d208acd163b9ba488a4ff9b362c8203dfba9b8ef7cacfa754bc1ed7f1147d`
+- **Commit:** `55a0944`
+- **Timestamp:** `2026-12-10T06:43:28Z`
+- **Proof Lock Root SHA-256:** `89d2ac49b1bb729a03c58d03a4479c3d198d5b9f758b3907722179967e77c77a`
 - **Verdict:** `PASS`
-- **Summary:** Issue #71: switch on/off patterns. New tests (tests/unit/pattern.test.ts, tests/kernel/switch-pattern.test.ts, tests/e2e/switch-pattern.spec.ts); shell.spec.ts expects 11 examples (two new pattern examples); run.test.ts snapshot gains the fridge and water-week examples (allow-test-change, allow-harness-change).
+- **Summary:** Add tests for source background colour and input-origin marks (#73): tests/unit/input-origin.test.ts, tests/e2e/inputs.spec.ts
 - **Previous Attestation:** `8b412e06ecfeda0e22e2a2fff2fe77a9d8a8d6634138703874e4a1187121cfeb`
-- **Attestation SHA-256:** `4dd5b7be7ad959dc90180fe3868338c08660ecb7248b3b15d6fb969ff9d173df`
+- **Attestation SHA-256:** `2a4e59e43452731b34e89e788b7c866c1eb7bb4e159b984524cd9df46f8dc7cf`
+
+## 2026-12-10T07:06:55Z — `35eca97` (PASS)
+
+- **Commit:** `35eca97`
+- **Timestamp:** `2026-12-10T07:06:55Z`
+- **Proof Lock Root SHA-256:** `353d8c2529fa4717276c1578a57a69a23b041e9166aac34db1e782be47091f78`
+- **Verdict:** `PASS`
+- **Summary:** Seal the backup tests #68 adds (tests/unit/backup.test.ts, tests/e2e/backup.spec.ts) on top of main's lock; no sealed file changes.
+- **Previous Attestation:** `2a4e59e43452731b34e89e788b7c866c1eb7bb4e159b984524cd9df46f8dc7cf`
+- **Attestation SHA-256:** `7e1bffed76df31549cf1d9ae71a83095b43d9d0e3a5144e191ebf5e0080c5183`
+
+## 2026-12-10T07:53:52Z — `f66faea` (PASS)
+
+- **Commit:** `f66faea`
+- **Timestamp:** `2026-12-10T07:53:52Z`
+- **Proof Lock Root SHA-256:** `732c181e1db7af8217dece27c1cfc23665e2005b5f0a40e0e5fa91d34be674d3`
+- **Verdict:** `PASS`
+- **Summary:** Issue #71 after merging main (#73, #68): switch-pattern tests, shell.spec.ts expects 11 examples, run snapshot gains fridge and water-week (allow-test-change, allow-harness-change).
+- **Previous Attestation:** `7e1bffed76df31549cf1d9ae71a83095b43d9d0e3a5144e191ebf5e0080c5183`
+- **Attestation SHA-256:** `9571dddf736e5a6f5cbfa61128bc89220570d27aae00d030bcc2392d3b6a6b9d`

@@ -404,7 +404,7 @@ const water: StudioModel = {
   },
 };
 
-/** A switch driven by one of the example on/off patterns (ADR 0021). */
+/** A switch driven by one of the example on/off patterns (ADR 0023). */
 const patterned = (node: ModelNode, example: string): ModelNode => ({
   ...node,
   forcing: structuredClone(patternExample(example)!.forcing),

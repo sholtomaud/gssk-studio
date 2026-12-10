@@ -127,6 +127,8 @@ import {
   setSink,
 } from '../../../model/processes.ts';
 import { marksFor } from '../../../model/provenance.ts';
+import { inputOrigin, type InputOrigin } from '../../../model/input-origin.ts';
+import { inputMarkSvg } from '../../../diagram/input-marks.ts';
 import { BUILTIN_ICONS, builtinIcon, DEFAULT_ICON } from '../../../diagram/icons.ts';
 import { FILL_SWATCHES, isFillColour, setNodeFill } from '../../../model/fill.ts';
 import {
@@ -1064,6 +1066,7 @@ export class InspectorPanel extends BaseComponent {
           text: 'auto lets the kernel pick the matrix exponential where it can and verify it against RK4.',
         })
       ),
+      ...[this.inputsSection(m)].filter((x) => x !== null),
       this.carriersSection(m),
       this.observationsSection(m),
       ...(iconsOf(m).length ? [this.iconsSection(m)] : [])
@@ -1562,29 +1565,31 @@ export class InspectorPanel extends BaseComponent {
   }
 
   /**
-   * The colour a symbol's level is filled with: picked, one of a few to start
-   * from, or back to the theme's light gray.
+   * The colour a symbol's level is filled with, or a source's background
+   * (#73): picked, one of a few to start from, or back to the default.
    */
   private fillField(m: StudioModel, n: ModelNode): HTMLElement {
     const cur = () => this._model ?? m;
+    const bg = n.type === 'source';
+    const name = bg ? 'Background colour' : 'Fill colour';
     const theme = getComputedStyle(this).getPropertyValue('--fill-level').trim();
     const picker = el('input', {
       type: 'color',
       name: 'fill',
       value: n.visual.fill ?? (isFillColour(theme) ? theme : '#cfd2d6'),
-      'aria-label': 'Fill colour',
+      'aria-label': name,
     });
     const reset = el('button', {
       type: 'button',
       class: 'ghost',
       text: 'Default colour',
-      title: 'Back to the theme’s light gray',
+      title: bg ? 'Back to no background' : 'Back to the theme’s light gray',
     });
     const set = (fill: string | undefined) => {
       const next = setNodeFill(cur(), n.id, fill);
       if (fill) picker.value = fill;
       reset.disabled = !fill;
-      if (next !== cur()) this.emit(next, `Fill colour of ${n.visual.label ?? n.id}`, 'fill');
+      if (next !== cur()) this.emit(next, `${name} of ${n.visual.label ?? n.id}`, 'fill');
     };
     picker.addEventListener('input', () => set(picker.value));
     reset.disabled = !n.visual.fill;
@@ -1599,13 +1604,8 @@ export class InspectorPanel extends BaseComponent {
     return el(
       'div',
       { class: 'fill-field' },
-      el(
-        'label',
-        { class: 'field' },
-        'Fill colour',
-        el('span', { class: 'fill-row' }, picker, reset)
-      ),
-      el('div', { class: 'swatches', role: 'group', 'aria-label': 'Fill colours' }, ...swatches)
+      el('label', { class: 'field' }, name, el('span', { class: 'fill-row' }, picker, reset)),
+      el('div', { class: 'swatches', role: 'group', 'aria-label': `${name}s` }, ...swatches)
     );
   }
 
@@ -1690,6 +1690,77 @@ export class InspectorPanel extends BaseComponent {
    * Which of a symbol's or flow's inputs the assistant set, and why (ADR
    * 0016). Editing one, or calibrating it, replaces the mark.
    */
+  /** A mark of where an input comes from (#73), as an inline picture beside its words. */
+  private originMark(o: InputOrigin): HTMLElement {
+    const span = el('span', { class: `input-mark ${o.kind}`, 'data-input': o.kind });
+    // Static markup from a fixed table, chosen by kind, never built from data.
+    span.innerHTML = inputMarkSvg(o.kind);
+    return span;
+  }
+
+  /** Where a symbol's numbers come from (#73): its mark, which, and from where. */
+  private originLine(o: InputOrigin | undefined): HTMLElement | null {
+    if (!o) return null;
+    return el(
+      'p',
+      { class: 'input-origin', role: 'note', 'data-input': o.kind },
+      this.originMark(o),
+      el('span', {}, el('strong', { text: o.label }), ` · ${o.detail}`)
+    );
+  }
+
+  /**
+   * Every input of the model in one table (#73): each source and constant,
+   * and anything bound to data, with where its numbers come from.
+   */
+  private inputsSection(m: StudioModel): HTMLElement | null {
+    const rows = m.nodes.flatMap((n) => {
+      const o = inputOrigin(m, n);
+      if (!o) return [];
+      const show = el('button', {
+        type: 'button',
+        text: n.visual.label ?? n.id,
+        title: `Select ${n.id}`,
+      });
+      show.onclick = () => this.selectRef({ kind: 'node', id: n.id });
+      return [
+        el(
+          'tr',
+          { 'data-input-row': n.id },
+          el('td', {}, show),
+          el('td', { class: 'origin' }, this.originMark(o), el('span', { text: o.label })),
+          el('td', { class: 'detail', text: o.detail })
+        ),
+      ];
+    });
+    if (rows.length === 0) return null;
+    return el(
+      'section',
+      { class: 'inputs' },
+      el('h3', { text: 'Inputs' }),
+      el(
+        'table',
+        { class: 'inputs-table' },
+        el(
+          'thead',
+          {},
+          el(
+            'tr',
+            {},
+            el('th', { text: 'Symbol' }),
+            el('th', { text: 'From' }),
+            el('th', { text: 'Which' })
+          )
+        ),
+        el('tbody', {}, ...rows)
+      ),
+      el('p', {
+        class: 'hint',
+        text: 'Where each input’s numbers come from: a fixed value, a forcing function, real data, a calibration or an example.',
+      })
+    );
+  }
+
   private assumedNote(m: StudioModel, kind: 'node' | 'edge', id: string): HTMLElement | null {
     const marks = marksFor(m, kind, id).filter((x) => x.mark.by === 'assistant');
     if (marks.length === 0) return null;
@@ -1852,6 +1923,7 @@ export class InspectorPanel extends BaseComponent {
           )
         ),
         el('p', { class: 'summary', text: spec.summary }),
+        this.originLine(inputOrigin(m, n)),
         ...(() => {
           const g = groupOfNode(m, id);
           if (!g) return [];
@@ -1920,7 +1992,9 @@ export class InspectorPanel extends BaseComponent {
           )
         ),
         this.iconField(m, n),
-        symbolFor(n.type).holdsState || n.type === 'switch' ? this.fillField(m, n) : null
+        symbolFor(n.type).holdsState || n.type === 'switch' || n.type === 'source'
+          ? this.fillField(m, n)
+          : null
       ),
       el(
         'section',
@@ -2223,7 +2297,7 @@ export class InspectorPanel extends BaseComponent {
   }
 
   /**
-   * A switch's on/off pattern (FR-RES-003, ADR 0021): when it passes flow, in
+   * A switch's on/off pattern (FR-RES-003, ADR 0023): when it passes flow, in
    * place of a sensor. A step, a square wave (period, duty, phase) or a table
    * of on/off times, or one of the example patterns, each previewed over the
    * run. It is stored as the switch's forcing and read as on above 0.5.

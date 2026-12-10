@@ -1,0 +1,50 @@
+:host {
+  display: block;
+}
+:host .card {
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+}
+:host .card > p,
+:host .folder > p {
+  color: var(--text-secondary);
+  margin: 0;
+}
+:host .folder {
+  display: grid;
+  gap: 10px;
+}
+:host h3 {
+  margin: 8px 0 0;
+}
+:host .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+:host .hint {
+  margin: 0;
+}
+:host .folder > .state {
+  color: var(--text-primary);
+}
+:host .state.good {
+  color: var(--good-text);
+}
+:host .state.bad,
+:host .note.bad {
+  color: var(--critical-text);
+}
+:host .note.good {
+  color: var(--good-text);
+}
+:host .note:empty {
+  display: none;
+}
+:host .note {
+  margin: 0;
+}

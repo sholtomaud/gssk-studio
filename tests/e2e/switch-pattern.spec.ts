@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures.ts';
 import { openExample, run } from './helpers.ts';
 
-test('a switch on a pattern fills while its pattern is on (FR-RES-003, ADR 0021)', async ({
+test('a switch on a pattern fills while its pattern is on (FR-RES-003, ADR 0023)', async ({
   page,
 }) => {
   await openExample(page, 'fridge');

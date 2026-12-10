@@ -16,7 +16,7 @@ import {
 
 /**
  * Node types a forcing may drive. A storage's value is its flows' integral.
- * On a switch the forcing is its on/off pattern (ADR 0021, `pattern.ts`).
+ * On a switch the forcing is its on/off pattern (ADR 0023, `pattern.ts`).
  */
 export const FORCEABLE_NODES: readonly NodeType[] = ['source', 'constant', 'switch'];
 

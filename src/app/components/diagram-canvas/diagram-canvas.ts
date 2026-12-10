@@ -106,6 +106,8 @@ import { switchState } from '../../../model/switch.ts';
 import { builtinIcon, DEFAULT_ICON, ICON_DEFS } from '../../../diagram/icons.ts';
 import { iconsOf } from '../../../model/icons.ts';
 import { marksFor } from '../../../model/provenance.ts';
+import { describeOrigin, inputOrigin } from '../../../model/input-origin.ts';
+import { INPUT_MARK_SVG } from '../../../diagram/input-marks.ts';
 import type { ProposedChanges } from '../../../model/diff.ts';
 import { el, formatNumber, iconButton, svg } from '../../ui.ts';
 import { FLOW_DRAG_TYPE } from '../../flow-palette.ts';
@@ -181,7 +183,7 @@ export interface EditDetail {
 
 /** Values to draw during playback: levels per node id, flow rates per edge id. */
 export interface Playback {
-  /** The playback time: a switch's on/off pattern is read at it (ADR 0021). */
+  /** The playback time: a switch's on/off pattern is read at it (ADR 0023). */
   t: number;
   values: ReadonlyMap<string, number>;
   flows: ReadonlyMap<string, number>;
@@ -505,6 +507,28 @@ export class DiagramCanvas extends BaseComponent {
   }
 
   /**
+   * Where a symbol's numbers come from (#73): a wave for a forcing, a table
+   * for real data, a target for a calibration, a dashed wave for an example;
+   * none for a fixed value. Its tooltip says which and from where.
+   */
+  private inputMark(n: ModelNode, x: number, y: number): SVGGElement | null {
+    const o = this._model ? inputOrigin(this._model, n) : undefined;
+    if (!o || o.kind === 'fixed') return null;
+    // `forced` too, as the ∿ it replaces was (FR-FRC-001).
+    const g = svg('g', {
+      class: `input-mark ${o.kind}${o.kind === 'forcing' ? ' forced' : ''}`,
+      'data-input': o.kind,
+      transform: `translate(${x - 8} ${y - 8})`,
+    });
+    // Static markup from a fixed table, chosen by kind, never built from data.
+    g.innerHTML = INPUT_MARK_SVG[o.kind];
+    const title = svg('title');
+    title.textContent = describeOrigin(o);
+    g.append(title);
+    return g;
+  }
+
+  /**
    * The "assumed" mark (ADR 0016): on a symbol or flow with an input the
    * assistant set and nobody has replaced, saying which and why.
    */
@@ -817,6 +841,16 @@ export class DiagramCanvas extends BaseComponent {
         })
       );
     }
+    if (n.type === 'source' && outline && isFillColour(n.visual.fill)) {
+      // A source's own background colour (#73): drawn only once one is picked.
+      shape.append(
+        svg('path', {
+          class: 'source-fill',
+          d: outline,
+          transform: `translate(${-SIZE / 2} ${-SIZE / 2}) scale(${SCALE})`,
+        })
+      );
+    }
     if (n.type === 'switch' && outline) {
       // Filled whole while it passes flow, during playback only (FR-RES-003).
       shape.append(
@@ -860,13 +894,18 @@ export class DiagramCanvas extends BaseComponent {
         r: 6,
       })
     );
-    if (n.forcing) g.append(this.forcedMark(box.w + 2, -box.h + 4));
+    const origin = this._model ? inputOrigin(this._model, n) : undefined;
+    const im = this.inputMark(n, box.w + 2, -box.h);
+    if (im) g.append(im);
+    else if (n.forcing) g.append(this.forcedMark(box.w + 2, -box.h + 4));
     const title = svg('title');
-    const forced = !n.forcing
-      ? ''
-      : n.type === 'switch'
-        ? `, on/off pattern: ${describePattern(n.forcing)}`
-        : `, forced: ${describeForcing(n.forcing)}`;
+    const forced = origin
+      ? `, ${describeOrigin(origin).replace(/^./, (c) => c.toLowerCase())}`
+      : !n.forcing
+        ? ''
+        : n.type === 'switch'
+          ? `, on/off pattern: ${describePattern(n.forcing)}`
+          : `, forced: ${describeForcing(n.forcing)}`;
     title.textContent = `${spec.label} “${label}” (${n.id})${forced}`;
     title.dataset.base = title.textContent;
     g.append(title);

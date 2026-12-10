@@ -96,7 +96,7 @@ export function validate(m: StudioModel): Issue[] {
         );
       }
       for (const p of forcingProblems(n.forcing)) err('forcing', `“${n.id}”: ${p}.`, ref);
-      // ADR 0021: the pattern goes in as the switch's sensor, so there is no room for another.
+      // ADR 0023: the pattern goes in as the switch's sensor, so there is no room for another.
       if (n.type === 'switch' && m.edges.filter((e) => e.target === n.id).length > 1) {
         err(
           'pattern-sensor',

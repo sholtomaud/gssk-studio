@@ -4,6 +4,7 @@ import { screens } from './app/screens.ts';
 import { applyStoredTheme } from './app/theme.ts';
 import './app/components/app-nav/app-nav.ts';
 import { routeSignInReturn } from './app/openrouter.ts';
+import { startBackup } from './app/backup-state.ts';
 
 applyStoredTheme();
 
@@ -14,6 +15,8 @@ if (!outlet) throw new Error('index.html has no #router-outlet');
 routeSignInReturn();
 const router = new Router(outlet, import.meta.env.BASE_URL, 'GSSK Studio').register(screens);
 void router.render();
+// Issue #68: back saved models up to the chosen folder, in the background.
+void startBackup();
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   // NFR-STO-005: works offline after first load.

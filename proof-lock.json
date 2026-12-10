@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "b34d208acd163b9ba488a4ff9b362c8203dfba9b8ef7cacfa754bc1ed7f1147d",
+  "rootSha256": "732c181e1db7af8217dece27c1cfc23665e2005b5f0a40e0e5fa91d34be674d3",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -54,6 +54,11 @@
       "sha256": "8575544dfc17867b2a9eff40294122a8f1c53b0a435ce1b86f066456b1e98f81"
     },
     {
+      "path": "tests/e2e/backup.spec.ts",
+      "zone": "tests",
+      "sha256": "e19e4844b3afc1f462e17c8423bf6f7c81c8bf731a0e3b1ff19faa5975522cde"
+    },
+    {
       "path": "tests/e2e/calibrate-uncertainty.spec.ts",
       "zone": "tests",
       "sha256": "129dffc9646e0a9e3633e7018ca9ca0da9cbd4b0570121d2e211014e20954279"
@@ -99,6 +104,11 @@
       "sha256": "1f8b9f93e20240f28a126320788754c0cdc473b9c98e1aa7e65691a4f14ea743"
     },
     {
+      "path": "tests/e2e/inputs.spec.ts",
+      "zone": "tests",
+      "sha256": "22e6ec0c652102cfc85b9534c7aef60d9ecc38180a607490884ef01c2762a8ce"
+    },
+    {
       "path": "tests/e2e/multi.spec.ts",
       "zone": "tests",
       "sha256": "3383302e3dd292a9009b2a0d12b1880e34e3eb79c25fd6180419ac84aaae38d8"
@@ -131,7 +141,7 @@
     {
       "path": "tests/e2e/switch-pattern.spec.ts",
       "zone": "tests",
-      "sha256": "34c797ff375b5ba108a33d93767eaafd89cb12e783ce647a3ef3d9e28eed2781"
+      "sha256": "2ed0c87d510d3afb1ed4cb10ee079823688438e00f1f07dfa9c317baf1caffa0"
     },
     {
       "path": "tests/e2e/tidy.spec.ts",
@@ -191,7 +201,7 @@
     {
       "path": "tests/kernel/switch-pattern.test.ts",
       "zone": "tests",
-      "sha256": "476ced6e9f370d34485c590b66f0e0436570b0e4ce6e568067fe2f96f244c299"
+      "sha256": "2f5542c9a97b91d9570362fe2dac45949c740d0c19898a80c942a1e430a876c9"
     },
     {
       "path": "tests/kernel/switch.test.ts",
@@ -207,6 +217,11 @@
       "path": "tests/unit/assistant.test.ts",
       "zone": "tests",
       "sha256": "e2edc31f9e7ac6e791ed0145e341aeb09b90af0bf4b31cd1106df044edc6c356"
+    },
+    {
+      "path": "tests/unit/backup.test.ts",
+      "zone": "tests",
+      "sha256": "3fd1495723a207faeb57fd132e1fd6fb8d7756f5ac148f8b6be3c9c8789456e5"
     },
     {
       "path": "tests/unit/code.test.ts",
@@ -274,6 +289,11 @@
       "sha256": "52d6c270e3e73d05240293af99b51d02f097b29ad6c9eb17e57f95021de83c50"
     },
     {
+      "path": "tests/unit/input-origin.test.ts",
+      "zone": "tests",
+      "sha256": "2989f052b419405cff7ec49aaa586828f7a970b159db628306b92bdef38c2b82"
+    },
+    {
       "path": "tests/unit/io.test.ts",
       "zone": "tests",
       "sha256": "6402ae79dd8335c2308c5938ac447e43401d6c84d1113dfd1787efe1f441469c"
@@ -316,7 +336,7 @@
     {
       "path": "tests/unit/pattern.test.ts",
       "zone": "tests",
-      "sha256": "b25568dac02228aedc2b5569a6afefedb54ccf4a894ac52174a9c086910f014c"
+      "sha256": "01580a3e1681f4509f5e63bc3ac9f1129e14ad98533359c94aa764f7140df3b7"
     },
     {
       "path": "tests/unit/processes.test.ts",

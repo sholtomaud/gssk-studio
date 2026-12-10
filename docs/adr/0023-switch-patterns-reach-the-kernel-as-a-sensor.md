@@ -1,4 +1,4 @@
-# ADR 0021 — A switch's on/off pattern is its forcing, sent to the kernel as a sensor
+# ADR 0023 — A switch's on/off pattern is its forcing, sent to the kernel as a sensor
 
 **Status**: accepted (issue #71)
 
@@ -18,7 +18,7 @@ from. Nothing in the schema says so.
 
 - **The pattern is the switch's `forcing`**, the kernel's own block, read as a sensor is read:
   on while its level is strictly above **0.5**. One vocabulary, no studio format; a file stays
-  loadable by `GSSK_Init`, and a kernel that gates by a switch's forcing (K-11) needs no change
+  loadable by `GSSK_Init`, and a kernel that gates by a switch's forcing (K-12) needs no change
   to the model.
 - **It reaches the kernel as a sensor.** `toKernelModel` sends a switch with a pattern and a
   flow in as: the switch without its forcing and with threshold 0.5; a hidden constant
@@ -27,7 +27,7 @@ from. Nothing in the schema says so.
   sensor. Hidden ids follow the composite-member convention (`{id[:29]}__…`). Results list only
   the studio's own symbols and flows, so neither shows. This is a kernel-gap rewrite under
   AGENTS.md non-negotiable 1: tested (`tests/unit/pattern.test.ts`,
-  `tests/kernel/switch-pattern.test.ts`, which also pins K-11 as open) and filed in SPEC §17.
+  `tests/kernel/switch-pattern.test.ts`, which also pins K-12 as open) and filed in SPEC §17.
 - **The app reads the pattern at the playback time** (`switchState(…, t)`, with `t` now on the
   playback event), by the kernel's formulas (`evaluateForcing`, held to the kernel by
   `tests/kernel/forcing.test.ts`). A kernel test checks the downstream flow is non-zero exactly
@@ -37,7 +37,7 @@ from. Nothing in the schema says so.
   Checks rather than a silent choice between the two.
 - **On/off only.** A "partly on" 0–1 level is not a switch feature: the kernel's switch is
   all-or-nothing, and faking level·k·Q would rewrite what was drawn. A partly-on supply is a
-  forced source feeding the flow; a level mode is part of the K-11 request.
+  forced source feeding the flow; a level mode is part of the K-12 request.
 - **Examples are synthetic and cited.** Four example patterns (light over a day, fridge duty
   cycle, smelter with demand response, household water over a week) use round illustrative
   numbers, each naming the published profile whose shape it follows (NFR-HON-001,
@@ -48,7 +48,7 @@ from. Nothing in the schema says so.
 - A switch can be driven by time with no kernel change, and the studio opens with examples that
   move.
 - "See what the kernel runs" shows the hidden constant and flow, so the rewrite is visible.
-- An exported file run by `GSSK_Init` directly ignores the pattern until K-11 lands (SPEC
+- An exported file run by `GSSK_Init` directly ignores the pattern until K-12 lands (SPEC
   FR-IO-001 notes it).
 - Calibrating a pattern's period, duty and phase waits on #32; binding a pattern to a data
   series waits on #52.

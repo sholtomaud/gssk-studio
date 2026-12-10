@@ -13,7 +13,7 @@
  * tap in a plumber's, which is why the studio says on/off and never
  * open/closed. `tests/kernel/switch.test.ts` holds this rule to the kernel's.
  *
- * A switch with an on/off **pattern** (a forcing on the switch, ADR 0021)
+ * A switch with an on/off **pattern** (a forcing on the switch, ADR 0023)
  * reads the pattern instead of a sensor: on while its level at the playback
  * time is above 0.5. `tests/kernel/switch-pattern.test.ts` holds that to the
  * kernel's flow.

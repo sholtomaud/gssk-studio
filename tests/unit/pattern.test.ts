@@ -44,7 +44,7 @@ function model(): StudioModel {
   };
 }
 
-describe('switch patterns (ADR 0021)', () => {
+describe('switch patterns (ADR 0023)', () => {
   it('offers a step, a square and a table, each valid and on part of the run', () => {
     expect([...PATTERN_WAVEFORMS]).toEqual(['step', 'square', 'table']);
     for (const w of PATTERN_WAVEFORMS) {
