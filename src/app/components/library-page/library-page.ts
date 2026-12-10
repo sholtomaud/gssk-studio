@@ -12,6 +12,7 @@ import {
   type ModelSummary,
 } from '../../../store/models.ts';
 import { setImportNotes } from '../../import-notes.ts';
+import { BackupBanner } from '../backup-banner/backup-banner.ts';
 import { downloadText, el, icon, iconButton, svg, toast } from '../../ui.ts';
 import template from './library-page.html?raw';
 import style from './library-page.css?raw';
@@ -63,8 +64,12 @@ export class LibraryPage extends BaseComponent {
       if (f) void this.importFile(f);
     };
     this.renderExamples();
+    this.onmodelsrestored ??= () => void this.renderMine();
+    this.addEventListener('models-restored', this.onmodelsrestored);
     void this.renderMine();
   }
+
+  private onmodelsrestored: (() => void) | null = null;
 
   private async open(model: StudioModel): Promise<void> {
     const id = await createModel(model);
@@ -129,6 +134,7 @@ export class LibraryPage extends BaseComponent {
       return;
     }
     this.$('.empty').hidden = models.length > 0;
+    this.$<BackupBanner>('backup-banner').setCount(models.length);
     list.replaceChildren(...(await Promise.all(models.map((s) => this.tile(s)))));
   }
 

@@ -508,6 +508,11 @@ boundaries and layout are not in it.
   duplicate, export, delete (with confirmation).
 - **FR-LIB-002** Five examples, each opened as a copy: grassland food chain (producer, consumer,
   work gate), predator–prey, reservoir (limit logic), household money, resource economy.
+- **FR-LIB-003** Back up the library outside the browser's storage (issue #68): ask for
+  persistent storage on the first save; where the File System Access API exists, write every
+  saved change in the background to a folder the person picks (`models/<slug>-<id>.gssk.json`
+  plus retained snapshots in `history/<id>/`) and restore from it; elsewhere, download every
+  model as one zip, with a reminder. Settings shows the storage and backup status.
 - **FR-IO-001** Export writes the model as `.gssk.json`, loadable by `GSSK_Init` as-is (except K-1).
 - **FR-IO-002** Import accepts a studio file, a plain kernel model, or a gssk-dia export.
 - **FR-IO-003** Import never silently changes a model: each change is listed under Checks

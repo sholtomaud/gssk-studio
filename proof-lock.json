@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "89d2ac49b1bb729a03c58d03a4479c3d198d5b9f758b3907722179967e77c77a",
+  "rootSha256": "353d8c2529fa4717276c1578a57a69a23b041e9166aac34db1e782be47091f78",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -52,6 +52,11 @@
       "path": "tests/e2e/assistant.spec.ts",
       "zone": "tests",
       "sha256": "8575544dfc17867b2a9eff40294122a8f1c53b0a435ce1b86f066456b1e98f81"
+    },
+    {
+      "path": "tests/e2e/backup.spec.ts",
+      "zone": "tests",
+      "sha256": "e19e4844b3afc1f462e17c8423bf6f7c81c8bf731a0e3b1ff19faa5975522cde"
     },
     {
       "path": "tests/e2e/calibrate-uncertainty.spec.ts",
@@ -202,6 +207,11 @@
       "path": "tests/unit/assistant.test.ts",
       "zone": "tests",
       "sha256": "e2edc31f9e7ac6e791ed0145e341aeb09b90af0bf4b31cd1106df044edc6c356"
+    },
+    {
+      "path": "tests/unit/backup.test.ts",
+      "zone": "tests",
+      "sha256": "3fd1495723a207faeb57fd132e1fd6fb8d7756f5ac148f8b6be3c9c8789456e5"
     },
     {
       "path": "tests/unit/code.test.ts",
