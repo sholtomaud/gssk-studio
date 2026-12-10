@@ -51,3 +51,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Seal the backup tests #68 adds (tests/unit/backup.test.ts, tests/e2e/backup.spec.ts) on top of main's lock; no sealed file changes.
 - **Previous Attestation:** `2a4e59e43452731b34e89e788b7c866c1eb7bb4e159b984524cd9df46f8dc7cf`
 - **Attestation SHA-256:** `7e1bffed76df31549cf1d9ae71a83095b43d9d0e3a5144e191ebf5e0080c5183`
+
+## 2026-12-10T07:51:58Z — `c5372c3` (PASS)
+
+- **Commit:** `c5372c3`
+- **Timestamp:** `2026-12-10T07:51:58Z`
+- **Proof Lock Root SHA-256:** `64580c8c144bdd53fda31e6aebcaf651a9a40abfab026b2b9a82e7463dd671d2`
+- **Verdict:** `PASS`
+- **Summary:** Re-seal after merging main into #72: flows.test.ts and flows.spec.ts changed (money is Fiat money and Crypto); money.test.ts and money.spec.ts added
+- **Previous Attestation:** `7e1bffed76df31549cf1d9ae71a83095b43d9d0e3a5144e191ebf5e0080c5183`
+- **Attestation SHA-256:** `1d1830b2742bdd9bfc0b7602408a1e1ace24ba5c6f9f65fa4bfea578ab289ddb`
