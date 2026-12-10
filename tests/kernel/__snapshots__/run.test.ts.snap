@@ -29,6 +29,15 @@ exports[`running models (FR-SIM-001) > runs the economy example cleanly and repr
 }
 `;
 
+exports[`running models (FR-SIM-001) > runs the fridge example cleanly and reproducibly 1`] = `
+{
+  "cold": 0.5099947,
+  "compressor": 0,
+  "grid": 1,
+  "heat": 1.2435053,
+}
+`;
+
 exports[`running models (FR-SIM-001) > runs the grassland example cleanly and reproducibly 1`] = `
 {
   "grass": 12,
@@ -97,5 +106,13 @@ exports[`running models (FR-SIM-001) > runs the water example cleanly and reprod
   "tank": 2,
   "use": 360,
   "wages": 300,
+}
+`;
+
+exports[`running models (FR-SIM-001) > runs the water-week example cleanly and reproducibly 1`] = `
+{
+  "mains": 1,
+  "taps": 0,
+  "used": 4.5,
 }
 `;

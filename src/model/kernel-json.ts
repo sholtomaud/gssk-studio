@@ -5,6 +5,7 @@
  * layout — moving a symbol must not change a run's identity.
  */
 import { conservedOf, unitOf } from './carriers.ts';
+import { PATTERN_THRESHOLD, patternEdgeId, patternNodeId } from './pattern.ts';
 import type { NodeType, StudioModel } from './types.ts';
 
 /**
@@ -36,7 +37,23 @@ function defined<T extends object>(o: T): Partial<T> {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
 }
 
+/**
+ * A switch with an on/off pattern (a forcing on the switch, ADR 0023). The
+ * pinned kernel accepts a forcing on a switch but does not gate by it
+ * (kernel request K-13, SPEC §17), so the pattern goes in as what it does gate
+ * by: a hidden forced constant, wired in as the switch's sensor (its second
+ * flow in, right after the flow it draws from), with threshold 0.5. A switch
+ * with no flow in passes nothing either way and is sent as drawn.
+ */
+function patterned(m: StudioModel): Set<string> {
+  const out = new Set<string>();
+  for (const n of m.nodes)
+    if (n.type === 'switch' && n.forcing && m.edges.some((e) => e.target === n.id)) out.add(n.id);
+  return out;
+}
+
 export function toKernelModel(m: StudioModel): KernelModel {
+  const patterns = patterned(m);
   const types = new Map(m.nodes.map((n) => [n.id, n.type]));
   /** A node reference the kernel reads as a level: a composite becomes its state member. */
   const level = (id: string | undefined): string | undefined => {
@@ -48,21 +65,34 @@ export function toKernelModel(m: StudioModel): KernelModel {
   return {
     metadata: { schema_version: 4, name: m.metadata.name },
     config: { ...m.config },
-    nodes: m.nodes.map((n) =>
-      defined({
-        id: n.id,
-        type: n.type,
-        value: n.value,
-        carrier: n.carrier,
-        params:
-          n.params && Object.keys(n.params).length
-            ? defined({ ...n.params, price_node: level(n.params.price_node) })
-            : undefined,
-        forcing: n.forcing,
-      })
-    ),
-    edges: m.edges.map((e) =>
-      defined({
+    nodes: [
+      ...m.nodes.map((n) =>
+        patterns.has(n.id)
+          ? defined({
+              id: n.id,
+              type: n.type,
+              value: n.value,
+              carrier: n.carrier,
+              params: { ...n.params, threshold: PATTERN_THRESHOLD },
+            })
+          : defined({
+              id: n.id,
+              type: n.type,
+              value: n.value,
+              carrier: n.carrier,
+              params:
+                n.params && Object.keys(n.params).length
+                  ? defined({ ...n.params, price_node: level(n.params.price_node) })
+                  : undefined,
+              forcing: n.forcing,
+            })
+      ),
+      ...m.nodes
+        .filter((n) => patterns.has(n.id))
+        .map((n) => ({ id: patternNodeId(n.id), type: 'constant', value: 0, forcing: n.forcing })),
+    ],
+    edges: m.edges.flatMap((e) => {
+      const edge = defined({
         id: e.id,
         origin: e.origin,
         target: e.target,
@@ -76,8 +106,20 @@ export function toKernelModel(m: StudioModel): KernelModel {
         }),
         forcing: e.forcing,
         coupled_edge: e.coupled_edge,
-      })
-    ),
+      });
+      const first = patterns.has(e.target) && m.edges.find((x) => x.target === e.target) === e;
+      if (!first) return [edge];
+      return [
+        edge,
+        {
+          id: patternEdgeId(e.target),
+          origin: patternNodeId(e.target),
+          target: e.target,
+          logic: 'linear',
+          params: { k: 1 },
+        },
+      ];
+    }),
     // Without a carrier list the kernel gets none, so older models keep their hash.
     ...(m.carriers?.length
       ? {

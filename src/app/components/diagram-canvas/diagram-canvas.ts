@@ -8,6 +8,7 @@
 import { BaseComponent, define } from '../../core/base-component.ts';
 import { isNodeType, symbolFor } from '../../../model/catalogue.ts';
 import { describeForcing } from '../../../model/forcing.ts';
+import { describePattern } from '../../../model/pattern.ts';
 import { kindOfCarrierId } from '../../../model/carriers.ts';
 import {
   attachFlowEnd,
@@ -182,6 +183,8 @@ export interface EditDetail {
 
 /** Values to draw during playback: levels per node id, flow rates per edge id. */
 export interface Playback {
+  /** The playback time: a switch's on/off pattern is read at it (ADR 0023). */
+  t: number;
   values: ReadonlyMap<string, number>;
   flows: ReadonlyMap<string, number>;
   maxFlow: number;
@@ -896,7 +899,14 @@ export class DiagramCanvas extends BaseComponent {
     if (im) g.append(im);
     else if (n.forcing) g.append(this.forcedMark(box.w + 2, -box.h + 4));
     const title = svg('title');
-    title.textContent = `${spec.label} “${label}” (${n.id})${origin ? `, ${describeOrigin(origin).replace(/^./, (c) => c.toLowerCase())}` : n.forcing ? `, forced: ${describeForcing(n.forcing)}` : ''}`;
+    const forced = origin
+      ? `, ${describeOrigin(origin).replace(/^./, (c) => c.toLowerCase())}`
+      : !n.forcing
+        ? ''
+        : n.type === 'switch'
+          ? `, on/off pattern: ${describePattern(n.forcing)}`
+          : `, forced: ${describeForcing(n.forcing)}`;
+    title.textContent = `${spec.label} “${label}” (${n.id})${forced}`;
     title.dataset.base = title.textContent;
     g.append(title);
     const nb = this.badge(n.id, -box.w - 2, -box.h - 2);
@@ -1521,7 +1531,7 @@ export class DiagramCanvas extends BaseComponent {
    * threshold. With no run it keeps its default look.
    */
   private applySwitch(m: StudioModel, id: string, g: SVGGElement, p: Playback | null): void {
-    const s = p ? switchState(m, id, p.values) : undefined;
+    const s = p ? switchState(m, id, p.values, p.t) : undefined;
     g.classList.toggle('switch-on', s?.on === true);
     g.classList.toggle('switch-off', s?.on === false);
     const reading = g.querySelector('.reading');
@@ -1530,8 +1540,11 @@ export class DiagramCanvas extends BaseComponent {
     if (title) {
       const base = title.dataset.base ?? '';
       const sensor = s ? (m.nodes.find((x) => x.id === s.sensor)?.visual.label ?? s.sensor) : '';
+      const why = s?.pattern
+        ? `its pattern at t ${formatNumber(p!.t)}`
+        : `${sensor} ${formatNumber(s?.level ?? NaN)} ${s?.on ? '>' : '≤'} threshold ${formatNumber(s?.threshold ?? NaN)}`;
       title.textContent = s
-        ? `${base}, ${s.on ? 'on: passing flow' : 'off: passing nothing'} (${sensor} ${formatNumber(s.level)} ${s.on ? '>' : '≤'} threshold ${formatNumber(s.threshold)})`
+        ? `${base}, ${s.on ? 'on: passing flow' : 'off: passing nothing'} (${why})`
         : base;
     }
   }

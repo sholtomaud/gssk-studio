@@ -52,22 +52,32 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Previous Attestation:** `2a4e59e43452731b34e89e788b7c866c1eb7bb4e159b984524cd9df46f8dc7cf`
 - **Attestation SHA-256:** `7e1bffed76df31549cf1d9ae71a83095b43d9d0e3a5144e191ebf5e0080c5183`
 
-## 2026-12-10T07:53:10Z — `8041088` (PASS)
+## 2026-12-10T07:53:52Z — `f66faea` (PASS)
 
-- **Commit:** `8041088`
-- **Timestamp:** `2026-12-10T07:53:10Z`
-- **Proof Lock Root SHA-256:** `45702d1fe0a1d68d6948782345999185f817ddd56c2ad653d15690288dbb3179`
+- **Commit:** `f66faea`
+- **Timestamp:** `2026-12-10T07:53:52Z`
+- **Proof Lock Root SHA-256:** `732c181e1db7af8217dece27c1cfc23665e2005b5f0a40e0e5fa91d34be674d3`
 - **Verdict:** `PASS`
-- **Summary:** Re-seal after merging main: unit and dimension check tests (#62) and tests/e2e/flows.spec.ts's new unit error
+- **Summary:** Issue #71 after merging main (#73, #68): switch-pattern tests, shell.spec.ts expects 11 examples, run snapshot gains fridge and water-week (allow-test-change, allow-harness-change).
 - **Previous Attestation:** `7e1bffed76df31549cf1d9ae71a83095b43d9d0e3a5144e191ebf5e0080c5183`
-- **Attestation SHA-256:** `d5a4a466431864c31271da171da0a42e1b004ac80efc51cb2d8f13f8f0c724de`
+- **Attestation SHA-256:** `9571dddf736e5a6f5cbfa61128bc89220570d27aae00d030bcc2392d3b6a6b9d`
 
-## 2026-12-10T19:01:31Z — `4e9116b` (PASS)
+## 2026-12-10T07:54:45Z — `e519d55` (PASS)
 
-- **Commit:** `4e9116b`
-- **Timestamp:** `2026-12-10T19:01:31Z`
-- **Proof Lock Root SHA-256:** `3a0dabb21cc0bc5e1d5ddd6db3e829397a1b4b36a98a5e3ebc5b0ee2d8505f1e`
+- **Commit:** `e519d55`
+- **Timestamp:** `2026-12-10T07:54:45Z`
+- **Proof Lock Root SHA-256:** `55e15d52987bc0399b2266af3076280a300fbe464f99841180e10403387958ba`
 - **Verdict:** `PASS`
-- **Summary:** Re-seal after merging main (#85's stale-build tests) for #62
-- **Previous Attestation:** `d5a4a466431864c31271da171da0a42e1b004ac80efc51cb2d8f13f8f0c724de`
-- **Attestation SHA-256:** `c66539362dcee9e3d4aae5032373db382c3393f53d86623d9b0ff1e145409517`
+- **Summary:** Issue #71: kernel request renumbered K-12 to K-13 (PR 83 holds K-12); comment-only change in tests/kernel/switch-pattern.test.ts.
+- **Previous Attestation:** `9571dddf736e5a6f5cbfa61128bc89220570d27aae00d030bcc2392d3b6a6b9d`
+- **Attestation SHA-256:** `fa38ec579ba7810e9e5b357063c4d01ccb5aff10947cebed4cccd616836adfdd`
+
+## 2026-12-10T19:00:18Z — `c02bbde` (PASS)
+
+- **Commit:** `c02bbde`
+- **Timestamp:** `2026-12-10T19:00:18Z`
+- **Proof Lock Root SHA-256:** `0dbd94ae80563e5b52fb57a498ec77968d641019c7578d0cc05ceee67ad19e27`
+- **Verdict:** `PASS`
+- **Summary:** Issue #71: merge main (#85); seal its new stale-build tests alongside the switch-pattern changes.
+- **Previous Attestation:** `fa38ec579ba7810e9e5b357063c4d01ccb5aff10947cebed4cccd616836adfdd`
+- **Attestation SHA-256:** `417c766851337d04b9ded9d2915ff8dbcd07615422cc59f65f3c967dbd2240f6`

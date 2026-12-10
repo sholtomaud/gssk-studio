@@ -60,6 +60,24 @@ function format(l: Lit, indent: string, room: number): string {
   const one = flat(l);
   if (typeof l === 'string' || one.length <= room) return one;
   const inner = `${indent}  `;
+  if (
+    'arr' in l &&
+    l.arr.length > 1 &&
+    l.arr.every((v) => typeof v === 'string' && NUM_RE.test(v))
+  ) {
+    // Prettier fills an array of numbers: as many to a line as fit.
+    const lines: string[] = [];
+    let cur = '';
+    for (const v of l.arr as string[]) {
+      const next = cur ? `${cur} ${v},` : `${inner}${v},`;
+      if (cur && next.length > LINE) {
+        lines.push(cur);
+        cur = `${inner}${v},`;
+      } else cur = next;
+    }
+    lines.push(cur);
+    return `[\n${lines.join('\n')}\n${indent}]`;
+  }
   if ('arr' in l) {
     return `[\n${l.arr.map((v) => `${inner}${format(v, inner, LINE - inner.length - 1)},`).join('\n')}\n${indent}]`;
   }
@@ -107,6 +125,7 @@ const TYPED: Partial<Record<ModelNode['type'], Record<string, string>>> = {
 };
 
 const LINE = 100;
+const NUM_RE = /^-?\d+(\.\d+)?(e[+-]?\d+)?$/;
 
 export function toEnergese(m: StudioModel, options: CodegenOptions = {}): string {
   const from = options.importFrom ?? 'energese';
