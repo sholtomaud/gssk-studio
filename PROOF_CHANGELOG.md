@@ -31,3 +31,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Re-seal after merging main (#48): add tests for parameter uncertainty and model comparison (#45)
 - **Previous Attestation:** `10a9ec8f6232389b7eaa60cd7da01f4e72974ebc13d4a172630bb5c2e9f81c60`
 - **Attestation SHA-256:** `8b412e06ecfeda0e22e2a2fff2fe77a9d8a8d6634138703874e4a1187121cfeb`
+
+## 2026-12-10T06:50:04Z — `662e20d` (PASS)
+
+- **Commit:** `662e20d`
+- **Timestamp:** `2026-12-10T06:50:04Z`
+- **Proof Lock Root SHA-256:** `9eb740712fa3ada93373dae84261f66f37651552353bbf20d743c7c748204568`
+- **Verdict:** `PASS`
+- **Summary:** Re-seal: unit and dimension checks (#62): add tests/unit/units.test.ts, tests/unit/assistant-units.test.ts, tests/e2e/units.spec.ts; tests/e2e/flows.spec.ts now expects a water flow between money storages to be a unit error
+- **Previous Attestation:** `8b412e06ecfeda0e22e2a2fff2fe77a9d8a8d6634138703874e4a1187121cfeb`
+- **Attestation SHA-256:** `60d9d77ed49155e168729f23bf11dd209aa3e0feb1c1d4362cbcbcafc11ddd47`
