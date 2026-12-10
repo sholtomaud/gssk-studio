@@ -71,3 +71,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Issue #71: kernel request renumbered K-12 to K-13 (PR 83 holds K-12); comment-only change in tests/kernel/switch-pattern.test.ts.
 - **Previous Attestation:** `9571dddf736e5a6f5cbfa61128bc89220570d27aae00d030bcc2392d3b6a6b9d`
 - **Attestation SHA-256:** `fa38ec579ba7810e9e5b357063c4d01ccb5aff10947cebed4cccd616836adfdd`
+
+## 2026-12-10T19:00:18Z — `c02bbde` (PASS)
+
+- **Commit:** `c02bbde`
+- **Timestamp:** `2026-12-10T19:00:18Z`
+- **Proof Lock Root SHA-256:** `0dbd94ae80563e5b52fb57a498ec77968d641019c7578d0cc05ceee67ad19e27`
+- **Verdict:** `PASS`
+- **Summary:** Issue #71: merge main (#85); seal its new stale-build tests alongside the switch-pattern changes.
+- **Previous Attestation:** `fa38ec579ba7810e9e5b357063c4d01ccb5aff10947cebed4cccd616836adfdd`
+- **Attestation SHA-256:** `417c766851337d04b9ded9d2915ff8dbcd07615422cc59f65f3c967dbd2240f6`
