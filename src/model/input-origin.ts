@@ -32,7 +32,8 @@ export const INPUT_KIND_LABEL: Readonly<Record<InputKind, string>> = {
 
 /** Whether a symbol is one of the model's inputs: what comes in from outside or is held fixed. */
 export function isInputSymbol(type: ModelNode['type']): boolean {
-  return canForceNode(type);
+  // A switch takes a forcing too, but as its on/off pattern (ADR 0023): it is not an input.
+  return canForceNode(type) && type !== 'switch';
 }
 
 const fieldName = (f: string) => (f === 'value' ? 'value' : f.replace(/^params\./, ''));

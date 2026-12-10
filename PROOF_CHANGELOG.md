@@ -51,3 +51,33 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Seal the backup tests #68 adds (tests/unit/backup.test.ts, tests/e2e/backup.spec.ts) on top of main's lock; no sealed file changes.
 - **Previous Attestation:** `2a4e59e43452731b34e89e788b7c866c1eb7bb4e159b984524cd9df46f8dc7cf`
 - **Attestation SHA-256:** `7e1bffed76df31549cf1d9ae71a83095b43d9d0e3a5144e191ebf5e0080c5183`
+
+## 2026-12-10T07:53:52Z — `f66faea` (PASS)
+
+- **Commit:** `f66faea`
+- **Timestamp:** `2026-12-10T07:53:52Z`
+- **Proof Lock Root SHA-256:** `732c181e1db7af8217dece27c1cfc23665e2005b5f0a40e0e5fa91d34be674d3`
+- **Verdict:** `PASS`
+- **Summary:** Issue #71 after merging main (#73, #68): switch-pattern tests, shell.spec.ts expects 11 examples, run snapshot gains fridge and water-week (allow-test-change, allow-harness-change).
+- **Previous Attestation:** `7e1bffed76df31549cf1d9ae71a83095b43d9d0e3a5144e191ebf5e0080c5183`
+- **Attestation SHA-256:** `9571dddf736e5a6f5cbfa61128bc89220570d27aae00d030bcc2392d3b6a6b9d`
+
+## 2026-12-10T07:54:45Z — `e519d55` (PASS)
+
+- **Commit:** `e519d55`
+- **Timestamp:** `2026-12-10T07:54:45Z`
+- **Proof Lock Root SHA-256:** `55e15d52987bc0399b2266af3076280a300fbe464f99841180e10403387958ba`
+- **Verdict:** `PASS`
+- **Summary:** Issue #71: kernel request renumbered K-12 to K-13 (PR 83 holds K-12); comment-only change in tests/kernel/switch-pattern.test.ts.
+- **Previous Attestation:** `9571dddf736e5a6f5cbfa61128bc89220570d27aae00d030bcc2392d3b6a6b9d`
+- **Attestation SHA-256:** `fa38ec579ba7810e9e5b357063c4d01ccb5aff10947cebed4cccd616836adfdd`
+
+## 2026-12-10T19:00:18Z — `c02bbde` (PASS)
+
+- **Commit:** `c02bbde`
+- **Timestamp:** `2026-12-10T19:00:18Z`
+- **Proof Lock Root SHA-256:** `0dbd94ae80563e5b52fb57a498ec77968d641019c7578d0cc05ceee67ad19e27`
+- **Verdict:** `PASS`
+- **Summary:** Issue #71: merge main (#85); seal its new stale-build tests alongside the switch-pattern changes.
+- **Previous Attestation:** `fa38ec579ba7810e9e5b357063c4d01ccb5aff10947cebed4cccd616836adfdd`
+- **Attestation SHA-256:** `417c766851337d04b9ded9d2915ff8dbcd07615422cc59f65f3c967dbd2240f6`
