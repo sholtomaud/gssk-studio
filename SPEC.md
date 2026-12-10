@@ -438,7 +438,7 @@ Odum's diagrams zoom: a storage drawn once at one scale is many storages at the 
 rewritten to the composite's state member (`{id}__body`, `{id}__box`), working around K-1 (§17). A
 switch with an on/off pattern (its `forcing`) and a flow in is sent as a hidden constant
 `{id}__pattern` carrying the forcing, wired into the switch by a hidden flow `{id}__pattern_in`
-right after the flow it draws from, with the switch's threshold set to 0.5, working around K-12
+right after the flow it draws from, with the switch's threshold set to 0.5, working around K-13
 (ADR 0023). Neither appears in results.
 
 **See what the kernel runs** (the model's inspector, with nothing selected) shows this JSON as
@@ -511,7 +511,7 @@ boundaries and layout are not in it.
   playback the fill, the reading and the tooltip follow the pattern at the playback time. A
   switch with a pattern takes one flow in (what it passes); a second, a sensor, is flagged by
   Checks. `toKernelModel` sends the pattern as a hidden forced constant wired in as the switch's
-  sensor with threshold 0.5 (K-12, §7.1), and `tests/kernel/switch-pattern.test.ts` checks the
+  sensor with threshold 0.5 (K-13, §7.1), and `tests/kernel/switch-pattern.test.ts` checks the
   switch's flow is non-zero exactly when the app shows it on. A 0–1 "partly on" level is not a
   switch feature: model it as a forced source feeding the flow. Fitting a pattern's period, duty
   and phase to data waits on #32.
@@ -536,7 +536,7 @@ boundaries and layout are not in it.
   plus retained snapshots in `history/<id>/`) and restore from it; elsewhere, download every
   model as one zip, with a reminder. Settings shows the storage and backup status.
 - **FR-IO-001** Export writes the model as `.gssk.json`, loadable by `GSSK_Init` as-is (except
-  K-1, and K-12: a switch's on/off pattern loads but is not acted on).
+  K-1, and K-13: a switch's on/off pattern loads but is not acted on).
 - **FR-IO-002** Import accepts a studio file, a plain kernel model, or a gssk-dia export.
 - **FR-IO-003** Import never silently changes a model: each change is listed under Checks
   (ADR 0006).
@@ -860,7 +860,7 @@ and builds or changes the model with the person.
   - repair or deprecation of `exchange`.
 - **K-10** `coupled_edge` naming an edge that does not exist is accepted silently. Request:
   reject it, and reject self-coupling and non-reciprocal coupling (K-9 KX-14).
-- **K-12** A `forcing` on a `switch` is accepted and drives the switch's held value, but the
+- **K-13** A `forcing` on a `switch` is accepted and drives the switch's held value, but the
   switch does not gate by it: it still passes k·Q whenever its sensor is above its threshold,
   so a switch's own on/off pattern is silently ignored. Request: let a forcing on a switch set
   its state (on while above its threshold, or 0.5), and consider a level mode passing

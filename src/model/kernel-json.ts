@@ -40,7 +40,7 @@ function defined<T extends object>(o: T): Partial<T> {
 /**
  * A switch with an on/off pattern (a forcing on the switch, ADR 0023). The
  * pinned kernel accepts a forcing on a switch but does not gate by it
- * (kernel request K-12, SPEC §17), so the pattern goes in as what it does gate
+ * (kernel request K-13, SPEC §17), so the pattern goes in as what it does gate
  * by: a hidden forced constant, wired in as the switch's sensor (its second
  * flow in, right after the flow it draws from), with threshold 0.5. A switch
  * with no flow in passes nothing either way and is sent as drawn.

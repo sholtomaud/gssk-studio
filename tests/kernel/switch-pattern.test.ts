@@ -126,9 +126,9 @@ describe('switch patterns (FR-RES-003, ADR 0023): the app’s on/off is the kern
     expect(states).toContain(false);
   });
 
-  // Kernel request K-12 (SPEC §17). When this starts failing, the kernel gates
+  // Kernel request K-13 (SPEC §17). When this starts failing, the kernel gates
   // a switch by its own forcing: drop the rewrite in kernel-json.ts and this test.
-  it('still passes flow through a switch whose own forcing is off (K-12 open)', () => {
+  it('still passes flow through a switch whose own forcing is off (K-13 open)', () => {
     const m = model({ waveform: 'step', t_on: 100, v0: 0, v1: 1 }, 2, 0.1);
     const inst = kernel.init(serialiseModel(m));
     try {

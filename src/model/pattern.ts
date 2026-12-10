@@ -6,7 +6,7 @@
  * and on at 1.
  *
  * The pinned kernel accepts a forcing on a switch but does not gate by it
- * (kernel request K-12, SPEC §17), so `toKernelModel` compiles the pattern
+ * (kernel request K-13, SPEC §17), so `toKernelModel` compiles the pattern
  * into what it does gate by: a forced constant wired in as the switch's
  * sensor, with threshold 0.5. `tests/kernel/switch-pattern.test.ts` holds the
  * app's on/off to the kernel's flow.
