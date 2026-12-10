@@ -7,6 +7,14 @@
  * symbol makes it loose again, keeping its logic, rate and carrier.
  */
 import { kindOf } from './carriers.ts';
+import {
+  CRYPTO_TYPE,
+  declareDefaultMoney,
+  FIAT_TYPE,
+  isMoneyType,
+  markDefault,
+  moneyOf,
+} from './money.ts';
 import { allIds, findEdge, findNode } from './ops.ts';
 import { uniqueId } from './ids.ts';
 import {
@@ -24,8 +32,8 @@ export type FlowEnd = 'origin' | 'target';
 
 /**
  * The palette's built-in flow types: what Odum and Odum's carriers flow as,
- * by kind (issue #29). A crypto token has no DTI here: the DTI registry is not
- * shipped (§5.5), so the person adds the token's own when they use it.
+ * by kind (issue #29). Money is two types, fiat and crypto (issue #72): the
+ * currency or coin is chosen on the flow, starting from EUR or BTC.
  */
 export const FLOW_TYPES: readonly Carrier[] = [
   { id: 'water', _label: 'Water', unit: 'kL' },
@@ -40,9 +48,8 @@ export const FLOW_TYPES: readonly Carrier[] = [
   { id: 'tide', _label: 'Tide', unit: 'MJ' },
   { id: 'sunlight', _label: 'Sunlight', unit: 'MJ' },
   { id: 'sound', _label: 'Sound', unit: 'J' },
-  { id: 'aud', _label: 'Australian dollar', _currency: 'AUD' },
-  { id: 'usd', _label: 'US dollar', _currency: 'USD' },
-  { id: 'tokens', _label: 'Crypto tokens', unit: '{token}', _kind: 'monetary' },
+  FIAT_TYPE,
+  CRYPTO_TYPE,
   { id: 'data', _label: 'Data', unit: 'GBy' },
   { id: 'code', _label: 'Code', unit: 'kBy' },
 ];
@@ -57,15 +64,20 @@ export interface FlowType {
 /**
  * What the palette's Flows offers for a model: the built-ins, then the
  * model's own carriers, grouped by kind in SEEA's order (ADR 0015). A model
- * carrier with a built-in's id is shown as the model has it.
+ * carrier with a built-in's id is shown as the model has it. The model's
+ * money carriers are not offered: money is fiat or crypto, its currency or
+ * coin chosen on the flow (issue #72).
  */
 export function flowTypes(m: StudioModel | null): FlowType[] {
   const own = new Map((m?.carriers ?? []).map((c) => [c.id, c]));
   const builtin = new Set(FLOW_TYPES.map((c) => c.id));
   const all: FlowType[] = [
-    ...FLOW_TYPES.map((c) => ({ carrier: own.get(c.id) ?? c, custom: false })),
+    ...FLOW_TYPES.map((c) => ({
+      carrier: (isMoneyType(c) ? undefined : own.get(c.id)) ?? c,
+      custom: false,
+    })),
     ...(m?.carriers ?? [])
-      .filter((c) => !builtin.has(c.id))
+      .filter((c) => !builtin.has(c.id) && !moneyOf(c))
       .map((c) => ({ carrier: c, custom: true })),
   ].map((t) => ({ ...t, kind: kindOf(t.carrier) }));
   const order = (k: CarrierKind | undefined) =>
@@ -76,10 +88,15 @@ export function flowTypes(m: StudioModel | null): FlowType[] {
     .map((x) => x.t);
 }
 
-/** Declare a flow type's carrier in the model, unless one with its id is there already. */
-function declare(m: StudioModel, type: Carrier): void {
-  if (m.carriers?.some((c) => c.id === type.id)) return;
-  (m.carriers ??= []).push(structuredClone(type));
+/**
+ * Declare a flow type's carrier in the model, unless one with its id is there
+ * already, and return the id a flow of it carries. A money type declares its
+ * default currency or coin (EUR, BTC).
+ */
+function declare(m: StudioModel, type: Carrier): string {
+  if (isMoneyType(type)) return declareDefaultMoney(m, type);
+  if (!m.carriers?.some((c) => c.id === type.id)) (m.carriers ??= []).push(structuredClone(type));
+  return type.id;
 }
 
 export function looseFlows(m: StudioModel): LooseFlow[] {
@@ -98,26 +115,39 @@ export function placeFlow(
   length = 120
 ): { model: StudioModel; id: string } {
   const next = cloneModel(m);
-  declare(next, type);
+  const carrier = declare(next, type);
   const id = uniqueId(`${type.id}_flow`, allIds(next));
-  (next._diagram.flows ??= []).push({
+  const f: LooseFlow = {
     id,
     logic: 'linear',
-    carrier: type.id,
+    carrier,
     params: { k: 0.1 },
     from: { x: at.x - length / 2, y: at.y },
     to: { x: at.x + length / 2, y: at.y },
-  });
+  };
+  if (isMoneyType(type)) markDefault(f);
+  (next._diagram.flows ??= []).push(f);
   return { model: next, id };
 }
 
-/** Set what a flow (a model edge or a loose one) carries, declaring the carrier if missing. */
+/**
+ * Set what a flow (a model edge or a loose one) carries, declaring the
+ * carrier if missing. A money type gives the flow its default currency or
+ * coin, unconfirmed, unless the flow already carries money of that type.
+ */
 export function setFlowType(m: StudioModel, id: string, type: Carrier): StudioModel {
   if (!findEdge(m, id) && !findLoose(m, id)) return m;
   const next = cloneModel(m);
-  declare(next, type);
   const f = findEdge(next, id) ?? findLoose(next, id)!;
-  f.carrier = type.id;
+  const had = next.carriers?.find((c) => c.id === f.carrier);
+  if (isMoneyType(type) && moneyOf(had) === type._money) return m;
+  f.carrier = declare(next, type);
+  if (isMoneyType(type)) markDefault(f);
+  else if (f.visual?.money_default) {
+    const { money_default: _d, ...rest } = f.visual;
+    if (Object.keys(rest).length) f.visual = rest;
+    else delete f.visual;
+  }
   return next;
 }
 

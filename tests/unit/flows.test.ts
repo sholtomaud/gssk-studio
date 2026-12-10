@@ -19,7 +19,7 @@ import { cloneModel, emptyModel, type Carrier } from '../../src/model/types.ts';
 import { validate } from '../../src/model/validate.ts';
 
 const water = FLOW_TYPES.find((t) => t.id === 'water')!;
-const aud = FLOW_TYPES.find((t) => t.id === 'aud')!;
+const fiat = FLOW_TYPES.find((t) => t.id === 'fiat')!;
 
 /** A tank and a home, nothing between them. */
 function twoNodes() {
@@ -121,7 +121,7 @@ describe('a flow placed from the palette is loose until both ends are on symbols
   it('a flow out of a constant holds its rate, as a wired one does', () => {
     let m = twoNodes();
     m = addNode(m, 'constant', { x: 0, y: 200 }, 'Price').model;
-    const { model, id } = placeFlow(m, aud, { x: 0, y: 0 });
+    const { model, id } = placeFlow(m, fiat, { x: 0, y: 0 });
     const a = attachFlowEnd(model, id, 'origin', 'price').model;
     const b = attachFlowEnd(a, id, 'target', 'home').model;
     expect(b.edges[0]?.logic).toBe('constant');
@@ -168,11 +168,12 @@ describe('dragging a model edge’s end off its symbol makes it loose again', ()
 describe('dropping a flow type on a flow sets what it carries', () => {
   it('sets the carrier on a model edge and declares it', () => {
     const c = connect(twoNodes(), 'tank', 'home');
-    const m = setFlowType(c.model, c.id!, aud);
-    expect(m.edges[0]?.carrier).toBe('aud');
-    expect(m.carriers).toEqual([aud]);
+    const m = setFlowType(c.model, c.id!, fiat);
+    // Money is declared in its default currency (issue #72).
+    expect(m.edges[0]?.carrier).toBe('eur');
+    expect(m.carriers).toEqual([{ id: 'eur', _label: 'Euro', _currency: 'EUR' }]);
     // A second drop of the same type does not declare it twice.
-    expect(setFlowType(m, c.id!, aud).carriers).toHaveLength(1);
+    expect(setFlowType(m, c.id!, fiat).carriers).toHaveLength(1);
   });
 
   it('keeps a model’s own carrier of that id as it is', () => {

@@ -984,6 +984,7 @@ export class StudioPage extends BaseComponent {
     this.inspector.selection = this.selection;
     this.inspector.issues = this.issues;
     this.results.observations = m._observations ?? [];
+    this.results.moneyModel = m;
     this.nameEl.textContent = m.metadata.name || 'Untitled model';
     this.undoBtn.disabled = !this.history.canUndo;
     this.redoBtn.disabled = !this.history.canRedo;

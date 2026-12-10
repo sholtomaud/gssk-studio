@@ -11,6 +11,8 @@ import type { Elasticity } from '../../../fit/sensitivity.ts';
 import type { EnsembleOptions, EnsembleResult, EnsembleSeries } from '../../../sim/ensemble.ts';
 import type { ObservationSeries, StudioModel } from '../../../model/types.ts';
 import { explainRun, type RunExplanation } from '../../../sim/explain.ts';
+import { describeRate, moneyCodes, rates, reportSeries } from '../../../model/money.ts';
+import type { ExchangeRate } from '../../../model/types.ts';
 import { resultCsv } from '../../../viz/csv.ts';
 import { seriesColor, SlotAssigner } from '../../../viz/colors.ts';
 import { decimate, extent, linear, niceTicks, tickLabel } from '../../../viz/scale.ts';
@@ -94,6 +96,12 @@ export class ResultsPanel extends BaseComponent {
   private sensBtn!: HTMLButtonElement;
   /** A kept run, drawn dashed under the current one (FR-RES-006). */
   private baseline: RunResult | null = null;
+  /** The model being edited, for its currencies and exchange rates (issue #72). */
+  private money: StudioModel | null = null;
+  /** Show money in this currency or coin; '' shows each as it is carried. */
+  private reporting = '';
+  private reportingEl!: HTMLSelectElement;
+  private reportingLabel!: HTMLLabelElement;
 
   constructor() {
     super('', style);
@@ -127,6 +135,21 @@ export class ResultsPanel extends BaseComponent {
       this.ensBtn.setAttribute('aria-pressed', String(!this.ensForm.hidden));
     };
     this.ensForm = this.ensembleForm();
+    this.reportingEl = el('select', { name: 'reporting-currency' });
+    this.reportingEl.onchange = () => {
+      this.reporting = this.reportingEl.value;
+      this.renderAll();
+    };
+    this.reportingLabel = el(
+      'label',
+      {
+        class: 'reporting',
+        hidden: '',
+        title: 'Show money in one currency, converted with the model’s exchange rates',
+      },
+      'In ',
+      this.reportingEl
+    );
     this.csvBtn = iconButton('download', 'Download results as CSV');
     this.csvBtn.onclick = () => {
       if (this.result) downloadText(`${this.fileName}.csv`, resultCsv(this.result), 'text/csv');
@@ -138,6 +161,7 @@ export class ResultsPanel extends BaseComponent {
         el('h2', { text: 'Results' }),
         this.statusEl,
         el('span', { class: 'spacer' }),
+        this.reportingLabel,
         this.baselineBtn,
         this.ensBtn,
         this.fitBtn,
@@ -205,6 +229,27 @@ export class ResultsPanel extends BaseComponent {
   }
 
   private lastFraction = 0;
+
+  /**
+   * The model being edited (issue #72): its currencies fill the reporting
+   * currency menu, and its exchange rates convert money series.
+   */
+  set moneyModel(m: StudioModel | null) {
+    if (m === this.money) return;
+    this.money = m;
+    const codes = m
+      ? [...new Set([...moneyCodes(m), ...rates(m).flatMap((r) => [r.base, r.quote])])]
+      : [];
+    if (this.reporting && !codes.includes(this.reporting)) this.reporting = '';
+    if (!this.reportingEl) return;
+    this.reportingEl.replaceChildren(
+      el('option', { value: '', text: 'each currency' }),
+      ...codes.map((c) => el('option', { value: c, text: c }))
+    );
+    this.reportingEl.value = this.reporting;
+    this.reportingLabel.hidden = codes.length < 2;
+    if (this.plot) this.renderAll();
+  }
 
   /** The model's observed series (FR-OBS-002), drawn over the series they measure. */
   set observations(o: ObservationSeries[]) {
@@ -479,6 +524,16 @@ export class ResultsPanel extends BaseComponent {
         })
       );
     }
+    const used = this.ratesUsed();
+    if (used.length)
+      this.statusEl.append(
+        ' ',
+        el('span', {
+          class: 'badge rates-used',
+          text: `In ${this.reporting}: ${used.map(describeRate).join('; ')}`,
+          title: 'Money in other currencies is converted with these exchange rates (issue #72).',
+        })
+      );
     const ens = this.ens?.result === r ? this.ens?.data : undefined;
     if (ens && typeof ens !== 'string') {
       const em = ens.manifest;
@@ -530,13 +585,55 @@ export class ResultsPanel extends BaseComponent {
     setTimeout(() => n.remove(), 3000);
   }
 
-  private visible(): { id: string; label: string; slot: number; values: Float64Array }[] {
+  private visible(): {
+    id: string;
+    label: string;
+    slot: number;
+    values: Float64Array;
+    converted?: boolean;
+  }[] {
     const r = this.result;
     if (!r) return [];
     return seriesOf(r).flatMap((n) => {
       const slot = this.slots.get(n.id);
-      return slot === undefined ? [] : [{ id: n.id, label: n.label, slot, values: n.values }];
+      if (slot === undefined) return [];
+      const m = this.money;
+      if (!m || !this.reporting) return [{ id: n.id, label: n.label, slot, values: n.values }];
+      // Money in another currency is converted (issue #72); without a rate it is left and says so.
+      const x = reportSeries(m, n.id, this.reporting, r.times, n.values);
+      if (x.missing)
+        return [
+          {
+            id: n.id,
+            label: `${n.label} (${x.from}, no rate to ${this.reporting})`,
+            slot,
+            values: n.values,
+          },
+        ];
+      return [
+        {
+          id: n.id,
+          label: x.used.length ? `${n.label} (in ${this.reporting})` : n.label,
+          slot,
+          values: x.values,
+          converted: x.used.length > 0,
+        },
+      ];
     });
+  }
+
+  /** The rates the chart's converted series use, each once. */
+  private ratesUsed(): ExchangeRate[] {
+    const r = this.result;
+    const m = this.money;
+    if (!r || !m || !this.reporting) return [];
+    const used = new Map<string, ExchangeRate>();
+    for (const n of seriesOf(r)) {
+      if (this.slots.get(n.id) === undefined) continue;
+      for (const x of reportSeries(m, n.id, this.reporting, r.times, n.values).used)
+        used.set(x.id, x);
+    }
+    return [...used.values()];
   }
 
   private drawPlot(): void {
@@ -572,14 +669,16 @@ export class ResultsPanel extends BaseComponent {
     const x = linear([t0, t1], [M.l, W - right]);
     const base = this.baseline && this.baseline !== r ? this.baseline : null;
     const baseSeries = base ? seriesOf(base) : [];
-    const baseOf = (id: string) => baseSeries.find((b) => b.id === id);
-    const obsFor = (id: string) => this.obs.filter((o) => o.target === id);
+    // A converted series' baseline, observations and band are in its own currency: not drawn.
+    const conv = new Set(series.filter((s) => s.converted).map((s) => s.id));
+    const baseOf = (id: string) => (conv.has(id) ? undefined : baseSeries.find((b) => b.id === id));
+    const obsFor = (id: string) => (conv.has(id) ? [] : this.obs.filter((o) => o.target === id));
     const [lo, hi] = extent([
       ...series.map((s) => s.values),
       ...series.flatMap((s) => obsFor(s.id).map((o) => o.values)),
       ...series.flatMap((s) => (baseOf(s.id) ? [baseOf(s.id)!.values] : [])),
       ...series.flatMap((s) => {
-        const b = this.bandFor(s.id);
+        const b = s.converted ? undefined : this.bandFor(s.id);
         return b ? [b.min, b.max] : [];
       }),
     ]);
@@ -643,7 +742,7 @@ export class ResultsPanel extends BaseComponent {
     const budget = Math.max(50, Math.floor((W - M.l - right) * 1.5));
     const ens = this.ens?.data && typeof this.ens.data !== 'string' ? this.ens.data : null;
     for (const s of series) {
-      const b = this.bandFor(s.id);
+      const b = s.converted ? undefined : this.bandFor(s.id);
       if (!ens || !b) continue;
       const idx = decimate(b.max, budget);
       const pt = (i: number, v: Float64Array) =>
@@ -780,7 +879,7 @@ export class ResultsPanel extends BaseComponent {
             el('b', { text: formatNumber(v) })
           )
         );
-        const band = this.bandFor(s.id);
+        const band = s.converted ? undefined : this.bandFor(s.id);
         if (ens && band) {
           const j = sampleAt(ens.times, r.times[i] ?? 0);
           tip.append(

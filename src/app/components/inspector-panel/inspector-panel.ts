@@ -53,6 +53,27 @@ import {
   updateCarrier,
 } from '../../../model/carriers.ts';
 import {
+  addRate,
+  COINS,
+  confirmFlowMoney,
+  CRYPTO_TYPE,
+  describeRate,
+  FIAT_TYPE,
+  importRates,
+  isMoneyCode,
+  moneyCode,
+  moneyDoubt,
+  moneyName,
+  moneyOf,
+  parseRatesCsv,
+  rateProblems,
+  rates,
+  removeRate,
+  setFlowMoney,
+  updateRate,
+} from '../../../model/money.ts';
+import { setFlowType } from '../../../model/flows.ts';
+import {
   addCounterFlow,
   impliedPrice,
   partnerOf,
@@ -1048,6 +1069,7 @@ export class InspectorPanel extends BaseComponent {
         })
       ),
       this.carriersSection(m),
+      this.ratesSection(m),
       this.observationsSection(m),
       ...(iconsOf(m).length ? [this.iconsSection(m)] : [])
     );
@@ -1082,8 +1104,265 @@ export class InspectorPanel extends BaseComponent {
           else delete x.carrier;
           this.emit(next, `Carrier of ${f.id}`, 'carrier');
         }),
+        this.moneyField(m, f),
         el('div', { class: 'actions' }, del)
       )
+    );
+  }
+
+  /**
+   * A money flow's currency or coin (issue #72): fiat or crypto, the code, and
+   * a Confirm button while it is the palette's default. Null for other flows.
+   */
+  private moneyField(m: StudioModel, f: ModelEdge | LooseFlow): HTMLElement | null {
+    const c = findCarrier(m, f.carrier);
+    const kind = moneyOf(c);
+    if (!kind) return null;
+    const cur = () => this._model ?? m;
+    const code = moneyCode(c) ?? '';
+    const doubt = moneyDoubt(m, f);
+    const type = this.selectField(
+      'Money',
+      kind,
+      [
+        { value: 'fiat', label: 'Fiat money (ISO 4217)' },
+        { value: 'crypto', label: 'Crypto' },
+      ],
+      (v) => {
+        if (!v || v === kind) return;
+        this.emit(
+          setFlowType(cur(), f.id, v === 'fiat' ? FIAT_TYPE : CRYPTO_TYPE),
+          `Money of ${f.id}`
+        );
+        this.renderForm(true);
+      },
+      `money-kind-${f.id}`
+    );
+    const listId = `money-options-${f.id}`;
+    const list = el('datalist', { id: listId });
+    if (kind === 'fiat')
+      for (const x of currencies()) list.append(el('option', { value: x, text: currencyName(x) }));
+    else for (const x of COINS) list.append(el('option', { value: x.code, text: x.name }));
+    const input = el('input', {
+      type: 'text',
+      value: code,
+      name: 'money-code',
+      list: listId,
+      spellcheck: 'false',
+      autocomplete: 'off',
+      'aria-describedby': `money-hint-${f.id}`,
+    });
+    input.addEventListener('change', () => {
+      const v = input.value.trim().toUpperCase();
+      const next = setFlowMoney(cur(), f.id, kind, v);
+      if (next === cur()) {
+        input.setAttribute('aria-invalid', 'true');
+        return;
+      }
+      this.emit(next, `${kind === 'fiat' ? 'Currency' : 'Coin'} of ${f.id}`);
+      this.renderForm(true);
+    });
+    const confirm =
+      f.visual?.money_default && code
+        ? (() => {
+            const b = el('button', { type: 'button', class: 'primary', text: `Confirm ${code}` });
+            b.onclick = () => {
+              this.emit(confirmFlowMoney(cur(), f.id), `Confirm ${code} on ${f.id}`);
+              this.renderForm(true);
+            };
+            return b;
+          })()
+        : null;
+    return el(
+      'div',
+      { class: `money-field${doubt ? ' doubt' : ''}` },
+      el(
+        'div',
+        { class: 'row2' },
+        type,
+        el('label', { class: 'field' }, kind === 'fiat' ? 'Currency' : 'Coin', input, list)
+      ),
+      el('p', {
+        class: doubt ? 'warn-text' : 'hint',
+        id: `money-hint-${f.id}`,
+        text: doubt
+          ? `${doubt[0]!.toUpperCase()}${doubt.slice(1).replace(/ in the inspector$/, '')}.`
+          : `${moneyName(code)}${c?._dti ? `, DTI ${c._dti}` : ''}.`,
+      }),
+      confirm ? el('div', { class: 'actions' }, confirm) : null
+    );
+  }
+
+  /**
+   * Exchange rates (issue #72, ADR 0021): one row per pair, each with its
+   * date and source (NFR-HON-001), typed in or imported from CSV.
+   */
+  private ratesSection(m: StudioModel): HTMLElement {
+    const cur = () => this._model ?? m;
+    const rows = rates(m).map((r) => {
+      const set = (label: string, field: string, f: (x: typeof r) => void) =>
+        this.emit(updateRate(cur(), r.id, f), label, `rate:${r.id}:${field}`);
+      const del = iconButton('trash', `Remove rate ${r.base}→${r.quote}`, 'ghost icon danger');
+      del.onclick = () => {
+        this.emit(removeRate(cur(), r.id), `Remove rate ${r.base}→${r.quote}`);
+        this.renderForm(true);
+      };
+      const problems = rateProblems(r);
+      return el(
+        'div',
+        { class: 'rate', 'data-rate': r.id },
+        el(
+          'div',
+          { class: 'row2' },
+          el('span', { class: 'pair', text: `1 ${r.base} =` }),
+          r.series
+            ? el('span', {
+                text: `a series of ${r.series.times.length} points ${r.quote}`,
+                title: describeRate(r),
+              })
+            : this.numberField(
+                r.quote,
+                r.rate,
+                (v) => v !== undefined && set('Rate', 'rate', (x) => (x.rate = v)),
+                { name: `rate-value-${r.id}` }
+              )
+        ),
+        el(
+          'div',
+          { class: 'row2' },
+          this.textField(
+            'As of',
+            r.as_of ?? '',
+            (v) => set('Rate date', 'as_of', (x) => (x.as_of = v.trim())),
+            `rate-asof-${r.id}`
+          ),
+          this.textField(
+            'Source',
+            r.source ?? '',
+            (v) => set('Rate source', 'source', (x) => (x.source = v.trim())),
+            `rate-source-${r.id}`
+          )
+        ),
+        el(
+          'div',
+          { class: 'carrier-foot' },
+          el('span', {
+            class: problems.length ? 'warn-text' : 'hint',
+            text: problems.length
+              ? problems.join('; ')
+              : r.how === 'csv'
+                ? 'Imported from CSV'
+                : r.how === 'data'
+                  ? 'From a data source'
+                  : 'Typed in',
+          }),
+          del
+        )
+      );
+    });
+    const base = el('input', {
+      type: 'text',
+      name: 'rate-base',
+      placeholder: 'EUR',
+      spellcheck: 'false',
+    });
+    const quote = el('input', {
+      type: 'text',
+      name: 'rate-quote',
+      placeholder: 'AUD',
+      spellcheck: 'false',
+    });
+    const value = el('input', {
+      type: 'number',
+      step: 'any',
+      name: 'rate-value',
+      inputmode: 'decimal',
+    });
+    const asOf = el('input', { type: 'date', name: 'rate-asof' });
+    const source = el('input', {
+      type: 'text',
+      name: 'rate-source',
+      placeholder: 'ECB reference rate',
+    });
+    const add = el('button', { type: 'submit', text: 'Add rate' });
+    const form = el(
+      'form',
+      { class: 'rate-form' },
+      el(
+        'div',
+        { class: 'row2' },
+        el('label', { class: 'field' }, '1 of', base),
+        el('label', { class: 'field' }, 'is worth … of', quote)
+      ),
+      el(
+        'div',
+        { class: 'row2' },
+        el('label', { class: 'field' }, 'Rate', value),
+        el('label', { class: 'field' }, 'As of', asOf)
+      ),
+      el('label', { class: 'field' }, 'Source', source),
+      el('div', { class: 'actions' }, add)
+    );
+    form.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const b = base.value.trim().toUpperCase();
+      const q = quote.value.trim().toUpperCase();
+      const rate = Number(value.value);
+      if (!isMoneyCode(b) || !isMoneyCode(q) || b === q) {
+        toast('Give two different currencies or coins, such as EUR and AUD.');
+        return;
+      }
+      if (!(rate > 0)) {
+        toast('The rate must be greater than zero.');
+        return;
+      }
+      if (!source.value.trim()) {
+        toast('Say where the rate comes from.');
+        return;
+      }
+      const { model } = addRate(cur(), {
+        base: b,
+        quote: q,
+        rate,
+        source: source.value.trim(),
+        ...(asOf.value ? { as_of: asOf.value } : {}),
+      });
+      this.emit(model, `Add rate ${b}→${q}`);
+      this.renderForm(true);
+    });
+    // The file input is made on demand, so the inspector keeps one file input (observations').
+    const importBtn = el('button', { type: 'button' }, icon('upload'), 'Import rates CSV');
+    importBtn.onclick = () => {
+      const file = el('input', { type: 'file', accept: '.csv,text/csv,text/plain' });
+      file.onchange = () => void readRates(file);
+      file.click();
+    };
+    const readRates = async (file: HTMLInputElement) => {
+      const f = file.files?.[0];
+      file.value = '';
+      if (!f) return;
+      const { rates: list, problems } = parseRatesCsv(await f.text(), f.name);
+      if (list.length) {
+        this.emit(importRates(cur(), list), `Import rates from ${f.name}`);
+        this.renderForm(true);
+      }
+      toast(
+        `Imported ${list.length} rate${list.length === 1 ? '' : 's'} from ${f.name}${problems.length ? `; ${problems.join('; ')}` : ''}.`
+      );
+    };
+    return el(
+      'section',
+      { class: 'rates' },
+      el('h3', { text: 'Exchange rates' }),
+      ...rows,
+      rows.length
+        ? null
+        : el('p', {
+            class: 'hint',
+            text: 'Rates between currencies and coins, each with its date and source, so money in different currencies can meet and be reported in one. A CSV needs base, quote and rate columns; date, source and a model time column (for a rate that changes over the run) are optional.',
+          }),
+      el('details', { class: 'add-rate' }, el('summary', { text: 'Add a rate…' }), form),
+      el('div', { class: 'actions' }, importBtn)
     );
   }
 
@@ -2096,6 +2375,7 @@ export class InspectorPanel extends BaseComponent {
         this.carrierField(m, e.carrier, (v) =>
           patch('Carrier', 'carrier', (x) => (v ? (x.carrier = v) : delete x.carrier))
         ),
+        this.moneyField(m, e),
         needsControl
           ? el('p', {
               class: 'hint',

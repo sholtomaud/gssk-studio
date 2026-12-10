@@ -122,6 +122,10 @@ export interface CarrierInput {
   currency?: string;
   /** ISO 24165 DTI for a crypto-asset. */
   dti?: string;
+  /** A crypto-asset's ticker (BTC, ETH), with or without its DTI. */
+  coin?: string;
+  /** Money with no currency or coin chosen yet. */
+  money?: 'fiat' | 'crypto';
 }
 
 export interface ModelInput {
@@ -293,6 +297,8 @@ export class GsskModel {
     if (input.kind !== undefined) c._kind = input.kind;
     if (input.currency !== undefined) c._currency = input.currency;
     if (input.dti !== undefined) c._dti = input.dti;
+    if (input.coin !== undefined) c._coin = input.coin;
+    if (input.money !== undefined) c._money = input.money;
     this.carriers.push(c);
     return { id };
   }

@@ -22,3 +22,4 @@
 | [0018](0018-interactions-are-production-processes.md)           | An interaction is a production process: one chevron, its pathways as flows         |
 | [0019](0019-loose-flows-are-diagram-data.md)                    | A flow not yet connected is diagram data                                           |
 | [0020](0020-parameter-uncertainty-and-model-comparison.md)      | Parameter uncertainty and model comparison for calibrated models                   |
+| [0021](0021-money-is-fiat-or-crypto.md)                         | Money is fiat or crypto, its currency chosen on the flow; rates are a model table  |

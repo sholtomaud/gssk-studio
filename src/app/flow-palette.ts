@@ -5,8 +5,9 @@
  * of the model's own. A custom type is a carrier of the model, edited and
  * removed under the model's Carriers (select nothing).
  */
-import { addCarrier, isCurrency, isDti } from '../model/carriers.ts';
+import { addCarrier } from '../model/carriers.ts';
 import { flowTypes, type FlowType } from '../model/flows.ts';
+import { isMoneyType, MONEY_DEFAULTS } from '../model/money.ts';
 import { slugify } from '../model/ids.ts';
 import { CARRIER_KINDS, type Carrier, type CarrierKind, type StudioModel } from '../model/types.ts';
 import { el, svg, toast } from './ui.ts';
@@ -85,6 +86,9 @@ export class FlowPalette {
     const c = t.carrier;
     const label = c._label ?? c.id;
     const unit = c._currency ?? c._dti ?? c.unit;
+    const money = isMoneyType(c)
+      ? ` A new flow is in ${MONEY_DEFAULTS[c._money!]} until you choose its ${c._money === 'fiat' ? 'currency' : 'coin'} on the flow.`
+      : '';
     const b = el(
       'button',
       {
@@ -92,7 +96,7 @@ export class FlowPalette {
         class: `flow-type${t.custom ? ' custom' : ''}`,
         draggable: 'true',
         'data-flow-type': c.id,
-        title: `${label}${unit ? ` (${unit})` : ''}: click or drag onto the canvas for a flow to connect; drop onto a flow to set what it carries.${t.custom ? ' Edit or remove it under Carriers (select nothing).' : ''}`,
+        title: `${label}${unit ? ` (${unit})` : ''}: click or drag onto the canvas for a flow to connect; drop onto a flow to set what it carries.${money}${t.custom ? ' Edit or remove it under Carriers (select nothing).' : ''}`,
         'aria-label': `Add ${label} flow`,
       },
       flowIcon(t.kind),
@@ -106,35 +110,33 @@ export class FlowPalette {
     return b;
   }
 
-  /** Add flow type…: a carrier of the model's own, measured in a unit, a currency or a token. */
+  /**
+   * Add flow type…: a carrier of the model's own, measured in a UCUM unit.
+   * Money is not added here: it is Fiat money or Crypto, its currency or coin
+   * chosen on the flow (issue #72).
+   */
   private addForm(): HTMLElement {
-    const name = el('input', { type: 'text', name: 'flow-type-name', placeholder: 'Bitcoin' });
-    const measure = el(
-      'select',
-      { name: 'flow-type-measure' },
-      el('option', { value: 'unit', text: 'UCUM unit' }),
-      el('option', { value: 'currency', text: 'ISO 4217 currency' }),
-      el('option', { value: 'dti', text: 'ISO 24165 token (DTI)' })
-    );
+    const name = el('input', { type: 'text', name: 'flow-type-name', placeholder: 'Rainwater' });
     const code = el('input', {
       type: 'text',
       name: 'flow-type-code',
-      placeholder: 'm3, EUR, or a DTI',
+      placeholder: 'L, m3, {subscription}',
       spellcheck: 'false',
     });
     const kind = el(
       'select',
       { name: 'flow-type-kind' },
       el('option', { value: '', text: 'Kind from the unit' }),
-      ...CARRIER_KINDS.map((k) => el('option', { value: k, text: KIND_TITLES[k] }))
+      ...CARRIER_KINDS.filter((k) => k !== 'monetary').map((k) =>
+        el('option', { value: k, text: KIND_TITLES[k] })
+      )
     );
     const add = el('button', { type: 'submit', class: 'primary', text: 'Add' });
     const form = el(
       'form',
       { class: 'flow-type-form' },
       el('label', {}, 'Name', name),
-      el('label', {}, 'Measured in', measure),
-      el('label', {}, 'Code', code),
+      el('label', {}, 'Unit (UCUM)', code),
       el('label', {}, 'Kind', kind),
       add
     );
@@ -148,19 +150,7 @@ export class FlowPalette {
         return;
       }
       const type: Carrier = { id: slugify(label), _label: label };
-      if (measure.value === 'currency') {
-        if (!isCurrency(value.toUpperCase())) {
-          toast(`“${value}” is not an ISO 4217 currency code.`);
-          return;
-        }
-        type._currency = value.toUpperCase();
-      } else if (measure.value === 'dti') {
-        if (!isDti(value.toUpperCase())) {
-          toast('A DTI has nine characters, digits and capitals.');
-          return;
-        }
-        type._dti = value.toUpperCase();
-      } else if (value) type.unit = value;
+      if (value) type.unit = value;
       if (kind.value) type._kind = kind.value as CarrierKind;
       const { model, id } = addCarrier(m, type);
       this.host.commit(model, `Add flow type ${id}`);

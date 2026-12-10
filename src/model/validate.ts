@@ -8,6 +8,7 @@
 import pin from '../../vendor/gssk/GSSK_PIN.json' with { type: 'json' };
 import { carrierProblems } from './carriers.ts';
 import { looseFlows, looseGaps } from './flows.ts';
+import { moneyDoubt, rateProblems, rates, unratedMeetings } from './money.ts';
 import { logicFor, symbolFor } from './catalogue.ts';
 import { transactionProblems } from './transactions.ts';
 import { assumedCount } from './provenance.ts';
@@ -251,6 +252,29 @@ export function validate(m: StudioModel): Issue[] {
           ref
         );
     }
+  }
+
+  // Money as fiat or crypto (issue #72, ADR 0021): a guessed or missing currency, and
+  // currencies that meet without a rate, are flagged instead of silently added.
+  for (const f of [...m.edges, ...looseFlows(m)]) {
+    const doubt = moneyDoubt(m, f);
+    if (doubt) warn('money-unset', `Flow “${f.id}”: ${doubt}.`, { kind: 'edge', id: f.id });
+  }
+  for (const r of rates(m)) {
+    const problems = rateProblems(r);
+    if (problems.length)
+      warn('rate', `Exchange rate ${r.base}→${r.quote}: ${problems.join('; ')}.`, {
+        kind: 'config',
+        id: `rate:${r.id}`,
+      });
+  }
+  for (const x of unratedMeetings(m)) {
+    const n = m.nodes.find((y) => y.id === x.node);
+    warn(
+      'money-mixed',
+      `“${n?.visual.label ?? x.node}” takes money in ${x.codes.join(' and ')}, with no exchange rate between them: add one under Exchange rates (select nothing).`,
+      { kind: 'node', id: x.node }
+    );
   }
 
   for (const n of m.nodes) {

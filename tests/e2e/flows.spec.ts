@@ -56,10 +56,11 @@ test('a flow type from the palette is loose until both ends are dragged onto sym
 
   // A flow type dropped onto a flow sets what it carries; undo puts it back.
   const p = await edgeMidpoint(page, 'water_flow', 0.5);
-  await page.getByRole('button', { name: 'Add Australian dollar flow' }).dragTo(canvas, {
+  await page.getByRole('button', { name: 'Add Fiat money flow' }).dragTo(canvas, {
     targetPosition: { x: p.x - box.x, y: p.y - box.y },
   });
   await expect(edge).toHaveClass(/kind-monetary/);
+  await expect(edge).toHaveClass(/money-warning/);
   await page.keyboard.press('Control+z');
   await expect(edge).toHaveClass(/kind-material/);
 

@@ -323,3 +323,17 @@
   background: var(--swatch);
   border: 1px solid var(--border-strong);
 }
+/* Money on a flow and exchange rates (issue #72) */
+:host .money-field.doubt {
+  border-left: 3px solid var(--warning);
+  padding-left: 8px;
+}
+:host .rate {
+  border-top: 1px solid var(--border);
+  padding: 6px 0;
+}
+:host .rate .pair {
+  align-self: end;
+  font: 600 12px var(--font-mono);
+  padding-bottom: 8px;
+}
