@@ -85,6 +85,7 @@ export function normaliseModel(raw: unknown): ParseResult {
   const meta = isObj(raw.metadata) ? raw.metadata : {};
   const name = str(meta.name) ?? str(raw.title) ?? 'Imported model';
   const description = str(meta.description);
+  const timeUnit = str(meta._time_unit);
 
   const nodes: ModelNode[] = [];
   raw.nodes.forEach((rn: unknown, i: number) => {
@@ -400,6 +401,7 @@ export function normaliseModel(raw: unknown): ParseResult {
       target: target && known.has(target) ? target : null,
       times,
       values,
+      ...(str(ro.unit) ? { unit: str(ro.unit) } : {}),
       ...(str(ro.source) ? { source: str(ro.source) } : {}),
     });
   }
@@ -433,7 +435,12 @@ export function normaliseModel(raw: unknown): ParseResult {
 
   const carriers = parseCarriers(raw.carriers, notes);
   const model: StudioModel = {
-    metadata: { schema_version: 4, name, ...(description ? { description } : {}) },
+    metadata: {
+      schema_version: 4,
+      name,
+      ...(description ? { description } : {}),
+      ...(timeUnit ? { _time_unit: timeUnit } : {}),
+    },
     config,
     nodes,
     edges,

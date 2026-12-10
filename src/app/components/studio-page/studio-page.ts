@@ -27,6 +27,7 @@ import { reconcileMarks } from '../../../model/provenance.ts';
 import { cloneModel, emptyModel, type StudioModel } from '../../../model/types.ts';
 import { explainRun } from '../../../sim/explain.ts';
 import { hasErrors, validate, type Issue } from '../../../model/validate.ts';
+import { observationsInModelUnits } from '../../../model/unit-checks.ts';
 import { layoutIssues, tidyLayout } from '../../../diagram/layout.ts';
 import type { RunResult } from '../../../sim/run.ts';
 import type { EnsembleOptions } from '../../../sim/ensemble.ts';
@@ -984,7 +985,8 @@ export class StudioPage extends BaseComponent {
     this.assistant.model = m;
     this.inspector.selection = this.selection;
     this.inspector.issues = this.issues;
-    this.results.observations = m._observations ?? [];
+    // In their targets' units (issue #62), as calibration compares them.
+    this.results.observations = observationsInModelUnits(m);
     this.nameEl.textContent = m.metadata.name || 'Untitled model';
     this.undoBtn.disabled = !this.history.canUndo;
     this.redoBtn.disabled = !this.history.canRedo;

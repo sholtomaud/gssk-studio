@@ -90,6 +90,7 @@ import {
   controlsOf,
 } from '../../../model/types.ts';
 import type { Issue } from '../../../model/validate.ts';
+import { TIME_UNITS } from '../../../model/units.ts';
 import { symbolIcon } from '../../symbol-icon.ts';
 import { findLoose, looseGaps } from '../../../model/flows.ts';
 import { el, formatNumber, icon, iconButton, svg, toast } from '../../ui.ts';
@@ -1061,6 +1062,22 @@ export class InspectorPanel extends BaseComponent {
           )
         ),
         stepsEl,
+        this.selectField(
+          'Time unit',
+          m.metadata._time_unit ?? '',
+          [
+            { value: '', label: '— not set —' },
+            ...TIME_UNITS.map((t) => ({ value: t.code, label: t.label })),
+          ],
+          (v) => {
+            // Issue #62: the time in every rate, so units can be checked. Not sent to the kernel.
+            const next = cloneModel(cur());
+            if (v) next.metadata._time_unit = v;
+            else delete next.metadata._time_unit;
+            this.emit(next, 'Time unit', 'time_unit');
+          },
+          'time_unit'
+        ),
         el('p', {
           class: 'hint',
           text: 'auto lets the kernel pick the matrix exponential where it can and verify it against RK4.',
@@ -1827,7 +1844,22 @@ export class InspectorPanel extends BaseComponent {
         },
         `obs-${o.id}`
       );
-      return el('div', { class: 'obs-row' }, select, del);
+      const unit = this.textField(
+        'Unit',
+        o.unit ?? '',
+        (v) => {
+          // Issue #62: checked against the target's unit, and converted when compatible.
+          const next = cloneModel(cur());
+          const x = next._observations?.find((y) => y.id === o.id);
+          if (!x) return;
+          if (v.trim()) x.unit = v.trim();
+          else delete x.unit;
+          this.emit(next, `Unit of ${o.name}`, `obs-unit-${o.id}`);
+        },
+        `obs-unit-${o.id}`
+      );
+      unit.classList.add('obs-unit');
+      return el('div', { class: 'obs-row' }, select, unit, del);
     });
     return el(
       'section',

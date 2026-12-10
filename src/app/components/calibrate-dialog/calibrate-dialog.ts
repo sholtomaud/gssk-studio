@@ -7,6 +7,7 @@
 import { BaseComponent, define } from '../../core/base-component.ts';
 import type { CalibrationResult } from '../../../fit/calibrate.ts';
 import type { StudioModel } from '../../../model/types.ts';
+import { unitIssues } from '../../../model/unit-checks.ts';
 import { simWorker } from '../../sim-client.ts';
 import { el, formatNumber, icon, iconButton } from '../../ui.ts';
 import style from './calibrate-dialog.css?raw';
@@ -41,8 +42,30 @@ export class CalibrateDialog extends BaseComponent {
 
   open(model: StudioModel): void {
     this.model = model;
-    this.choose();
+    const blockers = unitIssues(model).filter((i) => i.severity === 'error');
+    if (blockers.length) this.refuse(blockers.map((i) => i.message));
+    else this.choose();
     this.dialog.showModal();
+  }
+
+  /**
+   * Issue #62: a model whose units don't add up is not calibrated. A fit can
+   * hide a unit error by pushing a rate to an absurd value, so say what is
+   * wrong instead of offering rates.
+   */
+  private refuse(problems: string[]): void {
+    this.body.replaceChildren(
+      this.header('Fix the units first'),
+      el('p', {
+        class: 'lede',
+        text: 'This model has unit errors, so it cannot be calibrated: a fit could hide them behind an absurd rate. A plain run still works.',
+      }),
+      el(
+        'ul',
+        { class: 'blockers', 'aria-label': 'Unit errors' },
+        ...problems.map((p) => el('li', { text: p }))
+      )
+    );
   }
 
   private header(title: string): HTMLElement {
