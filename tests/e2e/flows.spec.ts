@@ -50,9 +50,10 @@ test('a flow type from the palette is loose until both ends are dragged onto sym
   );
   const edge = page.locator('g.edge[data-edge="water_flow"]');
   await expect(edge).toHaveClass(/kind-material/);
-  await expect(edge).not.toHaveClass(/invalid/);
   await expect(page.locator('[data-flow="water_flow"]')).toHaveCount(0);
-  await expect(page.locator('studio-page .badge').filter({ hasText: 'Checks pass' })).toBeVisible();
+  // Connected, but water between money storages is a unit error at each end (#62, FR-TYP-002).
+  await expect(edge).toHaveClass(/invalid/);
+  await expect(page.locator('studio-page .badge.critical')).toContainText('2 to fix');
 
   // A flow type dropped onto a flow sets what it carries; undo puts it back.
   const p = await edgeMidpoint(page, 'water_flow', 0.5);
@@ -60,6 +61,8 @@ test('a flow type from the palette is loose until both ends are dragged onto sym
     targetPosition: { x: p.x - box.x, y: p.y - box.y },
   });
   await expect(edge).toHaveClass(/kind-monetary/);
+  await expect(edge).not.toHaveClass(/invalid/);
+  await expect(page.locator('studio-page .badge').filter({ hasText: 'Checks pass' })).toBeVisible();
   await page.keyboard.press('Control+z');
   await expect(edge).toHaveClass(/kind-material/);
 

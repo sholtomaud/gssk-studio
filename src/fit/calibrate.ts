@@ -9,6 +9,7 @@
  */
 import { canonicalJson, toKernelModel } from '../model/kernel-json.ts';
 import { cloneModel, type StudioModel } from '../model/types.ts';
+import { observationsInModelUnits, unitIssues } from '../model/unit-checks.ts';
 import type { GsskKernel } from '../sim/gssk.ts';
 import { columnsFor } from '../sim/run.ts';
 import { compareModels, parameterUncertainty, type Comparison } from './inference.ts';
@@ -145,11 +146,19 @@ export class CalibrationSession {
     this.kernel = kernel;
     this.model = model;
     this.maxIterations = maxIterations;
+    // Issue #62: a fit can hide a unit error behind an absurd rate, so units come first.
+    const unitErrors = unitIssues(model).filter((i) => i.severity === 'error');
+    if (unitErrors.length) {
+      throw new CalibrationError(
+        `Fix the units before calibrating: ${unitErrors.map((i) => i.message).join(' ')}`
+      );
+    }
     const known = new Set([
       ...model.nodes.map((n) => n.id),
       ...model.edges.map((e) => `flow:${e.id}`),
     ]);
-    this.obs = (model._observations ?? []).filter(
+    // Compatible units are converted into the target's unit (ML → m³, kWh → MJ).
+    this.obs = observationsInModelUnits(model).filter(
       (o) => o.target && known.has(o.target) && o.times.length > 0
     );
     if (this.obs.length === 0) {

@@ -61,6 +61,7 @@ import {
   updateTransaction,
 } from '../model/transactions.ts';
 import {
+  cloneModel,
   EDGE_LOGICS,
   type EdgeLogic,
   type ModelNode,
@@ -68,7 +69,9 @@ import {
   type Provenance,
   type StudioModel,
 } from '../model/types.ts';
-import { validate } from '../model/validate.ts';
+import { hasErrors, validate } from '../model/validate.ts';
+import { rateUnit } from '../model/unit-checks.ts';
+import { TIME_UNITS } from '../model/units.ts';
 import { layoutIssues, placeAdded, placeBeside, tidyLayout } from '../diagram/layout.ts';
 
 /** A tool as offered to a provider: name, what it does, and a strict JSON Schema for its arguments. */
@@ -192,7 +195,8 @@ export const TOOLS: readonly ToolSpec[] = [
   },
   {
     name: 'get_checks',
-    description: 'The app’s checks on the model: errors that stop a run, warnings and notes.',
+    description:
+      'The app’s checks on the model: errors that stop a run, warnings and notes. Errors marked blocks: "calibration" are unit and dimension errors: a run still works, but calibrate refuses until they are fixed.',
     parameters: schema({}),
   },
   {
@@ -307,6 +311,17 @@ export const TOOLS: readonly ToolSpec[] = [
       kind: oneOf(['node', 'edge'], 'A symbol (node) or a flow (edge)'),
       id: str('Its id'),
       carrier: str('A declared carrier id'),
+    }),
+  },
+  {
+    name: 'set_time_unit',
+    description:
+      'Say what one unit of model time is (the time in every rate), so units can be checked: a UCUM time code.',
+    parameters: schema({
+      unit: oneOf(
+        TIME_UNITS.map((t) => t.code),
+        'The time unit: s, min, h, d, wk, mo (month) or a (year)'
+      ),
     }),
   },
   {
@@ -504,9 +519,11 @@ function moneyNear(m: StudioModel, nodeId: string): string | undefined {
 }
 
 /** The checks a reply should see after an edit: errors and warnings, briefly. */
-function checksOf(m: StudioModel): { errors: string[]; warnings: string[] } {
+function checksOf(m: StudioModel): { errors: string[]; warnings: string[]; runs: boolean } {
   const issues = validate(m);
   return {
+    // Unit errors (#62) block calibration, not a run.
+    runs: !hasErrors(issues),
     errors: issues
       .filter((i) => i.severity === 'error')
       .map((i) => i.message)
@@ -551,6 +568,7 @@ function describe(m: StudioModel): unknown {
         to: e.target,
         logic: e.logic,
         params: e.params,
+        ...(rateUnit(m, e) ? { kUnit: rateUnit(m, e) } : {}),
         ...(e.carrier ? { carrier: e.carrier } : {}),
         ...(trx ? { transaction: trx.marked === e ? 'marked' : `pays for ${trx.marked.id}` } : {}),
         ...(e.coupled_edge ? { coupledWith: e.coupled_edge } : {}),
@@ -646,6 +664,7 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
       return [...validate(m), ...layoutIssues(m)].map((i) => ({
         severity: i.severity,
         message: i.message,
+        ...(i.blocks === 'fit' ? { blocks: 'calibration' } : {}),
         ...(i.ref ? { on: i.ref.id } : {}),
       }));
     case 'get_kernel_json':
@@ -888,6 +907,16 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
       return { id, checks: checksOf(ctx.draft) };
     }
 
+    case 'set_time_unit': {
+      const unit = s(a, 'unit');
+      if (!unit || !TIME_UNITS.some((t) => t.code === unit))
+        refuse(`Give one of: ${TIME_UNITS.map((t) => t.code).join(', ')}.`);
+      const next = cloneModel(m);
+      next.metadata._time_unit = unit;
+      commit(next, `Model time is in ${unit}`);
+      return { unit, checks: checksOf(ctx.draft) };
+    }
+
     case 'move': {
       const id = node(s(a, 'id')).id;
       const x = n(a, 'x');
@@ -1116,7 +1145,7 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
     case 'run_model': {
       if (!ctx.run) refuse('Running is not available here.');
       const checks = checksOf(m);
-      if (checks.errors.length) refuse(`Fix these first: ${checks.errors.join(' · ')}`);
+      if (!checks.runs) refuse(`Fix these first: ${checks.errors.join(' · ')}`);
       ctx.lastRun = await ctx.run(m);
       return ctx.lastRun;
     }
@@ -1129,7 +1158,11 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
       for (const id of ids) if (!findEdge(m, id)) refuse(`There is no flow “${id}”.`);
       if (!ctx.calibrate) refuse('Calibrating is not available here.');
       const checks = checksOf(m);
-      if (checks.errors.length) refuse(`Fix these first: ${checks.errors.join(' · ')}`);
+      // Issue #62: unit errors block calibration, since a fit can hide them behind an absurd rate.
+      if (checks.errors.length)
+        refuse(
+          `${checks.runs ? 'Fix the units before calibrating' : 'Fix these first'}: ${checks.errors.join(' · ')}`
+        );
       const iterations = Math.round(Math.max(1, Math.min(500, n(a, 'max_iterations') ?? 40)));
       let r: CalibrationResult;
       try {

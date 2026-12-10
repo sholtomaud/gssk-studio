@@ -15,6 +15,15 @@ export class ObservationFormatError extends Error {
   }
 }
 
+/**
+ * A unit in a column heading, “Dam level (ML)” or “dam [kL]”: the name
+ * without it, and the unit (issue #62).
+ */
+export function splitHeading(heading: string): { name: string; unit?: string } {
+  const m = /^(.*?)\s*[([]\s*([^()[\]]+?)\s*[)\]]\s*$/.exec(heading);
+  return m && m[1] ? { name: m[1], unit: m[2]! } : { name: heading };
+}
+
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 
 /** Targets a series can measure: nodes, and flows that carry a sensor. */
@@ -64,7 +73,8 @@ export function observationsFromCsv(
     );
   }
   const taken = new Set((model._observations ?? []).map((o) => o.id));
-  return headers.slice(1).flatMap((name, j) => {
+  return headers.slice(1).flatMap((heading, j) => {
+    const { name, unit } = splitHeading(heading);
     const pts = rows
       .map((r, i) => ({ t: times[i] ?? NaN, v: num(r[j + 1]) }))
       .filter((p) => Number.isFinite(p.v))
@@ -79,6 +89,7 @@ export function observationsFromCsv(
         target: guessTarget(model, name),
         times: pts.map((p) => p.t),
         values: pts.map((p) => p.v),
+        ...(unit ? { unit } : {}),
         source,
       },
     ];

@@ -13,6 +13,7 @@ import { transactionProblems } from './transactions.ts';
 import { assumedCount } from './provenance.ts';
 import { processesOf, processGaps } from './processes.ts';
 import { canForceNode, forcingProblems } from './forcing.ts';
+import { unitIssues } from './unit-checks.ts';
 import { controlsOf, type StudioModel } from './types.ts';
 
 /** An info item is neither wrong nor risky, only worth knowing (an assumed value, ADR 0016). */
@@ -23,6 +24,12 @@ export interface Issue {
   code: string;
   message: string;
   ref?: { kind: 'node' | 'edge' | 'config'; id: string };
+  /**
+   * An error that blocks fitting (calibration, the iterate loop, acceptance)
+   * but not a plain run, so the model can still be explored: unit and
+   * dimension errors (issue #62).
+   */
+  blocks?: 'fit';
 }
 
 /** Steps above this make the browser run long enough to look hung (NFR-PERF-002). */
@@ -309,6 +316,9 @@ export function validate(m: StudioModel): Issue[] {
       });
   }
 
+  // Units and dimensions (issue #62): errors here block fitting, not running.
+  issues.push(...unitIssues(m));
+
   // NFR-HON-002: say how much of the model rests on the assistant's guesses.
   const assumed = assumedCount(m);
   if (assumed) {
@@ -321,6 +331,12 @@ export function validate(m: StudioModel): Issue[] {
   return issues;
 }
 
+/** Errors that stop a run. A unit error (`blocks: 'fit'`) does not: it stops fitting. */
 export function hasErrors(issues: readonly Issue[]): boolean {
-  return issues.some((i) => i.severity === 'error');
+  return issues.some((i) => i.severity === 'error' && i.blocks !== 'fit');
+}
+
+/** Every error that stops a fit: those that stop a run, and unit and dimension errors (#62). */
+export function fitErrors(issues: readonly Issue[]): Issue[] {
+  return issues.filter((i) => i.severity === 'error');
 }
