@@ -37,6 +37,7 @@ import { simWorker } from '../../sim-client.ts';
 import { symbolIcon } from '../../symbol-icon.ts';
 import { FlowPalette } from '../../flow-palette.ts';
 import { findLoose } from '../../../model/flows.ts';
+import { isChunkLoadError, reloadOnce } from '../../stale-build.ts';
 import { downloadBlob, downloadText, el, icon, iconButton, toast } from '../../ui.ts';
 import { diagramSvg, svgToPng } from '../../diagram-export.ts';
 import {
@@ -410,7 +411,7 @@ export class StudioPage extends BaseComponent {
     this.assistant.calibrate = (m, ids, iterations) => this.calibrateFor(m, ids, iterations);
     // The compiler and script worker load only when the assistant first writes a script.
     this.assistant.runEnergese = async (source, previous) =>
-      (await import('../../energese-runner.ts')).runEnergese(source, previous);
+      (await this.lazy(() => import('../../energese-runner.ts'))).runEnergese(source, previous);
     this.assistant.addEventListener('assistant-preview', (e) => {
       this.preview = (e as CustomEvent<PreviewDetail>).detail;
       this.update();
@@ -869,7 +870,7 @@ export class StudioPage extends BaseComponent {
     if (view === this.view) return;
     if (view === 'code' && !this.codeView) {
       try {
-        await import('../code-view/code-view.ts');
+        await this.lazy(() => import('../code-view/code-view.ts'));
       } catch (err) {
         toast(`The code view did not load: ${err instanceof Error ? err.message : String(err)}`);
         return;
@@ -1027,6 +1028,27 @@ export class StudioPage extends BaseComponent {
     this.lastCoalesce = undefined;
     this.update();
     this.scheduleSave();
+  }
+
+  /**
+   * Loads a lazy chunk. If this page is from an older deploy, the chunk is gone: save, then
+   * reload once to pick up the new build (see stale-build.ts).
+   */
+  private async lazy<T>(load: () => Promise<T>): Promise<T> {
+    try {
+      return await load();
+    } catch (err) {
+      if (!isChunkLoadError(err)) throw err;
+      await this.flush();
+      if (!this.dirty) {
+        const reload = () => location.reload();
+        if (reloadOnce({ storage: sessionStorage, reload })) {
+          toast('GSSK Studio was updated. Reloading…');
+          return new Promise<T>(() => {});
+        }
+      }
+      throw err;
+    }
   }
 
   private scheduleSave(): void {
