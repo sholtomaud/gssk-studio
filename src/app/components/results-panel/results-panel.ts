@@ -1049,7 +1049,7 @@ export class ResultsPanel extends BaseComponent {
       const i = this.sample;
       const values = new Map(r.nodes.map((n) => [n.id, n.values[i] ?? NaN]));
       const flows = new Map(r.flows.map((f) => [f.id, f.values[i] ?? NaN]));
-      detail = { values, flows, maxFlow: this.maxFlow };
+      detail = { t: r.times[i] ?? NaN, values, flows, maxFlow: this.maxFlow };
     }
     this.dispatchEvent(new CustomEvent<Playback | null>('playback', { detail, bubbles: true }));
   }

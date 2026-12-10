@@ -31,3 +31,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Re-seal after merging main (#48): add tests for parameter uncertainty and model comparison (#45)
 - **Previous Attestation:** `10a9ec8f6232389b7eaa60cd7da01f4e72974ebc13d4a172630bb5c2e9f81c60`
 - **Attestation SHA-256:** `8b412e06ecfeda0e22e2a2fff2fe77a9d8a8d6634138703874e4a1187121cfeb`
+
+## 2026-12-10T06:47:14Z — `f6d1eb4` (PASS)
+
+- **Commit:** `f6d1eb4`
+- **Timestamp:** `2026-12-10T06:47:14Z`
+- **Proof Lock Root SHA-256:** `b34d208acd163b9ba488a4ff9b362c8203dfba9b8ef7cacfa754bc1ed7f1147d`
+- **Verdict:** `PASS`
+- **Summary:** Issue #71: switch on/off patterns. New tests (tests/unit/pattern.test.ts, tests/kernel/switch-pattern.test.ts, tests/e2e/switch-pattern.spec.ts); shell.spec.ts expects 11 examples (two new pattern examples); run.test.ts snapshot gains the fridge and water-week examples (allow-test-change, allow-harness-change).
+- **Previous Attestation:** `8b412e06ecfeda0e22e2a2fff2fe77a9d8a8d6634138703874e4a1187121cfeb`
+- **Attestation SHA-256:** `4dd5b7be7ad959dc90180fe3868338c08660ecb7248b3b15d6fb969ff9d173df`

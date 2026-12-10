@@ -3,6 +3,7 @@
  * and runs on the pinned kernel unchanged; tests/kernel/examples.test.ts
  * runs every one and pins its final state.
  */
+import { patternExample } from '../pattern.ts';
 import type { ModelEdge, ModelNode, NodeType, StudioModel } from '../types.ts';
 
 export interface Example {
@@ -403,6 +404,68 @@ const water: StudioModel = {
   },
 };
 
+/** A switch driven by one of the example on/off patterns (ADR 0021). */
+const patterned = (node: ModelNode, example: string): ModelNode => ({
+  ...node,
+  forcing: structuredClone(patternExample(example)!.forcing),
+});
+
+const fridge: StudioModel = {
+  metadata: {
+    schema_version: 4,
+    name: 'Fridge on the grid',
+    description:
+      'A fridge compressor switches on and off with its duty cycle (an example pattern, synthetic), drawing from the grid to keep the cold store topped up while heat leaks in.',
+  },
+  // Hours.
+  config: { t_start: 0, t_end: 24, dt: 0.01, method: 'rk4' },
+  nodes: [
+    { ...n('grid', 'source', 1, 100, 220, 'Grid supply'), carrier: 'electricity' },
+    patterned(
+      {
+        ...n('compressor', 'switch', 0, 330, 220, 'Compressor'),
+        params: { k: 0.15 },
+        carrier: 'electricity',
+      },
+      'fridge'
+    ),
+    n('cold', 'storage', 0.5, 560, 220, 'Cold store', 1),
+    n('heat', 'sink', 0, 560, 420, 'Heat leak'),
+  ],
+  edges: [
+    { ...f('draw', 'grid', 'compressor', 1), carrier: 'electricity' },
+    f('cooling', 'compressor', 'cold', 1),
+    f('leak', 'cold', 'heat', 0.1),
+  ],
+  carriers: [{ id: 'electricity', unit: 'kW.h', _label: 'Electricity' }],
+  _diagram: { boundaries: [{ id: 'kitchen', x: 230, y: 120, w: 450, h: 400, label: 'Kitchen' }] },
+};
+
+const waterWeek: StudioModel = {
+  metadata: {
+    schema_version: 4,
+    name: 'Household water over a week',
+    description:
+      'Taps run in morning and evening peaks, longer at the weekend (an example pattern, synthetic); the mains supply passes only while they are on.',
+  },
+  // Hours.
+  config: { t_start: 0, t_end: 168, dt: 0.05, method: 'rk4' },
+  nodes: [
+    { ...n('mains', 'source', 1, 100, 220, 'Mains water'), carrier: 'water' },
+    patterned(
+      { ...n('taps', 'switch', 0, 330, 220, 'Taps'), params: { k: 0.2 }, carrier: 'water' },
+      'water'
+    ),
+    { ...n('used', 'storage', 0, 560, 220, 'Used this week', 5), carrier: 'water' },
+  ],
+  edges: [
+    { ...f('supply', 'mains', 'taps', 1), carrier: 'water' },
+    { ...f('use', 'taps', 'used', 1), carrier: 'water' },
+  ],
+  carriers: [{ id: 'water', unit: 'kL', _label: 'Water' }],
+  _diagram: { boundaries: [{ id: 'home', x: 230, y: 120, w: 450, h: 260, label: 'Home' }] },
+};
+
 export const EXAMPLES: readonly Example[] = [
   {
     id: 'grassland',
@@ -457,6 +520,18 @@ export const EXAMPLES: readonly Example[] = [
     title: water.metadata.name,
     summary: water.metadata.description ?? '',
     model: water,
+  },
+  {
+    id: 'fridge',
+    title: fridge.metadata.name,
+    summary: fridge.metadata.description ?? '',
+    model: fridge,
+  },
+  {
+    id: 'water-week',
+    title: waterWeek.metadata.name,
+    summary: waterWeek.metadata.description ?? '',
+    model: waterWeek,
   },
 ];
 
