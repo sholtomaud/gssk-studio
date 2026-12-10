@@ -81,3 +81,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Issue #71: merge main (#85); seal its new stale-build tests alongside the switch-pattern changes.
 - **Previous Attestation:** `fa38ec579ba7810e9e5b357063c4d01ccb5aff10947cebed4cccd616836adfdd`
 - **Attestation SHA-256:** `417c766851337d04b9ded9d2915ff8dbcd07615422cc59f65f3c967dbd2240f6`
+
+## 2026-12-10T19:08:55Z — `143b56d` (PASS)
+
+- **Commit:** `143b56d`
+- **Timestamp:** `2026-12-10T19:08:55Z`
+- **Proof Lock Root SHA-256:** `7318fbac8cad1f7adda3ba9b79ffa4699f576ee5c700d3b37ac9e5b19eaca850`
+- **Verdict:** `PASS`
+- **Summary:** Re-seal after merging main (#71) into #72: flows tests changed, money tests added
+- **Previous Attestation:** `417c766851337d04b9ded9d2915ff8dbcd07615422cc59f65f3c967dbd2240f6`
+- **Attestation SHA-256:** `76287f0209a876bc0e839f8bf17bc97f6997eef7d9f5e7c6f0608e61d35bef73`

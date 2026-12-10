@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "0dbd94ae80563e5b52fb57a498ec77968d641019c7578d0cc05ceee67ad19e27",
+  "rootSha256": "7318fbac8cad1f7adda3ba9b79ffa4699f576ee5c700d3b37ac9e5b19eaca850",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -86,7 +86,7 @@
     {
       "path": "tests/e2e/flows.spec.ts",
       "zone": "tests",
-      "sha256": "a4131421860152f1445dc5e475d0a4a212136af511eac7f9934b4b320b1f4735"
+      "sha256": "d58e918c32b93d55e71f8e87cd5544babbe6fd6659036216f86fedbd5508b45b"
     },
     {
       "path": "tests/e2e/forcing.spec.ts",
@@ -107,6 +107,11 @@
       "path": "tests/e2e/inputs.spec.ts",
       "zone": "tests",
       "sha256": "22e6ec0c652102cfc85b9534c7aef60d9ecc38180a607490884ef01c2762a8ce"
+    },
+    {
+      "path": "tests/e2e/money.spec.ts",
+      "zone": "tests",
+      "sha256": "31462828d10a82432d2153c676f0e25018b3bda1297a546db6f8aef85d1022a6"
     },
     {
       "path": "tests/e2e/multi.spec.ts",
@@ -261,7 +266,7 @@
     {
       "path": "tests/unit/flows.test.ts",
       "zone": "tests",
-      "sha256": "2dbfae6a449312214b8e6f65f660a71cc71055e263431016fe4788b825a3f1d2"
+      "sha256": "5516cf7cc5ea294f2035aee93e825467dc0556895a524026da3bea0ccc719ee1"
     },
     {
       "path": "tests/unit/forcing.test.ts",
@@ -317,6 +322,11 @@
       "path": "tests/unit/lm.test.ts",
       "zone": "tests",
       "sha256": "71816a640fe7fb4b1a1210e67bb1897650ba4747f45f03d313482bc28b2af808"
+    },
+    {
+      "path": "tests/unit/money.test.ts",
+      "zone": "tests",
+      "sha256": "8091d575621842216cd02672dfd0b1c04905968bec6bf5f178d3b574da0a2bd7"
     },
     {
       "path": "tests/unit/multi.test.ts",
