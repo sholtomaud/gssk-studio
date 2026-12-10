@@ -187,7 +187,7 @@ to real data:
   - warnings: a carrier whose kind is unknown (no unit, or one that cannot tell); a symbol or
     flow carrying an id not in the carriers.
   - Units and dimensions: FR-TYP-002 below.
-- **FR-TYP-002 Unit and dimension checks** (issue #62, ADR 0021). Every UCUM unit is read as a
+- **FR-TYP-002 Unit and dimension checks** (issue #62, ADR 0022). Every UCUM unit is read as a
   scale and a dimension over base quantities (length, mass, time, information, amount,
   temperature), with each annotation (`{subscription}`) and each currency a base of its own, so
   counts of different things and different currencies never match by accident. The model's
@@ -198,7 +198,7 @@ to real data:
     interaction, producer, consumer, box or exchange; an interaction flow; a process pathway) or
     prices it;
   - a flow's carrier and an end's differ only by scale (kL into ML): the kernel moves a flow's
-    number unchanged (K-11), so this is an error too;
+    number unchanged (K-12), so this is an error too;
   - a storage with no carrier sums flows in different units;
   - a rate carrier (kW, L/s) whose time does not match the run's time unit, or with none set;
   - an observation whose unit cannot convert to its target's (a flow's is its carrier per run
@@ -294,6 +294,18 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
 - **Replaced, never cleared silently**: an edit that changes a marked value marks it `user`;
   calibration marks it `calibration`. Undo restores the mark. Renames follow; marks on inputs
   that are gone are dropped. Rebuilding the model from Energese code keeps them.
+- **Data and examples** (#73): `by` may also be `data`, a value or forcing read from a data
+  source (#52), with `source`, `series`, `retrieved` (ISO 8601) and `hash` (of the response);
+  or `example`, a synthetic example pattern (#71) that is not a measurement, with `source` naming
+  what it is after. A forcing can carry a mark as a whole, keyed `node:<id>:forcing`.
+- **Where each input comes from** (#73): every source and constant shows one mark, most telling
+  first: **real data** (a small table), **calibrated** (a target), **example data** (a dashed
+  wave), **forcing function** (a wave, its tooltip naming the waveform: "Sine 10 ± 2, period
+  12"), or nothing for a **fixed value**. Each is its own shape with a tooltip, never colour alone
+  (NFR-A11Y-001). Any other symbol shows the data mark when one of its inputs is marked `data`:
+  it is the badge a symbol bound to live data shows (#52). The same mark and words appear in the
+  symbol's inspector header, and in an **Inputs** table in the model's inspector that lists
+  every input with where it comes from.
 
 ## 6. Editor (FR-EDIT)
 
@@ -491,9 +503,11 @@ boundaries and layout are not in it.
   gauge, so water, plants and gold read apart: picked in its inspector, or one of a few to start
   from (water, plants, gold, soil, fuel, heat), and **Default colour** returns it to the theme's
   light gray. Stored as `visual.fill` (`#rrggbb` only; anything else is dropped on load), layout
-  only, and round-trips through files and Energese code (`fill`). Nothing else inside a symbol is
-  painted: the box behind it is a click target, so the grid and the level fill are all that show
-  through its outline.
+  only, and round-trips through files and Energese code (`fill`). A **source** takes a
+  **background colour** in the same field, with the same swatches, rules and storage (#73): unset,
+  it has no background; picked, its circle is filled with it, on the canvas and in SVG and PNG
+  exports. Nothing else inside a symbol is painted: the box behind it is a click target, so the
+  grid, the level fill and a source's background are all that show through its outline.
   A **switch** shows its state at the playback time, whatever the toggles: **filled = on =
   passing flow**, empty = off. The UI says on/off, never open/closed, because the two domains
   disagree (a closed switch conducts, as Odum's electrical symbol does; an open tap runs). The
@@ -518,6 +532,11 @@ boundaries and layout are not in it.
   duplicate, export, delete (with confirmation).
 - **FR-LIB-002** Five examples, each opened as a copy: grassland food chain (producer, consumer,
   work gate), predator–prey, reservoir (limit logic), household money, resource economy.
+- **FR-LIB-003** Back up the library outside the browser's storage (issue #68): ask for
+  persistent storage on the first save; where the File System Access API exists, write every
+  saved change in the background to a folder the person picks (`models/<slug>-<id>.gssk.json`
+  plus retained snapshots in `history/<id>/`) and restore from it; elsewhere, download every
+  model as one zip, with a reminder. Settings shows the storage and backup status.
 - **FR-IO-001** Export writes the model as `.gssk.json`, loadable by `GSSK_Init` as-is (except K-1).
 - **FR-IO-002** Import accepts a studio file, a plain kernel model, or a gssk-dia export.
 - **FR-IO-003** Import never silently changes a model: each change is listed under Checks
@@ -845,7 +864,7 @@ and builds or changes the model with the person.
   - repair or deprecation of `exchange`.
 - **K-10** `coupled_edge` naming an edge that does not exist is accepted silently. Request:
   reject it, and reject self-coupling and non-reciprocal coupling (K-9 KX-14).
-- **K-11** A flow moves the same number out of its origin and into its target, whatever their
+- **K-12** A flow moves the same number out of its origin and into its target, whatever their
   carriers' units, and the kernel has no time unit. Request: read each carrier's UCUM unit and a
   model time unit, and either convert a flow between compatible units (kL out, ML in) or refuse
   incompatible ones at `GSSK_Init`. Until then the studio's checks (FR-TYP-002) make a scale

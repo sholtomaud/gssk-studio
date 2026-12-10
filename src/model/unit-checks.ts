@@ -1,5 +1,5 @@
 /**
- * Unit and dimension checks (issue #62, FR-TYP-002, ADR 0021). A model whose
+ * Unit and dimension checks (issue #62, FR-TYP-002, ADR 0022). A model whose
  * units don't add up must not be calibrated or accepted: a fit can hide a
  * unit error by pushing a rate to an absurd value. These checks are errors
  * that block fitting (`blocks: 'fit'`) but not a plain run, so exploring
@@ -14,7 +14,7 @@
  * - an observation's unit against its target's.
  * Compatible units convert where the studio does the arithmetic (observations,
  * said in an info item); across a flow the kernel moves the number unchanged,
- * so units that differ only by scale are an error there (SPEC §17, K-11).
+ * so units that differ only by scale are an error there (SPEC §17, K-12).
  */
 import { findCarrier, unitOf } from './carriers.ts';
 import { symbolFor } from './catalogue.ts';

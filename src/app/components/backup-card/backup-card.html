@@ -1,0 +1,39 @@
+<article class="card">
+  <h2>Backup</h2>
+  <p>
+    Your models live in this browser, which can clear its storage when space runs low or after a
+    long time away. Keep a copy outside it. Backups are written on this device only; nothing is sent
+    anywhere.
+  </p>
+
+  <section class="folder" aria-label="Backup folder">
+    <p class="state" role="status" aria-live="polite"></p>
+    <div class="row">
+      <button type="button" class="primary choose">Back up to a folder…</button>
+      <button type="button" class="resume primary" hidden>Allow access again</button>
+      <button type="button" class="now" hidden>Back up now</button>
+      <button type="button" class="restore">Restore from a folder…</button>
+      <button type="button" class="ghost forget" hidden>Stop backing up</button>
+    </div>
+    <p class="hint">
+      Pick a folder once; every saved change is then copied there in the background, one file per
+      model in <code>models/</code>, with earlier versions in <code>history/</code>. Put it in a
+      folder you already sync or back up.
+    </p>
+  </section>
+
+  <p class="unsupported hint" hidden>
+    This browser cannot write to a folder. Download all your models as a zip now and then instead.
+  </p>
+  <div class="row">
+    <button type="button" class="zip">Download all models (.zip)</button>
+    <span class="zip-when hint"></span>
+  </div>
+
+  <h3>Browser storage</h3>
+  <p class="storage hint"></p>
+  <div class="row">
+    <button type="button" class="persist" hidden>Ask to keep storage</button>
+  </div>
+  <p class="note" role="status" aria-live="polite"></p>
+</article>

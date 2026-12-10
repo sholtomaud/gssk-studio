@@ -1,5 +1,5 @@
 /**
- * Dimensions of UCUM units (issue #62, FR-TYP-002, ADR 0021). A unit code
+ * Dimensions of UCUM units (issue #62, FR-TYP-002, ADR 0022). A unit code
  * parses to a scale factor and a dimension: exponents over base quantities
  * (length m, mass g, time s, information bit, amount mol, temperature K),
  * plus one base each for an annotation (`{subscription}`) and a currency

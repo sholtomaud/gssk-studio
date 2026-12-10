@@ -1,4 +1,4 @@
-# ADR 0021 — Unit and dimension errors block fitting, not running
+# ADR 0022 — Unit and dimension errors block fitting, not running
 
 **Status**: accepted (#62)
 
@@ -11,7 +11,7 @@ in days. Calibration then "fixes" the mismatch by pushing a rate to an absurd va
 looks good. A unit error has to be caught before any fit.
 
 The kernel has no time unit and moves each flow's number unchanged from origin to target, so it
-cannot convert units across a flow (SPEC §17, K-11).
+cannot convert units across a flow (SPEC §17, K-12).
 
 ## Decision
 
@@ -34,7 +34,7 @@ cannot convert units across a flow (SPEC §17, K-11).
   scaled into their target's unit for the fit and for calibration, with an info item saying so.
   Across a flow, units that differ only by scale are an **error**, not a silent conversion,
   because the kernel would not convert them. This narrows #62's "compatible units convert
-  automatically" to observations until K-11.
+  automatically" to observations until K-12.
 
 ## Consequences
 
@@ -43,4 +43,4 @@ cannot convert units across a flow (SPEC §17, K-11).
   to set the time unit.
 - Interaction checks by mechanism and conservation (#75) build on these dimensions; units alone
   cannot say whether two flows can interact.
-- When the kernel adopts units (K-11), the scale error across a flow can become a conversion.
+- When the kernel adopts units (K-12), the scale error across a flow can become a conversion.
