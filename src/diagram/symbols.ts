@@ -14,9 +14,12 @@ const SOLID = 'fill="currentColor" stroke="none"';
 /**
  * The closed outline of each symbol that holds state, in its 100 × 100
  * viewBox: drawn as the symbol, and filled from the bottom up to show its
- * level (FR-RES-003). The switch's is filled whole or not at all, by its state.
+ * level (FR-RES-003). The switch's is filled whole or not at all, by its state;
+ * the source's with its background colour.
  */
 export const OUTLINES: Readonly<Record<string, string>> = {
+  // Not a store: a source's outline holds its background colour (#73).
+  'odum-source': 'M18,50 A32,32 0 1 1 82,50 A32,32 0 1 1 18,50 Z',
   'odum-storage': 'M15,50 L15,44.75 L50,22 L85,44.75 L85,50 A35,35 0 0 1 15,50 Z',
   'odum-producer': 'M5,25 L70,25 A25,25 0 0 1 70,75 L5,75 Z',
   'odum-consumer': 'M50,16 L79.4,33 L79.4,67 L50,84 L20.6,67 L20.6,33 Z',
@@ -29,7 +32,7 @@ export const OUTLINES: Readonly<Record<string, string>> = {
 
 export const SYMBOL_DEFS = `
 <symbol id="odum-source" viewBox="0 0 100 100">
-  <circle cx="50" cy="50" r="32" ${LINE} />
+  <path d="${OUTLINES['odum-source']}" ${LINE} />
 </symbol>
 <symbol id="odum-storage" viewBox="0 0 100 100">
   <path d="${OUTLINES['odum-storage']}" ${LINE} />

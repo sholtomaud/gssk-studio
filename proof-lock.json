@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "09ea2ea66f822ccc7c78999a769808efcf688a7cb7f7987e0457b4c511690402",
+  "rootSha256": "353d8c2529fa4717276c1578a57a69a23b041e9166aac34db1e782be47091f78",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -102,6 +102,11 @@
       "path": "tests/e2e/helpers.ts",
       "zone": "harness",
       "sha256": "1f8b9f93e20240f28a126320788754c0cdc473b9c98e1aa7e65691a4f14ea743"
+    },
+    {
+      "path": "tests/e2e/inputs.spec.ts",
+      "zone": "tests",
+      "sha256": "22e6ec0c652102cfc85b9534c7aef60d9ecc38180a607490884ef01c2762a8ce"
     },
     {
       "path": "tests/e2e/multi.spec.ts",
@@ -272,6 +277,11 @@
       "path": "tests/unit/inference.test.ts",
       "zone": "tests",
       "sha256": "52d6c270e3e73d05240293af99b51d02f097b29ad6c9eb17e57f95021de83c50"
+    },
+    {
+      "path": "tests/unit/input-origin.test.ts",
+      "zone": "tests",
+      "sha256": "2989f052b419405cff7ec49aaa586828f7a970b159db628306b92bdef38c2b82"
     },
     {
       "path": "tests/unit/io.test.ts",

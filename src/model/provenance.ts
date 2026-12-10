@@ -10,8 +10,17 @@
  */
 import type { ModelEdge, ModelNode, Provenance, StudioModel } from './types.ts';
 
-/** An input a mark can name: a node's value or capacity, or a node's or flow's parameter. */
-export type InputField = 'value' | 'capacity' | `params.${string}`;
+/**
+ * An input a mark can name: a node's value or capacity, a node's or flow's
+ * parameter, or the forcing that drives it (FR-FRC-001).
+ */
+export type InputField = 'value' | 'capacity' | 'forcing' | `params.${string}`;
+
+const BY: readonly Provenance['by'][] = ['assistant', 'user', 'calibration', 'data', 'example'];
+
+export function isProvenanceBy(v: unknown): v is Provenance['by'] {
+  return BY.includes(v as Provenance['by']);
+}
 
 export function inputKey(kind: 'node' | 'edge', id: string, field: InputField): string {
   return `${kind}:${id}:${field}`;
@@ -30,6 +39,7 @@ export function inputValue(m: StudioModel, key: string): unknown {
     k.kind === 'node' ? m.nodes.find((n) => n.id === k.id) : m.edges.find((e) => e.id === k.id);
   if (!target) return undefined;
   if (k.field === 'value') return 'value' in target ? target.value : undefined;
+  if (k.field === 'forcing') return target.forcing;
   if (k.field === 'capacity')
     return 'visual' in target ? (target as ModelNode).visual.capacity : undefined;
   if (k.field.startsWith('params.')) {
@@ -112,7 +122,7 @@ export function renameMarks(m: StudioModel, from: string, to: string): void {
   m._provenance = out;
 }
 
-/** Every input a mark can name, with its value: nodes' values, capacities and parameters, flows' parameters. */
+/** Every input a mark can name, with its value: nodes' values, capacities, parameters and forcings, flows' parameters and forcings. */
 export function inputsOf(m: StudioModel): Map<string, unknown> {
   const out = new Map<string, unknown>();
   const params = (kind: 'node' | 'edge', id: string, p: object | undefined) => {
@@ -124,8 +134,12 @@ export function inputsOf(m: StudioModel): Map<string, unknown> {
     if (n.visual.capacity !== undefined)
       out.set(inputKey('node', n.id, 'capacity'), n.visual.capacity);
     params('node', n.id, n.params);
+    if (n.forcing) out.set(inputKey('node', n.id, 'forcing'), n.forcing);
   }
-  for (const e of m.edges) params('edge', e.id, e.params);
+  for (const e of m.edges) {
+    params('edge', e.id, e.params);
+    if (e.forcing) out.set(inputKey('edge', e.id, 'forcing'), e.forcing);
+  }
   return out;
 }
 
