@@ -92,11 +92,19 @@ export function validate(m: StudioModel): Issue[] {
           'forcing-node',
           n.type === 'storage'
             ? `Storage “${n.id}” cannot be forced: its level is the integral of its flows. Force a source or a flow into it.`
-            : `A ${symbolFor(n.type).label.toLowerCase()} cannot be forced; only sources and constants can.`,
+            : `A ${symbolFor(n.type).label.toLowerCase()} cannot be forced; only sources, constants and switches (an on/off pattern) can.`,
           ref
         );
       }
       for (const p of forcingProblems(n.forcing)) err('forcing', `“${n.id}”: ${p}.`, ref);
+      // ADR 0023: the pattern goes in as the switch's sensor, so there is no room for another.
+      if (n.type === 'switch' && m.edges.filter((e) => e.target === n.id).length > 1) {
+        err(
+          'pattern-sensor',
+          `Switch “${n.id}” has an on/off pattern and a sensor: keep one flow in (what it passes), or remove the pattern to switch on the sensor.`,
+          ref
+        );
+      }
     }
   }
 

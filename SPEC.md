@@ -463,7 +463,11 @@ Odum's diagrams zoom: a storage drawn once at one scale is many storages at the 
 ### 7.1 Kernel JSON
 
 `toKernelModel` strips everything the kernel does not read. A control reference to a composite is
-rewritten to the composite's state member (`{id}__body`, `{id}__box`), working around K-1 (§17).
+rewritten to the composite's state member (`{id}__body`, `{id}__box`), working around K-1 (§17). A
+switch with an on/off pattern (its `forcing`) and a flow in is sent as a hidden constant
+`{id}__pattern` carrying the forcing, wired into the switch by a hidden flow `{id}__pattern_in`
+right after the flow it draws from, with the switch's threshold set to 0.5, working around K-13
+(ADR 0023). Neither appears in results.
 
 **See what the kernel runs** (the model's inspector, with nothing selected) shows this JSON as
 the kernel is given it, with the model hash every run's manifest carries, and copies it. Groups,
@@ -523,6 +527,22 @@ boundaries and layout are not in it.
   any, is its sensor (otherwise the first is both), and it is on while the sensor's level is
   strictly above `threshold`. `tests/kernel/switch.test.ts` holds the rule to the kernel's
   across threshold crossings.
+  A switch can instead follow an **on/off pattern** in time (issue #71, ADR 0023): a light
+  through the day, a compressor's duty cycle, a schedule. Its inspector offers a **step** (on, or
+  off, from a time), a **square** wave (period, duty, phase) or a **table** of on/off times,
+  repeating or not, each previewed over the run, and four **example patterns**, each marked as
+  synthetic and citing the published profile its shape follows (NFR-HON-001, NFR-PRIV-002):
+  a light switch over a day, a fridge compressor's duty cycle, an aluminium smelter with demand
+  response, and household water use over a week. The pattern is stored as the switch's
+  `forcing` (FR-FRC-001, the kernel's own block) and read as a sensor is: **on while its level
+  is above 0.5**, so 1 is on and 0 is off, and the switch's own threshold is set aside. During
+  playback the fill, the reading and the tooltip follow the pattern at the playback time. A
+  switch with a pattern takes one flow in (what it passes); a second, a sensor, is flagged by
+  Checks. `toKernelModel` sends the pattern as a hidden forced constant wired in as the switch's
+  sensor with threshold 0.5 (K-13, §7.1), and `tests/kernel/switch-pattern.test.ts` checks the
+  switch's flow is non-zero exactly when the app shows it on. A 0–1 "partly on" level is not a
+  switch feature: model it as a forced source feeding the flow. Fitting a pattern's period, duty
+  and phase to data waits on #32.
 - **FR-RES-004** CSV download of every sample, node and flow.
 - **FR-RES-005** A result older than the model is marked "Model changed since this run": when
   the model the kernel would be given differs, not when only layout, packing or notes changed.
@@ -534,14 +554,17 @@ boundaries and layout are not in it.
 
 - **FR-LIB-001** The library lists the user's models (IndexedDB) with a drawn thumbnail; open,
   duplicate, export, delete (with confirmation).
-- **FR-LIB-002** Five examples, each opened as a copy: grassland food chain (producer, consumer,
-  work gate), predator–prey, reservoir (limit logic), household money, resource economy.
+- **FR-LIB-002** Examples, each opened as a copy: grassland food chain (producer, consumer,
+  work gate), predator–prey, reservoir (limit logic), household money, resource economy, and
+  among the later ones a **fridge on the grid** and **household water over a week**, each a
+  switch on an example on/off pattern (ADR 0023).
 - **FR-LIB-003** Back up the library outside the browser's storage (issue #68): ask for
   persistent storage on the first save; where the File System Access API exists, write every
   saved change in the background to a folder the person picks (`models/<slug>-<id>.gssk.json`
   plus retained snapshots in `history/<id>/`) and restore from it; elsewhere, download every
   model as one zip, with a reminder. Settings shows the storage and backup status.
-- **FR-IO-001** Export writes the model as `.gssk.json`, loadable by `GSSK_Init` as-is (except K-1).
+- **FR-IO-001** Export writes the model as `.gssk.json`, loadable by `GSSK_Init` as-is (except
+  K-1, and K-13: a switch's on/off pattern loads but is not acted on).
 - **FR-IO-002** Import accepts a studio file, a plain kernel model, or a gssk-dia export.
 - **FR-IO-003** Import never silently changes a model: each change is listed under Checks
   (ADR 0006).
@@ -652,6 +675,9 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   they are forced. Checks (FR-VAL-001) name what the kernel would refuse: a forced storage, a
   periodic wave with no positive period, a table whose times do not increase, clamps the wrong way
   round. They warn that `auto` disagrees with its own solver check on forced models (K-7).
+- A **switch** can carry a forcing too: its on/off pattern, on while above 0.5 (§8 FR-RES-003,
+  ADR 0023). The inspector edits it in on/off terms (step, square, table, or an example) rather
+  than as a raw waveform.
 - The **Seasonal river** example forces its rain with a sine and its evaporation rate with a
   square wave.
 
@@ -862,6 +888,13 @@ and builds or changes the model with the person.
   - repair or deprecation of `exchange`.
 - **K-10** `coupled_edge` naming an edge that does not exist is accepted silently. Request:
   reject it, and reject self-coupling and non-reciprocal coupling (K-9 KX-14).
+- **K-13** A `forcing` on a `switch` is accepted and drives the switch's held value, but the
+  switch does not gate by it: it still passes k·Q whenever its sensor is above its threshold,
+  so a switch's own on/off pattern is silently ignored. Request: let a forcing on a switch set
+  its state (on while above its threshold, or 0.5), and consider a level mode passing
+  level·k·Q for a partly-on switch. Workaround: `toKernelModel` wires the pattern in as a hidden
+  forced constant sensor (ADR 0023); `tests/kernel/switch-pattern.test.ts` pins the current
+  behaviour and will fail when the kernel changes.
 
 ## 18. Repository layout
 

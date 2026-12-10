@@ -117,6 +117,17 @@ import { el, formatNumber, icon, iconButton, svg, toast } from '../../ui.ts';
 import { observationsFromCsv, observationTargets } from '../../../fit/observations.ts';
 import type { EditDetail, Playback } from '../diagram-canvas/diagram-canvas.ts';
 import { switchState } from '../../../model/switch.ts';
+import {
+  PATTERN_EXAMPLES,
+  PATTERN_LABELS,
+  PATTERN_THRESHOLD,
+  PATTERN_WAVEFORMS,
+  defaultPattern,
+  describePattern,
+  patternExample,
+  stepTurnsOff,
+  type PatternWaveform,
+} from '../../../model/pattern.ts';
 import { SYMBOL_SCALE } from '../../../diagram/geometry.ts';
 import { kernelHash, toKernelModel } from '../../../model/kernel-json.ts';
 import {
@@ -230,11 +241,17 @@ export class InspectorPanel extends BaseComponent {
     const m = this._model;
     const s = this._selection;
     if (!box || !m || s?.kind !== 'node') return;
-    const st = this._playback ? switchState(m, s.id, this._playback.values) : undefined;
+    const p = this._playback;
+    const st = p ? switchState(m, s.id, p.values, p.t) : undefined;
     if (!st) {
       box.textContent = this._playback
         ? 'No state: wire a flow into the switch.'
         : 'Run the model to see when it is on (passing flow) or off.';
+      return;
+    }
+    const state = st.on ? 'On: passing flow' : 'Off: passing nothing';
+    if (st.pattern) {
+      box.textContent = `${state}. Its pattern is ${st.on ? 'on' : 'off'} at t ${formatNumber(p!.t)}.`;
       return;
     }
     const sensor = m.nodes.find((x) => x.id === st.sensor)?.visual.label ?? st.sensor;
@@ -2296,18 +2313,27 @@ export class InspectorPanel extends BaseComponent {
             })
           : null
       ),
-      ...(canForceNode(n.type) || n.forcing
+      ...(n.type === 'switch'
         ? [
-            this.forcingSection(
+            this.patternSection(
               m,
               n.forcing,
-              n.value,
-              'Drives this symbol’s value over time, in place of the fixed value above.',
               (label, field, f) => patch(label, field, (x) => f(x)),
               () => findNode(cur(), id)?.forcing
             ),
           ]
-        : []),
+        : canForceNode(n.type) || n.forcing
+          ? [
+              this.forcingSection(
+                m,
+                n.forcing,
+                n.value,
+                'Drives this symbol’s value over time, in place of the fixed value above.',
+                (label, field, f) => patch(label, field, (x) => f(x)),
+                () => findNode(cur(), id)?.forcing
+              ),
+            ]
+          : []),
       el(
         'section',
         {},
@@ -2550,6 +2576,184 @@ export class InspectorPanel extends BaseComponent {
     return section;
   }
 
+  /**
+   * A switch's on/off pattern (FR-RES-003, ADR 0023): when it passes flow, in
+   * place of a sensor. A step, a square wave (period, duty, phase) or a table
+   * of on/off times, or one of the example patterns, each previewed over the
+   * run. It is stored as the switch's forcing and read as on above 0.5.
+   */
+  private patternSection(
+    m: StudioModel,
+    pattern: Forcing | undefined,
+    patch: (label: string, field: string, f: (x: { forcing?: Forcing }) => void) => void,
+    current: () => Forcing | undefined
+  ): HTMLElement {
+    const cfg = m.config;
+    const preview = el('div', { class: 'forcing-preview' });
+    const redraw = () =>
+      this.drawForcing(
+        preview,
+        current(),
+        PATTERN_THRESHOLD,
+        this._model?.config ?? cfg,
+        'high: on, low: off'
+      );
+    const formula = el('p', { class: 'formula' });
+    const set = (label: string, field: string, f: (x: Forcing) => void) => {
+      patch(label, field, (x) => {
+        if (x.forcing) f(x.forcing);
+      });
+      const now = current();
+      if (now) formula.textContent = describePattern(now);
+      redraw();
+    };
+    const known = pattern && (PATTERN_WAVEFORMS as readonly string[]).includes(pattern.waveform);
+    const shape = this.selectField<string>(
+      'On/off pattern',
+      pattern?.waveform ?? '',
+      [
+        { value: '', label: '— none: switch on the sensor —' },
+        ...PATTERN_WAVEFORMS.map((w) => ({ value: w, label: PATTERN_LABELS[w] })),
+        ...(pattern && !known
+          ? [
+              {
+                value: pattern.waveform,
+                label: `${WAVEFORM_INFO[pattern.waveform].label} (on above 0.5)`,
+              },
+            ]
+          : []),
+      ],
+      (v) => {
+        if (pattern && v === pattern.waveform) return;
+        patch(v ? `Pattern: ${v}` : 'Remove pattern', 'forcing', (x) => {
+          if (v) x.forcing = defaultPattern(v as PatternWaveform, cfg);
+          else delete x.forcing;
+        });
+        this.renderForm(true);
+      },
+      'pattern'
+    );
+    const example = this.selectField<string>(
+      'Start from an example',
+      '',
+      [
+        { value: '', label: '— choose an example pattern —' },
+        ...PATTERN_EXAMPLES.map((x) => ({ value: x.id, label: `Example: ${x.label}` })),
+      ],
+      (v) => {
+        const ex = v ? patternExample(v) : undefined;
+        if (!ex) return;
+        patch(`Pattern: ${ex.label}`, 'forcing', (x) => {
+          x.forcing = structuredClone(ex.forcing);
+        });
+        this.renderForm(true);
+      },
+      'pattern_example'
+    );
+    const section = el(
+      'section',
+      { class: 'forcing pattern' },
+      el('h3', { text: 'On/off pattern' }),
+      el('p', {
+        class: 'hint',
+        text: pattern
+          ? `When it passes flow, in place of a sensor: on while the pattern is above ${PATTERN_THRESHOLD}. Its threshold is set aside.`
+          : 'Switch on a pattern in time instead of a sensor: a light through the day, a compressor’s duty cycle, a schedule.',
+      }),
+      shape,
+      example
+    );
+    const about = el(
+      'details',
+      { class: 'pattern-examples' },
+      el('summary', { text: 'About the example patterns' }),
+      el(
+        'ul',
+        {},
+        ...PATTERN_EXAMPLES.map((x) =>
+          el(
+            'li',
+            {},
+            el('strong', { text: `${x.label}. ` }),
+            el('span', { text: `${x.description} Shape after: ` }),
+            el('a', {
+              href: x.source.url,
+              rel: 'noopener noreferrer',
+              target: '_blank',
+              text: x.source.title,
+            })
+          )
+        )
+      )
+    );
+    if (!pattern) {
+      section.append(about);
+      return section;
+    }
+    const num = (key: keyof Forcing & string, label: string, hint: string) => {
+      const f = this.numberField(
+        label,
+        pattern[key] as number | undefined,
+        (v) =>
+          set(label, `forcing.${key}`, (x) => {
+            if (v === undefined) delete x[key];
+            else (x as unknown as Record<string, number>)[key] = v;
+          }),
+        { optional: true, name: `pattern_${key}` }
+      );
+      f.title = hint;
+      return f;
+    };
+    formula.textContent = describePattern(pattern);
+    section.append(formula);
+    if (pattern.waveform === 'step') {
+      section.append(
+        el(
+          'div',
+          { class: 'row2' },
+          num('t_on', 'At t', 'When it switches; blank is the start of the run.'),
+          this.selectField(
+            'It turns',
+            stepTurnsOff(pattern) ? 'off' : 'on',
+            [
+              { value: 'on', label: 'On' },
+              { value: 'off', label: 'Off' },
+            ],
+            (v) =>
+              set('Step direction', 'forcing.v0', (x) => {
+                x.v0 = v === 'off' ? 1 : 0;
+                x.v1 = v === 'off' ? 0 : 1;
+              }),
+            'pattern_direction'
+          )
+        )
+      );
+    } else if (pattern.waveform === 'square') {
+      section.append(
+        el(
+          'div',
+          { class: 'row2' },
+          num('period', 'Period', 'One on/off cycle, in time units; required and positive.'),
+          num('duty', 'Duty', 'The share of each period it is on, 0–1.')
+        ),
+        el(
+          'div',
+          { class: 'row2' },
+          num('phase', 'Phase', 'A time offset; positive delays the cycle.'),
+          num('t_on', 'From t', 'Where the cycle starts; blank is the start of the run.')
+        )
+      );
+    } else if (pattern.waveform === 'table') {
+      section.append(
+        el('p', { class: 'hint', text: 'Values: 1 is on and 0 is off.' }),
+        ...this.tableFields(pattern, set)
+      );
+    }
+    section.append(preview, about);
+    redraw();
+    return section;
+  }
+
   private tableFields(
     f: Forcing,
     set: (label: string, field: string, fn: (x: Forcing) => void) => void
@@ -2606,7 +2810,8 @@ export class InspectorPanel extends BaseComponent {
     host: HTMLElement,
     f: Forcing | undefined,
     base: number,
-    cfg: StudioModel['config']
+    cfg: StudioModel['config'],
+    baseLabel = 'dashed: fixed value'
   ): void {
     host.replaceChildren();
     if (!f) return;
@@ -2662,7 +2867,7 @@ export class InspectorPanel extends BaseComponent {
         'div',
         { class: 'wave-scale' },
         el('span', { text: `${formatNumber(lo)} – ${formatNumber(hi)}` }),
-        el('span', { text: 'dashed: fixed value' })
+        el('span', { text: baseLabel })
       )
     );
   }
