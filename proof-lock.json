@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "45702d1fe0a1d68d6948782345999185f817ddd56c2ad653d15690288dbb3179",
+  "rootSha256": "3a0dabb21cc0bc5e1d5ddd6db3e829397a1b4b36a98a5e3ebc5b0ee2d8505f1e",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -132,6 +132,11 @@
       "path": "tests/e2e/solver.spec.ts",
       "zone": "tests",
       "sha256": "072e4e4737c0acc30853254863961839f93ba273d758cda002c3fe3eacf643bd"
+    },
+    {
+      "path": "tests/e2e/stale-build.spec.ts",
+      "zone": "tests",
+      "sha256": "6eef864986394723c06c869a6c1c35fd44e1ab37ea60729cc6a7ad8ed0dc30ce"
     },
     {
       "path": "tests/e2e/studio.spec.ts",
@@ -352,6 +357,11 @@
       "path": "tests/unit/solver-explain.test.ts",
       "zone": "tests",
       "sha256": "5d16e6762aa035d6df3684a461ed8d21b9ca6fd962270080291f432295a2364c"
+    },
+    {
+      "path": "tests/unit/stale-build.test.ts",
+      "zone": "tests",
+      "sha256": "40a75b466aa4aeb6080e0e1f5d2cf944590d0d3f4df51ecbdceabb7f4559e370"
     },
     {
       "path": "tests/unit/symbols.test.ts",

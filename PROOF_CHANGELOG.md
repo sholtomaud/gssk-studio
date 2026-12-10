@@ -61,3 +61,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Re-seal after merging main: unit and dimension check tests (#62) and tests/e2e/flows.spec.ts's new unit error
 - **Previous Attestation:** `7e1bffed76df31549cf1d9ae71a83095b43d9d0e3a5144e191ebf5e0080c5183`
 - **Attestation SHA-256:** `d5a4a466431864c31271da171da0a42e1b004ac80efc51cb2d8f13f8f0c724de`
+
+## 2026-12-10T19:01:31Z — `4e9116b` (PASS)
+
+- **Commit:** `4e9116b`
+- **Timestamp:** `2026-12-10T19:01:31Z`
+- **Proof Lock Root SHA-256:** `3a0dabb21cc0bc5e1d5ddd6db3e829397a1b4b36a98a5e3ebc5b0ee2d8505f1e`
+- **Verdict:** `PASS`
+- **Summary:** Re-seal after merging main (#85's stale-build tests) for #62
+- **Previous Attestation:** `d5a4a466431864c31271da171da0a42e1b004ac80efc51cb2d8f13f8f0c724de`
+- **Attestation SHA-256:** `c66539362dcee9e3d4aae5032373db382c3393f53d86623d9b0ff1e145409517`
