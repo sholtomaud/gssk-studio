@@ -83,6 +83,20 @@
   stroke: none;
   pointer-events: none;
 }
+/* A source's background colour (#73), once one is picked. */
+:host .node .source-fill {
+  fill: var(--node-fill);
+  stroke: none;
+  pointer-events: none;
+}
+/* Where a source's numbers come from (#73): its own shape, and a tooltip. */
+:host .input-mark {
+  color: var(--accent);
+  cursor: help;
+}
+:host .input-mark.data {
+  color: var(--text-primary, currentColor);
+}
 /* A switch's state during playback (FR-RES-003): filled whole while it passes flow. */
 :host .node .switch-fill {
   fill: var(--node-fill, var(--fill-level));
@@ -316,6 +330,7 @@
   pointer-events: none;
 }
 :host .forced {
+  color: var(--accent);
   fill: var(--accent);
   font: 600 14px var(--font-sans, sans-serif);
   text-anchor: middle;
