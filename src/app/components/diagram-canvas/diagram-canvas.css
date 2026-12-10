@@ -485,6 +485,19 @@
 :host .edge.loose .line {
   opacity: 0.85;
 }
+/* Money's currency or coin on the flow (issue #72); amber while a default or missing. */
+:host .edge .money-code {
+  fill: var(--text-secondary);
+  font: 600 12px var(--font-mono);
+  text-anchor: middle;
+  pointer-events: none;
+}
+:host .edge.money-warning:not(.selected) .line {
+  stroke: var(--warning);
+}
+:host .edge .money-code.doubt {
+  fill: var(--warning-text);
+}
 /* Transactions (FR-TRX-001) */
 :host .edge .transaction {
   color: var(--ink-flow);

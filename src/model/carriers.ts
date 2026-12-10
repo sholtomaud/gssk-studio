@@ -80,7 +80,7 @@ export function isDti(code: string): boolean {
 
 /** What a carrier measures: monetary if it names a currency, else its unit's kind, else as stated. */
 export function kindOf(c: Carrier): CarrierKind | undefined {
-  if (c._currency || c._dti) return 'monetary';
+  if (c._currency || c._dti || c._coin || c._money) return 'monetary';
   return (
     kindOfUnit(c.unit) ?? (CARRIER_KINDS.includes(c._kind as CarrierKind) ? c._kind : undefined)
   );
@@ -91,9 +91,14 @@ export function conservedOf(c: Carrier): boolean {
   return c.conserved ?? kindOf(c) !== 'information';
 }
 
-/** What a carrier is measured in: its currency, its DTI or its unit. */
+/** What a carrier is measured in: its currency, its DTI, its coin's ticker or its unit. */
 export function unitOf(c: Carrier): string | undefined {
-  return c._currency ?? c._dti ?? c.unit;
+  return c._currency ?? c._dti ?? c._coin ?? c.unit;
+}
+
+/** A coin's ticker: two to ten capitals or digits (BTC, ETH, USDC). */
+export function isTicker(code: string): boolean {
+  return /^[A-Z0-9]{2,10}$/.test(code);
 }
 
 export function findCarrier(m: StudioModel, id: string | undefined): Carrier | undefined {
@@ -109,8 +114,13 @@ export function kindOfCarrierId(m: StudioModel, id: string | undefined): Carrier
 /** What is wrong with one carrier, in words (FR-VAL-001). */
 export function carrierProblems(c: Carrier): { severity: 'error' | 'warning'; text: string }[] {
   const out: { severity: 'error' | 'warning'; text: string }[] = [];
-  if (c._currency && c._dti)
+  if (c._currency && (c._dti || c._coin))
     out.push({ severity: 'error', text: 'give a currency or a digital token, not both' });
+  if (c._coin && !isTicker(c._coin))
+    out.push({
+      severity: 'error',
+      text: `“${c._coin}” is not a coin ticker (two to ten capitals or digits)`,
+    });
   if (c._currency && !isCurrency(c._currency))
     out.push({ severity: 'error', text: `“${c._currency}” is not an ISO 4217 currency code` });
   if (c._dti && !isDti(c._dti))
@@ -118,12 +128,12 @@ export function carrierProblems(c: Carrier): { severity: 'error' | 'warning'; te
       severity: 'error',
       text: `“${c._dti}” is not an ISO 24165 DTI (nine characters, digits and capitals)`,
     });
-  if ((c._currency || c._dti) && c.unit)
+  if ((c._currency || c._dti || c._coin || c._money) && c.unit)
     out.push({
       severity: 'warning',
       text: 'money is measured in its currency; its unit is ignored',
     });
-  if (!c._currency && !c._dti && !kindOf(c))
+  if (!c._currency && !c._dti && !c._coin && !kindOf(c))
     out.push({
       severity: 'warning',
       text: c.unit

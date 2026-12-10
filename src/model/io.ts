@@ -21,6 +21,7 @@ import {
   type Carrier,
   type CarrierKind,
   type Transaction,
+  type ExchangeRate,
   type Group,
   type Icon,
   type LooseFlow,
@@ -221,6 +222,7 @@ export function normaliseModel(raw: unknown): ParseResult {
     const c1 = pt(v.ctrl1);
     const c2 = pt(v.ctrl2);
     const sensor = v.sensor === true;
+    const moneyDefault = v.money_default === true;
     const transaction = parseTransaction(v.transaction);
     const rpw = isObj(v.process) ? v.process : undefined;
     const role = rpw?.role;
@@ -228,13 +230,14 @@ export function normaliseModel(raw: unknown): ParseResult {
       rpw && str(rpw.id) && (role === 'product' || role === 'heat' || role === 'use')
         ? { id: str(rpw.id)!, role, ...(str(rpw.control) ? { control: str(rpw.control) } : {}) }
         : undefined;
-    if (c1 || c2 || sensor || transaction || process) {
+    if (c1 || c2 || sensor || transaction || process || moneyDefault) {
       edge.visual = {
         ...(c1 ? { ctrl1: c1 } : {}),
         ...(c2 ? { ctrl2: c2 } : {}),
         ...(sensor ? { sensor: true } : {}),
         ...(transaction ? { transaction } : {}),
         ...(process ? { process } : {}),
+        ...(moneyDefault ? { money_default: true } : {}),
       };
     }
     edges.push(edge);
@@ -379,7 +382,11 @@ export function normaliseModel(raw: unknown): ParseResult {
     if (str(rf.target) && nodeIds.has(rf.target as string)) f.target = rf.target as string;
     const ff = parseForcing(rf.forcing);
     if (ff) f.forcing = ff;
-    if (isObj(rf.visual) && rf.visual.sensor === true) f.visual = { sensor: true };
+    if (isObj(rf.visual) && (rf.visual.sensor === true || rf.visual.money_default === true))
+      f.visual = {
+        ...(rf.visual.sensor === true ? { sensor: true } : {}),
+        ...(rf.visual.money_default === true ? { money_default: true } : {}),
+      };
     flows.push(f);
   }
 
@@ -434,6 +441,7 @@ export function normaliseModel(raw: unknown): ParseResult {
   const scriptHash = str(rs.modelHash);
 
   const carriers = parseCarriers(raw.carriers, notes);
+  const rates = parseRates(raw._rates, notes);
   const model: StudioModel = {
     metadata: {
       schema_version: 4,
@@ -455,6 +463,7 @@ export function normaliseModel(raw: unknown): ParseResult {
     ...(observations.length ? { _observations: observations } : {}),
     ...(script && scriptHash ? { _energese: { source: script, modelHash: scriptHash } } : {}),
     ...(Object.keys(provenance).length ? { _provenance: provenance } : {}),
+    ...(rates.length ? { _rates: rates } : {}),
   };
   tidyGroups(model);
   tidyProcesses(model);
@@ -498,7 +507,55 @@ function parseCarriers(raw: unknown, notes: string[]): Carrier[] {
     if (currency) c._currency = currency;
     const dti = str(rc._dti);
     if (dti) c._dti = dti;
+    const coin = str(rc._coin);
+    if (coin) c._coin = coin;
+    if (rc._money === 'fiat' || rc._money === 'crypto') c._money = rc._money;
+    // Crypto before issue #72 was a monetary count of tokens: now crypto with no coin chosen.
+    if (!coin && !dti && c._kind === 'monetary' && c.unit === '{token}') {
+      delete c.unit;
+      delete c._kind;
+      c._money = 'crypto';
+      notes.push(
+        `Carrier “${id}” is now crypto money with no coin chosen: choose one on its flows.`
+      );
+    }
     out.push(c);
+  }
+  return out;
+}
+
+/** Exchange rates (issue #72): kept when they name a pair and a positive rate. */
+function parseRates(raw: unknown, notes: string[]): ExchangeRate[] {
+  const out: ExchangeRate[] = [];
+  const ids = new Set<string>();
+  for (const rr of Array.isArray(raw) ? raw : []) {
+    if (!isObj(rr)) continue;
+    const base = str(rr.base);
+    const quote = str(rr.quote);
+    const rate = num(rr.rate);
+    const id = str(rr.id);
+    if (!id || ids.has(id) || !base || !quote || rate === undefined || !(rate > 0)) {
+      notes.push(`An exchange rate${id ? ` “${id}”` : ''} was malformed and left out.`);
+      continue;
+    }
+    ids.add(id);
+    const how = rr.how === 'csv' || rr.how === 'data' ? rr.how : 'typed';
+    const r: ExchangeRate = { id, base, quote, rate, how };
+    if (str(rr.as_of)) r.as_of = str(rr.as_of);
+    if (str(rr.source)) r.source = str(rr.source);
+    const rs = isObj(rr.series) ? rr.series : undefined;
+    if (rs && Array.isArray(rs.times) && Array.isArray(rs.rates)) {
+      const times = rs.times.map((t) => num(t) ?? NaN);
+      const values = rs.rates.map((t) => num(t) ?? NaN);
+      if (
+        times.length &&
+        times.length === values.length &&
+        ![...times, ...values].some((x) => Number.isNaN(x))
+      )
+        r.series = { times, rates: values };
+      else notes.push(`Exchange rate “${id}”: its series was malformed and left out.`);
+    }
+    out.push(r);
   }
   return out;
 }

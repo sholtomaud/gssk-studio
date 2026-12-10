@@ -987,6 +987,7 @@ export class StudioPage extends BaseComponent {
     this.inspector.issues = this.issues;
     // In their targets' units (issue #62), as calibration compares them.
     this.results.observations = observationsInModelUnits(m);
+    this.results.moneyModel = m;
     this.nameEl.textContent = m.metadata.name || 'Untitled model';
     this.undoBtn.disabled = !this.history.canUndo;
     this.redoBtn.disabled = !this.history.canRedo;

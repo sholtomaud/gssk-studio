@@ -8,8 +8,9 @@
 import { BaseComponent, define } from '../../core/base-component.ts';
 import { isNodeType, symbolFor } from '../../../model/catalogue.ts';
 import { describeForcing } from '../../../model/forcing.ts';
+import { findCarrier, kindOfCarrierId } from '../../../model/carriers.ts';
+import { moneyCode, moneyDoubt, moneyMark, moneyName, moneyOf } from '../../../model/money.ts';
 import { describePattern } from '../../../model/pattern.ts';
-import { kindOfCarrierId } from '../../../model/carriers.ts';
 import {
   attachFlowEnd,
   detachBlocker,
@@ -1155,7 +1156,8 @@ export class DiagramCanvas extends BaseComponent {
     if (assumed) g.append(assumed);
     const title = svg('title');
     const pair = trx ? (trx.marked === e ? partnerOf(m, e) : trx.marked) : undefined;
-    title.textContent = `${e.id}: ${e.logic}, k = ${e.forcing ? describeForcing(e.forcing) : e.params.k}${e.carrier ? `, carries ${e.carrier}` : ''}${control ? `, controlled by ${control.id}` : ''}${e.visual?.sensor ? ', sensed' : ''}${trx ? (pair ? `, transaction with ${pair.id}` : ', transaction without its counter-flow') : ''}`;
+    const money = this.moneyMark(m, e, curve, g);
+    title.textContent = `${e.id}: ${e.logic}, k = ${e.forcing ? describeForcing(e.forcing) : e.params.k}${e.carrier ? `, carries ${e.carrier}` : ''}${control ? `, controlled by ${control.id}` : ''}${e.visual?.sensor ? ', sensed' : ''}${trx ? (pair ? `, transaction with ${pair.id}` : ', transaction without its counter-flow') : ''}${money}`;
     g.append(title);
     // On the curve, clear of a gate or sensor at the middle; in the overlay so it
     // draws above the selection handles, and still selects the flow when clicked.
@@ -1250,6 +1252,35 @@ export class DiagramCanvas extends BaseComponent {
     };
   }
 
+  /**
+   * A money flow's currency or coin, drawn on it (€, ₿, JPY; “?” when none is
+   * chosen), and the warning style while it is a default or missing (issue
+   * #72). Colour is never the only signal: the mark, a “?” and the tooltip say
+   * so too (NFR-A11Y-001). Returns the tooltip's sentence, or ''.
+   */
+  private moneyMark(
+    m: StudioModel,
+    f: ModelEdge | LooseFlow,
+    curve: Curve,
+    g: SVGGElement
+  ): string {
+    const c = findCarrier(m, f.carrier);
+    if (!moneyOf(c)) return '';
+    const code = moneyCode(c);
+    const doubt = moneyDoubt(m, f);
+    const at = pointAt(curve, 0.62);
+    const text = svg('text', {
+      class: `money-code${doubt ? ' doubt' : ''}`,
+      x: at.x,
+      y: at.y - 9,
+      'data-money': code ?? '',
+    });
+    text.textContent = `${code ? moneyMark(code) : '?'}${doubt && code ? '?' : ''}`;
+    g.append(text);
+    if (doubt) g.classList.add('money-warning');
+    return `${code ? `, in ${moneyName(code)} (${code})` : ''}${doubt ? `. Warning: ${doubt}.` : ''}`;
+  }
+
   /** A loose flow (FR-EDIT-017): drawn in its kind's style, with its ends to drag. */
   private renderLoose(m: StudioModel, f: LooseFlow): void {
     const curve = this.looseCurve(m, f);
@@ -1266,7 +1297,8 @@ export class DiagramCanvas extends BaseComponent {
       svg('path', { class: 'line', d, 'marker-end': 'url(#arrow)' })
     );
     const title = svg('title');
-    title.textContent = `${f.id}${f.carrier ? `, carries ${f.carrier}` : ''}: not connected. Drag its loose ends onto symbols.`;
+    const money = this.moneyMark(m, f, curve, g);
+    title.textContent = `${f.id}${f.carrier ? `, carries ${f.carrier}` : ''}: not connected. Drag its loose ends onto symbols.${money}`;
     g.append(title);
     const at = pointAt(curve, 0.5);
     const b = this.badge(f.id, at.x, at.y);

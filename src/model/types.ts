@@ -172,6 +172,8 @@ export interface EdgeVisual {
   transaction?: Transaction;
   /** This flow is one pathway of an interaction process (ADR 0018). */
   process?: ProcessPathway;
+  /** Its currency or coin is the palette's default, not yet confirmed (issue #72). */
+  money_default?: boolean;
 }
 
 /** Which pathway of a process a flow is (ADR 0018). */
@@ -240,6 +242,30 @@ export interface Carrier {
   _currency?: string;
   /** ISO 24165 Digital Token Identifier, for a crypto-asset. */
   _dti?: string;
+  /** A crypto-asset's ticker (BTC, ETH), kept with or without its DTI (issue #72). */
+  _coin?: string;
+  /** Money whose currency or coin is not chosen yet (a legacy crypto carrier, issue #72). */
+  _money?: MoneyKind;
+}
+
+/** Fiat money (an ISO 4217 currency) or a crypto-asset (a coin), issue #72, ADR 0021. */
+export type MoneyKind = 'fiat' | 'crypto';
+
+/**
+ * An exchange rate (issue #72, ADR 0021): one `base` is worth `rate` of
+ * `quote`, as of a date, from a named source (NFR-HON-001). With `series`
+ * the rate follows model time, linearly between points and held at each end.
+ */
+export interface ExchangeRate {
+  id: string;
+  base: string;
+  quote: string;
+  rate: number;
+  as_of?: string;
+  source?: string;
+  /** How the rate came in: typed by the person, imported from a CSV file, or from a data source. */
+  how: 'typed' | 'csv' | 'data';
+  series?: { times: number[]; rates: number[] };
 }
 
 export interface ModelEdge {
@@ -371,6 +397,8 @@ export interface StudioModel {
   _energese?: ScriptProvenance;
   /** Editor-only: who set each input, keyed `node:<id>:<field>` or `edge:<id>:<field>` (ADR 0016). */
   _provenance?: Record<string, Provenance>;
+  /** Editor-only: exchange rates between currencies and coins (issue #72, ADR 0021). */
+  _rates?: ExchangeRate[];
 }
 
 /**

@@ -160,7 +160,7 @@ to real data:
 - **Carrier** (Odum's Code; the kernel's `carrier`): a named thing in a model-level carrier
   list, such as electricity, water, a streaming service or AUD.
 - **Unit**: a UCUM code (`kW.h`, `kL`, `kg`, `By`, `{subscription}`). **Currency**: an ISO 4217
-  code for fiat (AUD, USD) or an ISO 24165 DTI for a crypto-asset (BTC).
+  code for fiat (AUD, USD), or for a crypto-asset its coin's ticker (BTC) and ISO 24165 DTI.
 - **Kind**: energy, material, information or monetary. It is inferred from the unit or
   currency, and asked for only when the unit cannot tell.
   - Kind sets Odum's line style: solid for energy and material, dashed for monetary, dotted for
@@ -178,8 +178,9 @@ to real data:
   (GBy). Renaming a carrier renames it on everything that carries it. A symbol's or flow's
   Carrier field offers the model's carriers and says what the chosen one measures.
 - **Stored** in the kernel's top-level `carriers` list. The kernel reads `id`, `unit` (for
-  money, its currency code) and `conserved`; the name, kind, currency and DTI are `_` fields
-  (`_label`, `_kind`, `_currency`, `_dti`) until the kernel adopts them (K-9 KX-1, KX-2). A model
+  money, its currency code, DTI or coin) and `conserved`; the name, kind, currency, DTI and coin
+  are `_` fields (`_label`, `_kind`, `_currency`, `_dti`, `_coin`, and `_money` for money with
+  none chosen yet) until the kernel adopts them (K-9 KX-1, KX-2). A model
   without carriers sends the kernel none, so its model hash is unchanged.
 - **Checks** (FR-VAL-001):
   - errors: an unusable or duplicate carrier id; a currency that is not ISO 4217; a DTI of the
@@ -213,13 +214,43 @@ to real data:
 
 - **Flow types** (FR-EDIT-017): the palette's **Flows** lists carriers by kind, each drawn in its
   kind's line style. Built in: energy (natural gas, electricity, wind, tide, sunlight, sound),
-  material (water, goods, food, oil, coal, petrol), information (data, code) and money (AUD, USD,
-  crypto tokens). The model's own carriers follow, in italics. A crypto token has no DTI built in
-  (the registry is not shipped): the person adds the token's own. **Add flow type…** adds a
-  carrier of the model's own (name; a UCUM unit, ISO 4217 currency or ISO 24165 DTI; a kind when
-  the unit cannot tell), edited and removed under Carriers. Dropping a flow type declares its
-  carrier in the model if no carrier has its id. Not yet: a personal library of flow types shared
-  across models (IndexedDB), and a colour or icon per carrier.
+  material (water, goods, food, oil, coal, petrol), information (data, code) and money (**Fiat
+  money**, **Crypto**). The model's own carriers follow, in italics, except money carriers: money
+  is fiat or crypto, its currency or coin set on the flow. **Add flow type…** adds a carrier of
+  the model's own (name; a UCUM unit; a kind when the unit cannot tell), edited and removed under
+  Carriers. Dropping a flow type declares its carrier in the model if no carrier has its id. Not
+  yet: a personal library of flow types shared across models (IndexedDB), and a colour or icon per
+  carrier.
+- **Money as fiat or crypto** (issue #72, ADR 0021):
+  - A money flow is fiat (any ISO 4217 currency) or crypto (a coin ticker, with its ISO 24165 DTI
+    where the person adds it under Carriers; the registry is not shipped). The flow's inspector
+    sets fiat or crypto and the currency or coin; a carrier is declared per currency or coin, its
+    code lower-cased as its id (`eur`, `btc`), and reused by every flow in it.
+  - A new fiat flow is **EUR** and a new crypto flow **BTC**, unless a symbol it connects holds
+    money of that kind, whose currency it takes instead (a fiat flow between AUD stores is AUD, so
+    it is no unit error, FR-TYP-002). It is marked `visual.money_default` until the person
+    confirms it (**Confirm EUR**) or chooses a currency or coin (even the same one); while marked,
+    it follows the symbols its ends are put on.
+  - The canvas draws the code on every money flow (€, $, A$, £, ¥, ₿, Ξ, or the code). A default,
+    or money with no currency or coin, draws in the warning colour with a “?” after the code and
+    the reason in its tooltip; colour is never the only signal (NFR-A11Y-001).
+  - Checks (FR-VAL-001) warn: a flow whose currency or coin is a default or not set; a coin that
+    is neither known nor has a DTI; a symbol where money in two currencies meets (its own carrier
+    and its flows') with no rate connecting them; an exchange rate with no source, a non-positive
+    value, or one currency on both sides.
+  - Models from before issue #72 load as they were: `aud` and `usd` are fiat AUD and USD; a
+    crypto-tokens carrier (`{token}`, monetary) becomes crypto with no coin chosen (`_money`), so
+    its flows show the warning and the import lists the change.
+- **Exchange rates** (issue #72, ADR 0021): a model-level table, `_rates`, under **Exchange
+  rates** in the model's inspector. Each rate is a pair (1 `base` = `rate` `quote`), an as-of
+  date and a source (NFR-HON-001), and how it came in: typed, imported from CSV (`base`, `quote`,
+  `rate`, and optionally `date`, `source` and a model `time` column; rows with a time become one
+  series over model time, linear between points and held at each end) or, later, from an opt-in
+  data source (#50, #55). Conversion uses the shortest chain of rates, inverted where needed. The
+  results panel's **In** menu shows money series in one currency, says which rates it used, and
+  leaves a series it cannot convert as it is, saying so; a converted series' baseline, band and
+  observations are not drawn, as they are in its own currency. The CSV download stays in each
+  series' own units. Rates never reach the kernel, and a run is unchanged by them.
 
 #### 5.5.1 Odum and Odum's interblock array
 
@@ -938,6 +969,10 @@ See [AGENTS.md](AGENTS.md#layout).
    supertype? Energy carriers all reduce to joules but differ in transformity, so transformity may
    need to be part of the type. And does a subtype change behaviour (a flow of oil into a "fuel"
    storage) or only grouping and packed-group totals (§6.1)?
+5. Money (issue #72, ADR 0021): should the fiat default follow the browser's locale, with EUR as
+   the fallback? Should a rate's timing (spot, or an average over a step) be part of the model, or
+   only of reporting? Until a kernel carries priced counter-flows (K-9), conversion is for
+   reporting and Checks only.
 
 ## 21. Glossary
 

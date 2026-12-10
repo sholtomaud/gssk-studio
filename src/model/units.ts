@@ -213,6 +213,7 @@ export function carrierUnit(c: Carrier | undefined): Unit | undefined {
   if (!c) return undefined;
   if (c._currency) return { factor: 1, dim: { [`¤${c._currency}`]: 1 } };
   if (c._dti) return { factor: 1, dim: { [`¤${c._dti}`]: 1 } };
+  if (c._coin) return { factor: 1, dim: { [`¤${c._coin}`]: 1 } };
   return unitOrUndefined(c.unit);
 }
 

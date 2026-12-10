@@ -358,3 +358,14 @@
   fill: var(--critical-text);
   font-size: 11px;
 }
+/* Reporting currency (issue #72) */
+:host .head .reporting {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+:host .head .reporting[hidden] {
+  display: none;
+}

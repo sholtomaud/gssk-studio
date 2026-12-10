@@ -57,12 +57,16 @@ test('a flow type from the palette is loose until both ends are dragged onto sym
 
   // A flow type dropped onto a flow sets what it carries; undo puts it back.
   const p = await edgeMidpoint(page, 'water_flow', 0.5);
-  await page.getByRole('button', { name: 'Add Australian dollar flow' }).dragTo(canvas, {
+  await page.getByRole('button', { name: 'Add Fiat money flow' }).dragTo(canvas, {
     targetPosition: { x: p.x - box.x, y: p.y - box.y },
   });
   await expect(edge).toHaveClass(/kind-monetary/);
+  // Dropped between AUD storages, fiat money takes their currency: no unit error, but a
+  // default not yet confirmed, which is a warning (issue #72).
   await expect(edge).not.toHaveClass(/invalid/);
-  await expect(page.locator('studio-page .badge').filter({ hasText: 'Checks pass' })).toBeVisible();
+  await expect(edge).toHaveClass(/money-warning/);
+  await expect(edge.locator('.money-code')).toHaveText('A$?');
+  await expect(page.locator('studio-page .badge.critical')).toHaveCount(0);
   await page.keyboard.press('Control+z');
   await expect(edge).toHaveClass(/kind-material/);
 

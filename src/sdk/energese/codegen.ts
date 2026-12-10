@@ -163,6 +163,8 @@ export function toEnergese(m: StudioModel, options: CodegenOptions = {}): string
     if (c._kind !== undefined) entries.push(['kind', str(c._kind)]);
     if (c._currency !== undefined) entries.push(['currency', str(c._currency)]);
     if (c._dti !== undefined) entries.push(['dti', str(c._dti)]);
+    if (c._coin !== undefined) entries.push(['coin', str(c._coin)]);
+    if (c._money !== undefined) entries.push(['money', str(c._money)]);
     const lead = `new ener.Carrier(m, ${str(c.id)}`;
     out.push(
       entries.length ? `${lead}, ${obj(entries, '', LINE - lead.length - 4)});` : `${lead});`
