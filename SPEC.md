@@ -270,6 +270,18 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
 - **Replaced, never cleared silently**: an edit that changes a marked value marks it `user`;
   calibration marks it `calibration`. Undo restores the mark. Renames follow; marks on inputs
   that are gone are dropped. Rebuilding the model from Energese code keeps them.
+- **Data and examples** (#73): `by` may also be `data`, a value or forcing read from a data
+  source (#52), with `source`, `series`, `retrieved` (ISO 8601) and `hash` (of the response);
+  or `example`, a synthetic example pattern (#71) that is not a measurement, with `source` naming
+  what it is after. A forcing can carry a mark as a whole, keyed `node:<id>:forcing`.
+- **Where each input comes from** (#73): every source and constant shows one mark, most telling
+  first: **real data** (a small table), **calibrated** (a target), **example data** (a dashed
+  wave), **forcing function** (a wave, its tooltip naming the waveform: "Sine 10 ± 2, period
+  12"), or nothing for a **fixed value**. Each is its own shape with a tooltip, never colour alone
+  (NFR-A11Y-001). Any other symbol shows the data mark when one of its inputs is marked `data`:
+  it is the badge a symbol bound to live data shows (#52). The same mark and words appear in the
+  symbol's inspector header, and in an **Inputs** table in the model's inspector that lists
+  every input with where it comes from.
 
 ## 6. Editor (FR-EDIT)
 
@@ -467,9 +479,11 @@ boundaries and layout are not in it.
   gauge, so water, plants and gold read apart: picked in its inspector, or one of a few to start
   from (water, plants, gold, soil, fuel, heat), and **Default colour** returns it to the theme's
   light gray. Stored as `visual.fill` (`#rrggbb` only; anything else is dropped on load), layout
-  only, and round-trips through files and Energese code (`fill`). Nothing else inside a symbol is
-  painted: the box behind it is a click target, so the grid and the level fill are all that show
-  through its outline.
+  only, and round-trips through files and Energese code (`fill`). A **source** takes a
+  **background colour** in the same field, with the same swatches, rules and storage (#73): unset,
+  it has no background; picked, its circle is filled with it, on the canvas and in SVG and PNG
+  exports. Nothing else inside a symbol is painted: the box behind it is a click target, so the
+  grid, the level fill and a source's background are all that show through its outline.
   A **switch** shows its state at the playback time, whatever the toggles: **filled = on =
   passing flow**, empty = off. The UI says on/off, never open/closed, because the two domains
   disagree (a closed switch conducts, as Odum's electrical symbol does; an open tap runs). The
