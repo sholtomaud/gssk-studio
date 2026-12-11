@@ -76,8 +76,12 @@ export interface NodeInput {
   params?: NodeParamsInput;
   /** Diagram position. Omitted: kept from the previous model, else laid out. */
   at?: readonly [number, number];
-  /** Reference level for the storage gauge. */
+  /** Reference level for the storage gauge, or its ceiling for a hard cap or a spill. */
   capacity?: number;
+  /** What a storage's capacity means (issue #84): `hard`, `spill` or `unbounded`. */
+  capacityKind?: 'hard' | 'spill' | 'unbounded';
+  /** A goal level drawn on the tank (issue #84). Display only. */
+  goal?: number;
   /** Drawn size, 1 as drawn. */
   scale?: number;
   /** Turned clockwise, in degrees. */
@@ -101,6 +105,8 @@ export interface EdgeInput {
   carrier?: string;
   /** Odum's sensor on the flow (FR-EDIT-010). */
   sensor?: boolean;
+  /** Its origin's overflow: a spill storage's excess leaves by it (issue #84). */
+  overflow?: boolean;
   /** Bézier control offsets from the origin and target anchors. */
   ctrl1?: readonly [number, number];
   ctrl2?: readonly [number, number];
@@ -184,6 +190,7 @@ function ordered(e: ModelEdge): ModelEdge {
           },
         }
       : {}),
+    ...(v.overflow ? { overflow: true } : {}),
   };
   return {
     id: e.id,
@@ -242,12 +249,14 @@ export class GsskModel {
         y: at?.y ?? 0,
         label,
         ...(input.capacity !== undefined ? { capacity: input.capacity } : {}),
+        ...(input.goal !== undefined ? { goal: input.goal } : {}),
         ...(input.scale !== undefined ? { scale: input.scale } : {}),
         ...(input.rotation !== undefined ? { rotation: input.rotation } : {}),
         ...(input.icon !== undefined ? { icon: input.icon } : {}),
         ...(input.fill !== undefined ? { fill: input.fill } : {}),
       },
     };
+    if (input.capacityKind !== undefined) node._capacity_kind = input.capacityKind;
     if (input.carrier) node.carrier = input.carrier;
     const p = input.params;
     if (p) {
@@ -279,11 +288,12 @@ export class GsskModel {
     if (input.coupled !== undefined) edge.coupled_edge = input.coupled;
     const c1 = pt(input.ctrl1);
     const c2 = pt(input.ctrl2);
-    if (c1 || c2 || input.sensor) {
+    if (c1 || c2 || input.sensor || input.overflow) {
       edge.visual = {
         ...(c1 ? { ctrl1: c1 } : {}),
         ...(c2 ? { ctrl2: c2 } : {}),
         ...(input.sensor ? { sensor: true } : {}),
+        ...(input.overflow ? { overflow: true } : {}),
       };
     }
     this.edges.push(edge);
@@ -416,13 +426,15 @@ export class GsskModel {
         const transaction = edge.visual?.transaction;
         // A flow that is a process's pathway stays one (ADR 0018): code has no word for it.
         const process = old.visual.process;
-        if (ctrl1 || ctrl2 || sensor || transaction || process) {
+        const overflow = edge.visual?.overflow;
+        if (ctrl1 || ctrl2 || sensor || transaction || process || overflow) {
           edge.visual = {
             ...(ctrl1 ? { ctrl1: { ...ctrl1 } } : {}),
             ...(ctrl2 ? { ctrl2: { ...ctrl2 } } : {}),
             ...(sensor ? { sensor: true } : {}),
             ...(transaction ? { transaction } : {}),
             ...(process ? { process: { ...process } } : {}),
+            ...(overflow ? { overflow: true } : {}),
           };
         }
       }

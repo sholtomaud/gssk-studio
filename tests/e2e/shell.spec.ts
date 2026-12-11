@@ -3,7 +3,7 @@ import { expect, test } from './fixtures.ts';
 test('the library lists the examples and the kernel verifies', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Models', exact: true })).toBeVisible();
-  await expect(page.locator('[data-example]')).toHaveCount(11);
+  await expect(page.locator('[data-example]')).toHaveCount(12);
   await expect(page.locator('app-nav .kstate')).toHaveText(/verified/);
 });
 
@@ -39,7 +39,7 @@ test('the kernel self-test runs every example', async ({ page }) => {
   await page.getByRole('button', { name: 'Run self-test' }).click();
   await expect(page.locator('table.result')).toHaveAttribute('data-ready', 'true');
   await expect(page.locator('table.result')).toHaveAttribute('data-passed', 'true');
-  await expect(page.locator('table.result tbody tr')).toHaveCount(11);
+  await expect(page.locator('table.result tbody tr')).toHaveCount(12);
 });
 
 test('the Reference page shows the entries the assistant reads, and its contents link to them', async ({

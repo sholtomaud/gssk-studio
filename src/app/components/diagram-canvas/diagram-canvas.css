@@ -79,6 +79,17 @@
   stop-color: var(--node-fill, var(--fill-level));
   stop-opacity: 0;
 }
+:host .node .goal-line {
+  stroke: var(--text-primary);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+:host .node .scale-label {
+  fill: var(--text-secondary);
+  font: 10px var(--font-mono);
+  pointer-events: none;
+}
 :host .node .level-fill {
   stroke: none;
   pointer-events: none;

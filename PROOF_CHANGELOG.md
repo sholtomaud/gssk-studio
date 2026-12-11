@@ -112,3 +112,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Issue #74: flow forcing deprecated with Convert; Seasonal river and Household budget draw their causes; forcing tests use a legacy fixture; run snapshot updated
 - **Previous Attestation:** `db2259feebbe29a0bf8c214e898f70630b718156e854b6b6961dc2ea99545180`
 - **Attestation SHA-384:** `98478564632276626fbe34e6d47e31a8a3427215cdcce95dd155480e6fe5d007a3122e119bca11dc03b9014852ec0631`
+
+## 2026-12-11T07:46:59Z — `26c2924` (PASS)
+
+- **Commit:** `26c2924`
+- **Timestamp:** `2026-12-11T07:46:59Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `9be2ae7f4884b679542e9dfa475c02c6c0f22c8a29063c143aed7ab4570b3108acc03f041cd7d5c1537d2dbe47589a6b`
+- **Verdict:** `PASS`
+- **Summary:** Issue #84: capacity kinds; new Rain tank, dam and wetland example adds a run snapshot and raises the example count in shell.spec
+- **Previous Attestation:** `98478564632276626fbe34e6d47e31a8a3427215cdcce95dd155480e6fe5d007a3122e119bca11dc03b9014852ec0631`
+- **Attestation SHA-384:** `de948217249a3fd4f6a0a4d4ea239f2a6f77d293052903eb8f2eab33452c9cfffac86719a9636325d0ca4d03116a73d7`

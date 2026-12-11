@@ -4,6 +4,7 @@
  * samples, and the UI plays the result back (ADR 0004). Nothing here touches
  * the DOM, so it runs the same in a worker, in Node and in tests.
  */
+import { ceilingOf, refusedNodeId } from '../model/capacity.ts';
 import { symbolFor } from '../model/catalogue.ts';
 import { assumedCount } from '../model/provenance.ts';
 import { canonicalJson, toKernelModel } from '../model/kernel-json.ts';
@@ -103,6 +104,11 @@ export interface RunResult {
   flows: FlowSeries[];
   /** Final value per studio node id. */
   final: Record<string, number>;
+  /**
+   * For each hard-capped storage, the inflow it has refused so far (issue #84):
+   * the level of its hidden refusal sink. Empty when no storage has a hard cap.
+   */
+  refused?: { id: string; values: Float64Array }[];
   diagnostics: RunDiagnostics;
   elapsedMs: number;
 }
@@ -154,6 +160,7 @@ export class RunSession {
   private readonly nodes: NodeSeries[];
   private readonly flows: FlowSeries[];
   private readonly flowCols: number[];
+  private readonly refused: { id: string; column: number; values: Float64Array }[];
   private readonly times: Float64Array;
   private readonly state: Float64Array;
   private readonly flowBuf: Float64Array;
@@ -208,6 +215,11 @@ export class RunSession {
       values: new Float64Array(samples),
     }));
     this.flowCols = edgeCols.map((e) => e.column);
+    this.refused = model.nodes.flatMap((n) => {
+      if (n._capacity_kind !== 'hard' || ceilingOf(n) === undefined) return [];
+      const column = inst.nodeIds.indexOf(refusedNodeId(n.id));
+      return column < 0 ? [] : [{ id: n.id, column, values: new Float64Array(samples) }];
+    });
     this.times = new Float64Array(samples);
     this.state = new Float64Array(inst.nodeIds.length);
     this.flowBuf = new Float64Array(inst.edgeIds.length);
@@ -240,6 +252,7 @@ export class RunSession {
     inst.flowsInto(this.flowBuf);
     this.times[this.sample] = t;
     for (const s of this.nodes) s.values[this.sample] = this.state[s.column] ?? NaN;
+    for (const s of this.refused) s.values[this.sample] = this.state[s.column] ?? NaN;
     this.flows.forEach(
       (f, i) => (f.values[this.sample] = this.flowBuf[this.flowCols[i] ?? -1] ?? NaN)
     );
@@ -356,6 +369,7 @@ export class RunSession {
       nodes: this.nodes.map((x) => ({ ...x, values: x.values.subarray(0, n) })),
       flows: this.flows.map((x) => ({ ...x, values: x.values.subarray(0, n) })),
       final,
+      refused: this.refused.map((x) => ({ id: x.id, values: x.values.subarray(0, n) })),
       diagnostics: {
         solverConfident: this.confident && this.fallbackSteps === 0,
         fallbackSteps: this.fallbackSteps,

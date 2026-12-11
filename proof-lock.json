@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "8ade81a03c5938a3565f36ecfc2286330d8afefa93cb53a2f69e8db37add496349c171852233b8f56f1fd26af4da49e9",
+  "rootDigest": "9be2ae7f4884b679542e9dfa475c02c6c0f22c8a29063c143aed7ab4570b3108acc03f041cd7d5c1537d2dbe47589a6b",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -70,6 +70,11 @@
       "digest": "5d1e6975a22b36f221b8648f3f0de629f5c8ee553150e0bc07b0b6c1a1652c153b92bf80c1e1eb77169b3453e08844ab"
     },
     {
+      "path": "tests/e2e/capacity.spec.ts",
+      "zone": "tests",
+      "digest": "453ed7f38d272d130027fa9344c157cae2c2f08472674f46c3a8a9264e0e45479d3f36e9998b635e4d512dba7c2899c2"
+    },
+    {
       "path": "tests/e2e/code.spec.ts",
       "zone": "tests",
       "digest": "f011a1a37abf711bf9a5ec2e97fbb8bd1e66e9389c14276df1d51d56c1367d0b4bbc7d05e33ef4358afa9d1d8cef9179"
@@ -132,7 +137,7 @@
     {
       "path": "tests/e2e/shell.spec.ts",
       "zone": "tests",
-      "digest": "1d01bd3f1906dd4d23c2abe77a1085e5308f09b174ba290b86ab8cf833c951487471993668cc258b72057d4bd65b1e6e"
+      "digest": "0204bbca6f19c3dd3b97fd88bb55f228da08f8f3780434afc4276502ec411686a47bcaf4ef6ad615a62621eb0f7b165b"
     },
     {
       "path": "tests/e2e/solver.spec.ts",
@@ -172,7 +177,7 @@
     {
       "path": "tests/kernel/__snapshots__/run.test.ts.snap",
       "zone": "harness",
-      "digest": "018de1fb21bc61bb59c3995b5940b55593976f1b2c33ef3baf9cc879453aee0428634da414d91d50e058fc1e9eb772b9"
+      "digest": "d7076991cc8a0a54b4fb2fab3829fad1f5422d451c38059c2caf2791fb75c33c0b8a72502d6ff1a86d62de496a522e89"
     },
     {
       "path": "tests/kernel/calibrate-uncertainty.test.ts",
@@ -183,6 +188,11 @@
       "path": "tests/kernel/calibrate.test.ts",
       "zone": "tests",
       "digest": "7a31d683a9f67ed6730f49f9ee2edb0bdb96af37299a5183426f2310c13d134d372c71c125918bf09ffd5e78e5492533"
+    },
+    {
+      "path": "tests/kernel/capacity.test.ts",
+      "zone": "tests",
+      "digest": "796019255f74ee63c3d5baf86a77885027acd8b9835db92d50409dcab0813179ec7eedea62e61ddd178e65cffe5cd7c9"
     },
     {
       "path": "tests/kernel/energese.test.ts",
@@ -248,6 +258,11 @@
       "path": "tests/unit/backup.test.ts",
       "zone": "tests",
       "digest": "a3ef515794c0c2b13f6d8f3ebfdcb9acc749652ab72d77c4c42dbc49c9b9f0a3917b5a41e809fe5871c13575b9851ce9"
+    },
+    {
+      "path": "tests/unit/capacity.test.ts",
+      "zone": "tests",
+      "digest": "9878e9ebb1a66c71129af2cf65a75bc782c9af37b6797afa76f992b2d050c67c4fee8fae665d9e3b6670b809bf8c6df5"
     },
     {
       "path": "tests/unit/code.test.ts",

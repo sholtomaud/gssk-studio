@@ -9,6 +9,7 @@ import { sampleAt, type RunResult } from '../../../sim/run.ts';
 import { fitSeries } from '../../../fit/stats.ts';
 import type { Elasticity } from '../../../fit/sensitivity.ts';
 import type { EnsembleOptions, EnsembleResult, EnsembleSeries } from '../../../sim/ensemble.ts';
+import { runningMax } from '../../../model/capacity.ts';
 import type { ObservationSeries, StudioModel } from '../../../model/types.ts';
 import { explainRun, type RunExplanation } from '../../../sim/explain.ts';
 import { describeRate, moneyCodes, rates, reportSeries } from '../../../model/money.ts';
@@ -79,6 +80,8 @@ export class ResultsPanel extends BaseComponent {
   private playing = 0;
   private fileName = 'results';
   private maxFlow = 0;
+  /** Each node's running maximum over the run, for an unbounded storage's fill (issue #84). */
+  private peaks = new Map<string, Float64Array>();
 
   private statusEl!: HTMLElement;
   /** What the solver badge means and what to try (issue #36); opened from the badge. */
@@ -219,6 +222,9 @@ export class ResultsPanel extends BaseComponent {
         if (this.slots.ids().length === 0) for (const x of all) this.slots.take(x.id);
       }
       this.sample = result.times.length - 1;
+      this.peaks = new Map(
+        result.nodes.filter((n) => n.holdsState).map((n) => [n.id, runningMax(n.values)])
+      );
       this.maxFlow = 0;
       for (const f of result.flows) {
         for (const v of f.values)
@@ -1148,7 +1154,9 @@ export class ResultsPanel extends BaseComponent {
       const i = this.sample;
       const values = new Map(r.nodes.map((n) => [n.id, n.values[i] ?? NaN]));
       const flows = new Map(r.flows.map((f) => [f.id, f.values[i] ?? NaN]));
-      detail = { t: r.times[i] ?? NaN, values, flows, maxFlow: this.maxFlow };
+      const peaks = new Map([...this.peaks].map(([id, v]) => [id, v[i] ?? NaN]));
+      const refused = new Map((r.refused ?? []).map((x) => [x.id, x.values[i] ?? NaN]));
+      detail = { t: r.times[i] ?? NaN, values, flows, maxFlow: this.maxFlow, peaks, refused };
     }
     this.dispatchEvent(new CustomEvent<Playback | null>('playback', { detail, bubbles: true }));
   }

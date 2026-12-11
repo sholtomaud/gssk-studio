@@ -23,6 +23,18 @@ exports[`running models (FR-SIM-001) > runs the budget example cleanly and repro
 }
 `;
 
+exports[`running models (FR-SIM-001) > runs the capacities example cleanly and reproducibly 1`] = `
+{
+  "dam": 909.14596,
+  "home": 144.41069,
+  "rain": 60,
+  "sea": 845.15667,
+  "tank": 3.937208,
+  "town": 3425.9425,
+  "wetland": 1899.7549,
+}
+`;
+
 exports[`running models (FR-SIM-001) > runs the economy example cleanly and reproducibly 1`] = `
 {
   "capital": 4205.9544,

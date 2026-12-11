@@ -5,6 +5,7 @@
  * layout — moving a symbol must not change a run's identity.
  */
 import { conservedOf, unitOf } from './carriers.ts';
+import { capacityNodeId, ceilingOf, isSpill, refusedNodeId, refuseEdgeId } from './capacity.ts';
 import { PATTERN_THRESHOLD, patternEdgeId, patternNodeId } from './pattern.ts';
 import type { NodeType, StudioModel } from './types.ts';
 
@@ -52,8 +53,45 @@ function patterned(m: StudioModel): Set<string> {
   return out;
 }
 
+/**
+ * Storage ceilings (issue #84, ADR 0025). The pinned kernel has none (K-14,
+ * SPEC §17), so a hard cap or a spill goes in as `subtract` logic,
+ * J = k·max(0, Q − C), against a hidden constant `{id}__capacity` holding C:
+ * a spill's overflow flows take it with their own k; a hard cap gets a hidden
+ * flow `{id}__refuse` to a hidden sink `{id}__refused` with k = 1/dt, so the
+ * excess goes as fast as it comes and the sink's level is the amount refused.
+ */
+function ceilings(m: StudioModel): {
+  nodes: Record<string, unknown>[];
+  edges: Record<string, unknown>[];
+} {
+  const nodes: Record<string, unknown>[] = [];
+  const edges: Record<string, unknown>[] = [];
+  const k = m.config.dt > 0 ? 1 / m.config.dt : 1;
+  for (const n of m.nodes) {
+    const c = ceilingOf(n);
+    if (c === undefined) continue;
+    const spills =
+      n._capacity_kind === 'spill' && m.edges.some((e) => e.origin === n.id && isSpill(m, e));
+    if (n._capacity_kind === 'spill' && !spills) continue;
+    nodes.push({ id: capacityNodeId(n.id), type: 'constant', value: c });
+    if (n._capacity_kind === 'hard') {
+      nodes.push({ id: refusedNodeId(n.id), type: 'sink', value: 0 });
+      edges.push({
+        id: refuseEdgeId(n.id),
+        origin: n.id,
+        target: refusedNodeId(n.id),
+        logic: 'subtract',
+        params: { k, control_node: capacityNodeId(n.id) },
+      });
+    }
+  }
+  return { nodes, edges };
+}
+
 export function toKernelModel(m: StudioModel): KernelModel {
   const patterns = patterned(m);
+  const caps = ceilings(m);
   const types = new Map(m.nodes.map((n) => [n.id, n.type]));
   /** A node reference the kernel reads as a level: a composite becomes its state member. */
   const level = (id: string | undefined): string | undefined => {
@@ -90,36 +128,43 @@ export function toKernelModel(m: StudioModel): KernelModel {
       ...m.nodes
         .filter((n) => patterns.has(n.id))
         .map((n) => ({ id: patternNodeId(n.id), type: 'constant', value: 0, forcing: n.forcing })),
+      ...caps.nodes,
     ],
-    edges: m.edges.flatMap((e) => {
-      const edge = defined({
-        id: e.id,
-        origin: e.origin,
-        target: e.target,
-        logic: e.logic,
-        carrier: e.carrier,
-        params: defined({
-          ...e.params,
-          control_node: level(e.params.control_node),
-          control_nodes: e.params.control_nodes?.map((c) => level(c)!),
-          numerator_node: level(e.params.numerator_node),
-        }),
-        forcing: e.forcing,
-        coupled_edge: e.coupled_edge,
-      });
-      const first = patterns.has(e.target) && m.edges.find((x) => x.target === e.target) === e;
-      if (!first) return [edge];
-      return [
-        edge,
-        {
-          id: patternEdgeId(e.target),
-          origin: patternNodeId(e.target),
+    edges: [
+      ...m.edges.flatMap((e) => {
+        const spill = isSpill(m, e);
+        const edge = defined({
+          id: e.id,
+          origin: e.origin,
           target: e.target,
-          logic: 'linear',
-          params: { k: 1 },
-        },
-      ];
-    }),
+          logic: spill ? 'subtract' : e.logic,
+          carrier: e.carrier,
+          params: spill
+            ? { k: e.params.k, control_node: capacityNodeId(e.origin) }
+            : defined({
+                ...e.params,
+                control_node: level(e.params.control_node),
+                control_nodes: e.params.control_nodes?.map((c) => level(c)!),
+                numerator_node: level(e.params.numerator_node),
+              }),
+          forcing: e.forcing,
+          coupled_edge: e.coupled_edge,
+        });
+        const first = patterns.has(e.target) && m.edges.find((x) => x.target === e.target) === e;
+        if (!first) return [edge];
+        return [
+          edge,
+          {
+            id: patternEdgeId(e.target),
+            origin: patternNodeId(e.target),
+            target: e.target,
+            logic: 'linear',
+            params: { k: 1 },
+          },
+        ];
+      }),
+      ...caps.edges,
+    ],
     // Without a carrier list the kernel gets none, so older models keep their hash.
     ...(m.carriers?.length
       ? {
