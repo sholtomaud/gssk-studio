@@ -91,6 +91,13 @@ import {
 } from '../../../model/forcing.ts';
 import { convertBlocker, convertFlowForcing } from '../../../model/flow-forcing.ts';
 import {
+  CAPACITY_KINDS,
+  CAPACITY_LABELS,
+  defaultSpillK,
+  overflowsOf,
+  type CapacityKind,
+} from '../../../model/capacity.ts';
+import {
   CARRIER_KINDS,
   cloneModel,
   type Carrier,
@@ -2268,6 +2275,10 @@ export class InspectorPanel extends BaseComponent {
                 delete x.params;
                 if (symbolFor(v).holdsState) x.visual.capacity ??= 100;
                 else delete x.visual.capacity;
+                if (v !== 'storage') {
+                  delete x._capacity_kind;
+                  delete x.visual.goal;
+                }
               }),
               `Change ${id} to ${v}`
             );
@@ -2322,9 +2333,9 @@ export class InspectorPanel extends BaseComponent {
             (v) => v !== undefined && patch(spec.valueLabel, 'value', (x) => (x.value = v)),
             { name: 'value' }
           ),
-          spec.holdsState
+          spec.holdsState && n._capacity_kind !== 'unbounded'
             ? this.numberField(
-                'Gauge full at',
+                n._capacity_kind ? 'Capacity' : 'Gauge full at',
                 n.visual.capacity,
                 (v) =>
                   patch('Capacity', 'capacity', (x) =>
@@ -2334,6 +2345,7 @@ export class InspectorPanel extends BaseComponent {
               )
             : null
         ),
+        n.type === 'storage' ? this.capacityFields(m, n, patch) : null,
         ...params,
         n.type === 'switch' ? this.switchStateField() : null,
         this.carrierField(m, n.carrier, (v) =>
@@ -2422,6 +2434,44 @@ export class InspectorPanel extends BaseComponent {
       sensorBox,
       el('span', { text: 'Sensor on this flow: show its rate J and chart it' })
     );
+    // Issue #84: a spill storage's excess leaves by the flows marked as its overflow.
+    const origin = findNode(m, e.origin);
+    let overflowField: HTMLElement | null = null;
+    if (origin?._capacity_kind === 'spill' || e.visual?.overflow) {
+      const box = el('input', { type: 'checkbox', name: 'overflow' });
+      box.checked = e.visual?.overflow === true;
+      box.onchange = () =>
+        this.emit(
+          updateEdge(cur(), id, (x) => {
+            if (box.checked) {
+              x.visual = { ...x.visual, overflow: true };
+              x.params.k = defaultSpillK(cur().config.dt);
+            } else if (x.visual) {
+              delete x.visual.overflow;
+              if (Object.keys(x.visual).length === 0) delete x.visual;
+            }
+          }),
+          box.checked ? 'Mark overflow' : 'Unmark overflow'
+        );
+      overflowField = el(
+        'div',
+        {},
+        el(
+          'label',
+          { class: 'check' },
+          box,
+          el('span', {
+            text: `Overflow of ${origin?.visual.label ?? e.origin}: carries its excess over capacity`,
+          })
+        ),
+        box.checked
+          ? el('p', {
+              class: 'hint',
+              text: 'k is the spill rate, J = k·(level − capacity) above capacity. About 1/dt keeps the level at capacity.',
+            })
+          : null
+      );
+    }
     const end = (nodeId: string) => {
       const b = el('button', { type: 'button', text: findNode(m, nodeId)?.visual.label ?? nodeId });
       b.onclick = () => this.selectRef({ kind: 'node', id: nodeId });
@@ -2515,7 +2565,8 @@ export class InspectorPanel extends BaseComponent {
               text: 'Or drag from a symbol’s port onto this flow to make it the control.',
             })
           : null,
-        sensorField
+        sensorField,
+        overflowField
       ),
       this.transactionSection(m, e),
       e.forcing
@@ -2535,6 +2586,62 @@ export class InspectorPanel extends BaseComponent {
             })
           ),
       el('section', {}, el('div', { class: 'actions' }, reset, del))
+    );
+  }
+
+  /**
+   * A storage's capacity kind and goal (issue #84, ADR 0025): what its
+   * capacity means in the run, and a level to draw on the tank.
+   */
+  private capacityFields(
+    m: StudioModel,
+    n: ModelNode,
+    patch: (label: string, field: string, f: (x: ModelNode) => void) => void
+  ): HTMLElement {
+    const kind = this.selectField<CapacityKind | ''>(
+      'When full',
+      n._capacity_kind ?? '',
+      (['', ...CAPACITY_KINDS] as const).map((k) => ({ value: k, label: CAPACITY_LABELS[k] })),
+      (v) => {
+        patch(v ? CAPACITY_LABELS[v] : 'Capacity as a reference level', 'capacity_kind', (x) => {
+          if (v) x._capacity_kind = v;
+          else delete x._capacity_kind;
+          if ((v === 'hard' || v === 'spill') && !(x.visual.capacity! > 0)) x.visual.capacity = 100;
+        });
+        this.renderForm(true);
+      },
+      'capacity_kind'
+    );
+    const hints: Record<CapacityKind | '', string> = {
+      '': 'The capacity is only where the fill reads full; the stock can rise past it.',
+      hard: 'Inflow is refused once it is full, and the refused amount shows on the tank.',
+      spill: 'The excess leaves by the flow you mark as its overflow (in that flow’s inspector).',
+      unbounded: 'No ceiling: the fill reads against the run’s highest level so far, or a goal.',
+    };
+    const goal = this.numberField(
+      'Goal',
+      n.visual.goal,
+      (v) =>
+        patch('Goal', 'goal', (x) =>
+          v === undefined || !(v > 0) ? delete x.visual.goal : (x.visual.goal = v)
+        ),
+      { optional: true, name: 'goal' }
+    );
+    goal.title = 'A level to aim for, drawn as a line on the tank. Display only.';
+    const spills = n._capacity_kind === 'spill' ? overflowsOf(m, n.id) : [];
+    return el(
+      'div',
+      { class: 'capacity' },
+      el('div', { class: 'row2' }, kind, goal),
+      el('p', { class: 'hint', text: hints[n._capacity_kind ?? ''] }),
+      n._capacity_kind === 'spill'
+        ? el('p', {
+            class: 'hint',
+            text: spills.length
+              ? `Overflow: ${spills.map((e) => e.id).join(', ')}.`
+              : 'No overflow yet: select a flow out of it and mark it as the overflow.',
+          })
+        : null
     );
   }
 

@@ -10,6 +10,7 @@ import { tidyGroups } from './groups.ts';
 import { tidyProcesses } from './processes.ts';
 import { isIconHref } from './icons.ts';
 import { isFillColour } from './fill.ts';
+import { isCapacityKind } from './capacity.ts';
 import { isProvenanceBy } from './provenance.ts';
 import { uniqueId } from './ids.ts';
 import {
@@ -119,6 +120,9 @@ export function normaliseModel(raw: unknown): ParseResult {
     };
     const cap = num(v.capacity);
     if (cap !== undefined) node.visual.capacity = cap;
+    const goal = num(v.goal);
+    if (goal !== undefined) node.visual.goal = goal;
+    if (isCapacityKind(rn._capacity_kind)) node._capacity_kind = rn._capacity_kind;
     const scale = num(v.scale);
     if (scale !== undefined && scale > 0 && scale !== 1) node.visual.scale = scale;
     const rotation = num(v.rotation);
@@ -223,6 +227,7 @@ export function normaliseModel(raw: unknown): ParseResult {
     const c2 = pt(v.ctrl2);
     const sensor = v.sensor === true;
     const moneyDefault = v.money_default === true;
+    const overflow = v.overflow === true;
     const transaction = parseTransaction(v.transaction);
     const rpw = isObj(v.process) ? v.process : undefined;
     const role = rpw?.role;
@@ -230,7 +235,7 @@ export function normaliseModel(raw: unknown): ParseResult {
       rpw && str(rpw.id) && (role === 'product' || role === 'heat' || role === 'use')
         ? { id: str(rpw.id)!, role, ...(str(rpw.control) ? { control: str(rpw.control) } : {}) }
         : undefined;
-    if (c1 || c2 || sensor || transaction || process || moneyDefault) {
+    if (c1 || c2 || sensor || transaction || process || moneyDefault || overflow) {
       edge.visual = {
         ...(c1 ? { ctrl1: c1 } : {}),
         ...(c2 ? { ctrl2: c2 } : {}),
@@ -238,6 +243,7 @@ export function normaliseModel(raw: unknown): ParseResult {
         ...(transaction ? { transaction } : {}),
         ...(process ? { process } : {}),
         ...(moneyDefault ? { money_default: true } : {}),
+        ...(overflow ? { overflow: true } : {}),
       };
     }
     edges.push(edge);

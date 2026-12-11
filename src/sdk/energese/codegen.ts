@@ -190,6 +190,8 @@ export function toEnergese(m: StudioModel, options: CodegenOptions = {}): string
     if (n.carrier) entries.push(['carrier', str(n.carrier)]);
     entries.push(['at', `[${num(n.visual.x)}, ${num(n.visual.y)}]`]);
     if (n.visual.capacity !== undefined) entries.push(['capacity', num(n.visual.capacity)]);
+    if (n._capacity_kind !== undefined) entries.push(['capacityKind', str(n._capacity_kind)]);
+    if (n.visual.goal !== undefined) entries.push(['goal', num(n.visual.goal)]);
     if (n.visual.scale !== undefined) entries.push(['scale', num(n.visual.scale)]);
     if (n.visual.rotation !== undefined) entries.push(['rotation', num(n.visual.rotation)]);
     if (n.visual.icon !== undefined) entries.push(['icon', str(n.visual.icon)]);
@@ -231,6 +233,7 @@ export function toEnergese(m: StudioModel, options: CodegenOptions = {}): string
     if (e.coupled_edge !== undefined && !paired.has(e.id))
       props.push(['coupled', str(e.coupled_edge)]);
     if (e.visual?.sensor) props.push(['sensor', 'true']);
+    if (e.visual?.overflow) props.push(['overflow', 'true']);
     if (e.visual?.ctrl1)
       props.push(['ctrl1', `[${num(e.visual.ctrl1.x)}, ${num(e.visual.ctrl1.y)}]`]);
     if (e.visual?.ctrl2)

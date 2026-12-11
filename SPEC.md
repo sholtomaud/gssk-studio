@@ -495,7 +495,11 @@ rewritten to the composite's state member (`{id}__body`, `{id}__box`), working a
 switch with an on/off pattern (its `forcing`) and a flow in is sent as a hidden constant
 `{id}__pattern` carrying the forcing, wired into the switch by a hidden flow `{id}__pattern_in`
 right after the flow it draws from, with the switch's threshold set to 0.5, working around K-13
-(ADR 0023). Neither appears in results.
+(ADR 0023). Neither appears in results. A storage with a hard cap or a spill (§8 FR-RES-003,
+ADR 0025) brings a hidden constant `{id}__capacity` holding its capacity: each overflow flow of
+a spill goes as `subtract` logic against it, with its own k, and a hard cap adds a hidden flow
+`{id}__refuse`, k = 1/dt, to a hidden sink `{id}__refused`, working around K-14. Results carry
+the refused sink's level as the storage's refused inflow, and nothing else of them.
 
 **See what the kernel runs** (the model's inspector, with nothing selected) shows this JSON as
 the kernel is given it, with the model hash every run's manifest carries, and copies it. Groups,
@@ -530,7 +534,7 @@ boundaries and layout are not in it.
 - **FR-RES-002** Hover crosshair with a tooltip of every charted value; direct end labels when four
   or fewer series are drawn; a table view of the same numbers.
 - **FR-RES-003** Playback: a time scrubber and play button drive the diagram — readings under each
-  label and each storage's level against its reference level. A **Flow widths** toggle (off by
+  label and each storage's level against its capacity. A **Flow widths** toggle (off by
   default, remembered) also draws each flow as wide as |J| relative to the run's largest flow, a
   Sankey-style reading. Two more toggles, remembered, show the level: **Level gauges** (on by
   default), a bar beside the symbol, and **Level fill** (off by default), the symbol itself
@@ -571,6 +575,27 @@ boundaries and layout are not in it.
   switch's flow is non-zero exactly when the app shows it on. A 0–1 "partly on" level is not a
   switch feature: model it as a forced source feeding the flow. Fitting a pattern's period, duty
   and phase to data waits on #32.
+  **Capacity kinds** (issue #84, ADR 0025). A storage's capacity (`visual.capacity`) is a
+  reference level for its fill until its inspector's **When full** picks a kind
+  (`_capacity_kind`), which makes it part of the run:
+  - **Hard cap** (a rainwater tank): inflow is refused once full, so the stock stays at the
+    capacity; the reading under its label adds what it has refused so far.
+  - **Spill** (a dam): the excess leaves by the flows marked as its **overflow** (a checkbox on a
+    flow out of it). The overflow's k is its spill rate, J = k·(level − capacity) above the
+    capacity and 0 below; marking one sets k to 1/dt, which holds the level at the capacity.
+    Overflow is an outflow like any other, so mass is conserved.
+  - **Unbounded** (a bank account): no ceiling. The fill reads against the run's **running
+    maximum** so far, and that scale is labelled on the tank ("max 1,234"), so the fill is never
+    read as a share of a capacity that doesn't exist.
+
+  Any storage can have a **goal** (`visual.goal`, display only), drawn as a dashed line across
+  it; an unbounded storage's fill then reads against the goal ("goal 1,500"), or its peak once
+  past it. Checks: a hard cap or spill needs a positive capacity, a spill needs an overflow
+  (errors); an overflow from a storage that doesn't spill runs as drawn, and one whose k·dt is
+  above 2.5 overshoots (warnings). Kinds, goals and overflow marks round-trip through files and
+  Energese code (`capacityKind`, `goal`, `overflow`). The **Rain tank, dam and wetland** example
+  has one of each.
+
 - **FR-RES-004** CSV download of every sample, node and flow.
 - **FR-RES-005** A result older than the model is marked "Model changed since this run": when
   the model the kernel would be given differs, not when only layout, packing or notes changed.
@@ -592,7 +617,8 @@ boundaries and layout are not in it.
   plus retained snapshots in `history/<id>/`) and restore from it; elsewhere, download every
   model as one zip, with a reminder. Settings shows the storage and backup status.
 - **FR-IO-001** Export writes the model as `.gssk.json`, loadable by `GSSK_Init` as-is (except
-  K-1, and K-13: a switch's on/off pattern loads but is not acted on).
+  K-1, K-13: a switch's on/off pattern loads but is not acted on, and K-14: a storage's
+  capacity kind loads but is not acted on).
 - **FR-IO-002** Import accepts a studio file, a plain kernel model, or a gssk-dia export.
 - **FR-IO-003** Import never silently changes a model: each change is listed under Checks
   (ADR 0006).
@@ -944,6 +970,15 @@ and builds or changes the model with the person.
   level·k·Q for a partly-on switch. Workaround: `toKernelModel` wires the pattern in as a hidden
   forced constant sensor (ADR 0023); `tests/kernel/switch-pattern.test.ts` pins the current
   behaviour and will fail when the kernel changes.
+- **K-14** A storage has no ceiling: its level is the integral of its flows, without bound, so a
+  tank that refuses inflow when full, or a dam that spills its excess, can't be stated.
+  Request: a storage capacity with a mode (`cap`: inflows throttled at the ceiling, with the
+  refused amount reported and an upstream store keeping what it couldn't send; `spill`: the
+  excess leaves by named overflow edges). Workaround: `toKernelModel` sends a ceiling as
+  `subtract` logic against a hidden constant (ADR 0025): a spill's overflow flows take it with
+  their own k, and a hard cap gets a hidden flow at k = 1/dt to a hidden sink holding what was
+  refused. The level can pass the ceiling by up to about one step's inflow, and a hard cap's
+  refused inflow has already left its origin, so an upstream storage is not credited back.
 
 ## 18. Repository layout
 

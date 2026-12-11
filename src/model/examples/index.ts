@@ -503,6 +503,58 @@ const waterWeek: StudioModel = {
   _diagram: { boundaries: [{ id: 'home', x: 230, y: 120, w: 450, h: 260, label: 'Home' }] },
 };
 
+/** A storage that holds what it is given up to `capacity`, then does what `kind` says (issue #84). */
+const store = (
+  node: ModelNode,
+  kind: NonNullable<ModelNode['_capacity_kind']>,
+  goal?: number
+): ModelNode => ({
+  ...node,
+  _capacity_kind: kind,
+  visual: { ...node.visual, ...(goal !== undefined ? { goal } : {}) },
+});
+
+const capacities: StudioModel = {
+  metadata: {
+    schema_version: 4,
+    name: 'Rain tank, dam and wetland',
+    description:
+      'Three kinds of store (issue #84): a rainwater tank with a hard cap refuses rain once full; a dam spills its excess over the spillway; the wetland below has no ceiling, so its fill reads against its highest level so far and a goal.',
+  },
+  // Months.
+  config: { t_start: 0, t_end: 36, dt: 0.05, method: 'rk4' },
+  nodes: [
+    {
+      ...n('rain', 'source', 60, 100, 260, 'Seasonal rain'),
+      carrier: 'water',
+      forcing: { waveform: 'sine', mean: 60, amplitude: 50, period: 12 },
+    },
+    { ...store(n('tank', 'storage', 1, 360, 100, 'Rainwater tank', 5), 'hard'), carrier: 'water' },
+    { ...n('home', 'sink', 0, 620, 100, 'Household use'), carrier: 'water' },
+    { ...store(n('dam', 'storage', 600, 360, 340, 'Dam', 1000), 'spill'), carrier: 'water' },
+    { ...n('town', 'sink', 0, 620, 340, 'Town supply'), carrier: 'water' },
+    {
+      ...store(n('wetland', 'storage', 0, 360, 560, 'Wetland below'), 'unbounded', 1500),
+      carrier: 'water',
+    },
+    { ...n('sea', 'sink', 0, 620, 560, 'To the sea'), carrier: 'water' },
+  ],
+  edges: [
+    { ...f('roof', 'rain', 'tank', 0.1), carrier: 'water' },
+    { ...f('use', 'tank', 'home', 1), carrier: 'water' },
+    { ...f('catchment', 'rain', 'dam', 3), carrier: 'water' },
+    { ...f('supply', 'dam', 'town', 0.1), carrier: 'water' },
+    {
+      ...f('spillway', 'dam', 'wetland', 20),
+      carrier: 'water',
+      visual: { overflow: true },
+    },
+    { ...f('outflow', 'wetland', 'sea', 0.02), carrier: 'water' },
+  ],
+  carriers: [{ id: 'water', unit: 'kL', _label: 'Water' }],
+  _diagram: { boundaries: [] },
+};
+
 export const EXAMPLES: readonly Example[] = [
   {
     id: 'grassland',
@@ -569,6 +621,12 @@ export const EXAMPLES: readonly Example[] = [
     title: waterWeek.metadata.name,
     summary: waterWeek.metadata.description ?? '',
     model: waterWeek,
+  },
+  {
+    id: 'capacities',
+    title: capacities.metadata.name,
+    summary: capacities.metadata.description ?? '',
+    model: capacities,
   },
 ];
 

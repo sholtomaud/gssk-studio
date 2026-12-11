@@ -99,7 +99,9 @@ test (`.skip`, `.only`) without the maintainer's label.
 - Adding a test file is fine. Changing a sealed one needs the `allow-test-change` (tests) or
   `allow-harness-change` (harness) label, added by the maintainer, and a re-seal in the same PR:
   `node <agentic-uplift>/src/cli.ts proof lock` then
-  `node <agentic-uplift>/src/cli.ts proof attest --summary "<why>"`.
+  `node <agentic-uplift>/src/cli.ts proof attest --summary "<why>"`, run from the agentic-uplift
+  commit that `.github/workflows/ci.yml` pins for `proof-gate`: a newer CLI can write a lock
+  format the pinned gate can't read.
 - The seal is hash-only: its test-count floors are 0, because agentic-uplift counts tests with
   `node --test` and these tests run under Vitest (issue #26).
 

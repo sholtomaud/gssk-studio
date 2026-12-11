@@ -7,6 +7,7 @@
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
 import { isNodeType, symbolFor } from '../../../model/catalogue.ts';
+import { fillScale } from '../../../model/capacity.ts';
 import { describeForcing } from '../../../model/forcing.ts';
 import { findCarrier, kindOfCarrierId } from '../../../model/carriers.ts';
 import { moneyCode, moneyDoubt, moneyMark, moneyName, moneyOf } from '../../../model/money.ts';
@@ -189,6 +190,10 @@ export interface Playback {
   values: ReadonlyMap<string, number>;
   flows: ReadonlyMap<string, number>;
   maxFlow: number;
+  /** Each storage's highest level so far in the run: an unbounded fill's scale (issue #84). */
+  peaks?: ReadonlyMap<string, number>;
+  /** Inflow each hard-capped storage has refused so far (issue #84). */
+  refused?: ReadonlyMap<string, number>;
 }
 
 type Drag =
@@ -821,7 +826,7 @@ export class DiagramCanvas extends BaseComponent {
     });
     g.append(shape);
     shape.append(svg('rect', { class: 'body', x: -w, y: -h, width: 2 * w, height: 2 * h, rx: 4 }));
-    const leveled = spec.holdsState && !!n.visual.capacity;
+    const leveled = spec.holdsState && (!!n.visual.capacity || n._capacity_kind === 'unbounded');
     // In the icon view a picture has no outline to fill, so its level shows as a gauge.
     const outline = this.icons ? undefined : OUTLINES[spec.symbol];
     if (leveled && this.fill && outline) {
@@ -879,6 +884,14 @@ export class DiagramCanvas extends BaseComponent {
       g.append(
         svg('rect', { class: 'gauge-bg', x: w + 6, y: -h, width: 6, height: 2 * h, rx: 2 }),
         svg('rect', { class: 'gauge', x: w + 6, y: h, width: 6, height: 0, rx: 2 })
+      );
+    }
+    if (leveled && n.type === 'storage') {
+      // Issue #84: a goal line, and what the fill reads against when it isn't a capacity.
+      const { w, h } = box;
+      g.append(
+        svg('line', { class: 'goal-line', x1: -w, x2: w + (gauge ? 12 : 0), y1: 0, y2: 0 }),
+        svg('text', { class: 'scale-label', x: w + (gauge ? 9 : 2), y: -h - 6 })
       );
     }
     const text = svg('text', { class: 'label', y: box.h + 18 });
@@ -1598,9 +1611,33 @@ export class DiagramCanvas extends BaseComponent {
         this.applySwitch(m, n.id, g, p);
         continue;
       }
-      if (reading) reading.textContent = v === undefined ? '' : formatNumber(v);
-      if (!n.visual.capacity) continue;
-      const frac = Math.max(0, Math.min(1, (v ?? n.value) / n.visual.capacity));
+      const refused = p?.refused?.get(n.id);
+      if (reading)
+        reading.textContent =
+          v === undefined
+            ? ''
+            : refused !== undefined && refused > 1e-9
+              ? `${formatNumber(v)} · ${formatNumber(refused)} refused`
+              : formatNumber(v);
+      const scale = fillScale(n, p?.peaks?.get(n.id) ?? n.value);
+      const goalLine = g.querySelector<SVGLineElement>('.goal-line');
+      const scaleLabel = g.querySelector<SVGTextElement>('.scale-label');
+      if (scaleLabel)
+        scaleLabel.textContent = scale?.label
+          ? `${scale.label.kind} ${formatNumber(scale.label.value)}`
+          : '';
+      if (goalLine) {
+        const { h } = boxOf(n);
+        const show = scale?.goal !== undefined;
+        goalLine.style.display = show ? '' : 'none';
+        if (show) {
+          const y = String(h - 2 * h * scale.goal!);
+          goalLine.setAttribute('y1', y);
+          goalLine.setAttribute('y2', y);
+        }
+      }
+      if (!scale) continue;
+      const frac = Math.max(0, Math.min(1, (v ?? n.value) / scale.full));
       const gauge = g.querySelector<SVGRectElement>('.gauge');
       if (gauge) {
         const { h } = boxOf(n);

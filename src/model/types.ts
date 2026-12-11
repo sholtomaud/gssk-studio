@@ -88,6 +88,11 @@ export interface NodeVisual {
   label?: string;
   /** Reference level for the storage fill gauge (0–100 %). */
   capacity?: number;
+  /**
+   * A goal level for a storage (issue #84): drawn as a line on the tank; an
+   * unbounded storage's fill then shows progress toward it. Display only.
+   */
+  goal?: number;
   /** Drawn size, 1 as drawn by default (FR-EDIT-013). */
   scale?: number;
   /** Turned clockwise, in degrees (FR-EDIT-013). */
@@ -155,6 +160,11 @@ export interface ModelNode {
   };
   /** Drives the held value over time (sources and constants only, FR-FRC-001). */
   forcing?: Forcing;
+  /**
+   * What a storage's capacity means (issue #84, ADR 0025): a hard cap, a
+   * spill, or no ceiling. Unset: `visual.capacity` is a reference level only.
+   */
+  _capacity_kind?: 'hard' | 'spill' | 'unbounded';
   visual: NodeVisual;
 }
 
@@ -174,6 +184,8 @@ export interface EdgeVisual {
   process?: ProcessPathway;
   /** Its currency or coin is the palette's default, not yet confirmed (issue #72). */
   money_default?: boolean;
+  /** This flow is its origin's overflow: a spill storage's excess leaves by it (issue #84). */
+  overflow?: boolean;
 }
 
 /** Which pathway of a process a flow is (ADR 0018). */

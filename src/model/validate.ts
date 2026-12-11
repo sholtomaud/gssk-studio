@@ -15,6 +15,7 @@ import { assumedCount } from './provenance.ts';
 import { processesOf, processGaps } from './processes.ts';
 import { canForceNode, forcingProblems } from './forcing.ts';
 import { convertBlocker } from './flow-forcing.ts';
+import { capacityProblems } from './capacity.ts';
 import { unitIssues } from './unit-checks.ts';
 import { controlsOf, type StudioModel } from './types.ts';
 
@@ -348,6 +349,10 @@ export function validate(m: StudioModel): Issue[] {
       { kind: 'edge', id: fastest.edge }
     );
   }
+  // Storage capacity kinds (issue #84, ADR 0025).
+  for (const p of capacityProblems(m))
+    (p.severity === 'error' ? err : warn)('capacity', p.message, p.ref);
+
   // Interaction processes (ADR 0018): complete, and a divisor or subtraction takes one control.
   for (const p of processesOf(m)) {
     const name = p.label ?? p.id;

@@ -46,6 +46,10 @@ export interface SymbolProps {
   carrier?: string;
   at?: readonly [number, number];
   capacity?: number;
+  /** What a storage's capacity means (issue #84): `hard`, `spill` or `unbounded`. */
+  capacityKind?: 'hard' | 'spill' | 'unbounded';
+  /** A goal level drawn on the tank (issue #84). Display only. */
+  goal?: number;
   /** Drawn size, 1 as drawn. */
   scale?: number;
   /** Turned clockwise, in degrees. */
@@ -80,6 +84,8 @@ abstract class OdumSymbol implements NodeRef {
       ...(props.carrier !== undefined ? { carrier: props.carrier } : {}),
       ...(props.at !== undefined ? { at: props.at } : {}),
       ...(props.capacity !== undefined ? { capacity: props.capacity } : {}),
+      ...(props.capacityKind !== undefined ? { capacityKind: props.capacityKind } : {}),
+      ...(props.goal !== undefined ? { goal: props.goal } : {}),
       ...(props.scale !== undefined ? { scale: props.scale } : {}),
       ...(props.rotation !== undefined ? { rotation: props.rotation } : {}),
       ...(props.icon !== undefined ? { icon: props.icon } : {}),
@@ -293,6 +299,8 @@ export interface FlowProps {
   id?: string;
   carrier?: string;
   sensor?: boolean;
+  /** Its origin's overflow: a spill storage's excess leaves by it (issue #84). */
+  overflow?: boolean;
   ctrl1?: readonly [number, number];
   ctrl2?: readonly [number, number];
   /**
