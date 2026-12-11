@@ -58,7 +58,7 @@ const SYMBOLS: Omit<ReferenceEntry, 'kind'>[] = [
     text: `A **source** (circle) is energy, material, money or information coming from outside the system, a *forcing function*: sunlight, rain, fuel, imported goods, wages. The system does not control it.
 
 - Draw sources **outside the boundary**, around its edge, ordered by energy quality (see *Layout*).
-- Odum distinguishes a source held at a level (a pressure, like a fuel supply) from a **flow-limited** source that only passes what arrives (sunlight, rain). Here a source is held at its value; a varying source is a *forced* one (the inspector's Forcing).
+- Odum distinguishes a source held at a level (a pressure, like a fuel supply) from a **flow-limited** source that only passes what arrives (sunlight, rain). Here a source is held at its value; a varying source is a *forced* one (the inspector's Forcing). A forced source is also how a flow comes to change over time: the flow reads it as a control.
 - A source has no inflow and no heat sink: it is outside the accounting.
 
 **Mistakes**: drawing the main storage of the system as a source (it should be a storage inside the boundary); a source with flows into it.`,
@@ -330,7 +330,9 @@ This app runs energy and material flows; emergy accounting is not computed yet.`
 
 ${LOGICS.map((l) => `- **${l.label}** (\`${l.logic}\`): ${l.formula}${l.needs.length ? `; needs ${l.needs.join(', ').replace(/_/g, ' ')}` : ''}.`).join('\n')}
 
-**Every pathway has its own coefficient k**, interaction or not: it says how strongly that pathway draws on the force behind it. Most pathways out of a storage are **linear**: a fuller storage pushes harder (a donor-controlled flow), and every storage needs at least one, its depreciation. Use **constant** for a fixed rate set from outside (a bill, a quota), **interaction** for a work gate, **limit** for a saturating receptor.`,
+**Every pathway has its own coefficient k**, interaction or not: it says how strongly that pathway draws on the force behind it. Most pathways out of a storage are **linear**: a fuller storage pushes harder (a donor-controlled flow), and every storage needs at least one, its depreciation. Use **constant** for a fixed rate set from outside (a bill, a quota), **interaction** for a work gate, **limit** for a saturating receptor.
+
+**A rate that changes over time has a cause: draw it.** Never force a flow's own rate (deprecated, ADR 0024). Evaporation is seasonal because sunlight is: make the sun a forced source and evaporation an interaction of the water with it, with the used sunlight to a heat sink. A yearly bill is a seller billing once a year: a forced source the payment reads, or a switch with an on/off pattern.`,
     see: ['interaction', 'receiver', 'switch', 'storage'],
   },
 ];

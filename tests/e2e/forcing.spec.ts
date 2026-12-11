@@ -26,19 +26,66 @@ test('force a source with a waveform, preview it and run it (FR-FRC-001)', async
   await expect(page.locator('results-panel .series-line')).toHaveCount(3);
 });
 
-test('force a flow from a table of points (FR-FRC-001)', async ({ page }) => {
+test('a flow no longer offers forcing: it points to what should drive it (issue #74)', async ({
+  page,
+}) => {
   await openExample(page, 'household');
   await clickEdge(page, 'spend');
-  await page.locator('inspector-panel select[name="waveform"]').selectOption('table');
-  const table = page.locator('inspector-panel textarea[name="forcing_table"]');
-  await table.fill('0, 0.05\n60 0.2\nnot a row');
-  await expect(table).toHaveAttribute('aria-invalid', 'true');
-  await table.fill('0, 0.05\n60, 0.2');
-  await expect(table).not.toHaveAttribute('aria-invalid');
-  await expect(page.locator('[data-edge="spend"] .forced')).toHaveCount(1);
-  await expect(page.locator('[data-edge="spend"] title')).toContainText('table of 2 points');
-  await page.locator('inspector-panel select[name="waveform"]').selectOption('');
-  await expect(page.locator('[data-edge="spend"] .forced')).toHaveCount(0);
+  await expect(page.locator('inspector-panel select[name="waveform"]')).toHaveCount(0);
+  await expect(page.locator('inspector-panel section.forcing')).toContainText(
+    'drive it from a source, a switch or an interaction'
+  );
+});
+
+test('a loaded flow forcing is deprecated, and Convert draws its cause with the same results (issue #74)', async ({
+  page,
+}) => {
+  const V = (x: number, y: number, label: string) => ({ x, y, label });
+  const model = {
+    metadata: { schema_version: 4, name: 'Forced flow' },
+    config: { t_start: 0, t_end: 24, dt: 0.05, method: 'rk4' },
+    nodes: [
+      {
+        id: 'tank',
+        type: 'storage',
+        value: 100,
+        visual: { ...V(200, 300, 'Tank'), capacity: 100 },
+      },
+      { id: 'out', type: 'sink', value: 0, visual: V(500, 300, 'Out') },
+    ],
+    edges: [
+      {
+        id: 'drain',
+        origin: 'tank',
+        target: 'out',
+        logic: 'linear',
+        params: { k: 0.01 },
+        forcing: { waveform: 'square', mean: 0.03, amplitude: 0.02, period: 12 },
+      },
+    ],
+    _diagram: { boundaries: [] },
+  };
+  await page.goto('./');
+  await page.locator('library-page input[type="file"]').setInputFiles({
+    name: 'Forced flow.gssk.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(model)),
+  });
+  const warning = page.locator('inspector-panel .issues li.warning', { hasText: 'deprecated' });
+  await expect(warning).toContainText('Flow “drain” is forced');
+  // The flow's own inspector says so too, and still edits the waveform.
+  await clickEdge(page, 'drain');
+  await expect(page.locator('inspector-panel .forcing .deprecated')).toContainText('deprecated');
+  await expect(page.locator('inspector-panel select[name="waveform"]')).toHaveValue('square');
+  await page.locator('inspector-panel button[name="convert_forcing"]').click();
+  // The driver is selected: a forced source, with the waveform the flow had.
+  await expect(page.locator('[data-node="drain_driver"] .forced')).toHaveCount(1);
+  await expect(page.locator('inspector-panel select[name="waveform"]')).toHaveValue('square');
+  await expect(page.locator('[data-edge="drain"] .forced')).toHaveCount(0);
+  await expect(page.locator('inspector-panel .issues li.warning')).toHaveCount(0);
+  // tests/kernel/flow-forcing.test.ts holds the converted run equal to the original.
+  await run(page);
+  await expect(page.locator('results-panel .status')).toContainText('Solver OK');
 });
 
 test('an ensemble draws a band around the run, with its seed (FR-ENS-001)', async ({ page }) => {

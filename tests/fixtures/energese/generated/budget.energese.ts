@@ -29,6 +29,47 @@ const clothes = new ener.HeatSink(m, 'Clothes', { value: 0, at: [880, 410] });
 const shoes = new ener.HeatSink(m, 'Shoes', { value: 0, at: [1000, 410] });
 const carInsurance = new ener.HeatSink(m, 'Car insurance', { value: 0, at: [640, 570] });
 const computer = new ener.HeatSink(m, 'Computer', { value: 0, at: [760, 570] });
+const shoeShop = new ener.Source(m, 'Shoe shop, every 6 months', {
+  id: 'shoe_shop',
+  value: 150,
+  at: [1000, 250],
+  forcing: {
+    waveform: 'table',
+    times: [0, 1, 6],
+    values: [150, 0, 0],
+    interpolation: 'step',
+    extrapolation: 'cycle',
+  },
+});
+const insurer = new ener.Source(m, 'Insurer, yearly', {
+  id: 'insurer',
+  value: 1200,
+  at: [640, 690],
+  forcing: {
+    waveform: 'table',
+    times: [0, 1, 12],
+    values: [1200, 0, 0],
+    interpolation: 'step',
+    extrapolation: 'cycle',
+  },
+});
+const computerShop = new ener.Source(m, 'New computer, every 3 years', {
+  id: 'computer_shop',
+  value: 2400,
+  at: [760, 690],
+  forcing: {
+    waveform: 'table',
+    times: [0, 1, 36],
+    values: [2400, 0, 0],
+    interpolation: 'step',
+    extrapolation: 'cycle',
+  },
+});
+const month = new ener.Constant(m, 'Paid over one month', {
+  id: 'month',
+  value: 1,
+  at: [480, 690],
+});
 
 // Flows
 new ener.Flow(m, salary, bank, ener.linear(1), { id: 'pay' });
@@ -41,35 +82,12 @@ new ener.Flow(m, bank, internet, ener.constant(70), { id: 'internet_bill' });
 new ener.Flow(m, bank, groceries, ener.constant(700), { id: 'groceries_bill' });
 new ener.Flow(m, bank, eatingOut, ener.constant(250), { id: 'eating_out_bill' });
 new ener.Flow(m, bank, clothes, ener.constant(120), { id: 'clothes_bill' });
-new ener.Flow(m, bank, shoes, ener.constant(0), {
-  id: 'shoes_bill',
-  forcing: {
-    waveform: 'table',
-    times: [0, 1, 6],
-    values: [150, 0, 0],
-    interpolation: 'step',
-    extrapolation: 'cycle',
-  },
-});
-new ener.Flow(m, bank, carInsurance, ener.constant(0), {
+new ener.Flow(m, bank, shoes, ener.ratio(1, month, { numerator: shoeShop }), { id: 'shoes_bill' });
+new ener.Flow(m, bank, carInsurance, ener.ratio(1, month, { numerator: insurer }), {
   id: 'car_insurance_bill',
-  forcing: {
-    waveform: 'table',
-    times: [0, 1, 12],
-    values: [1200, 0, 0],
-    interpolation: 'step',
-    extrapolation: 'cycle',
-  },
 });
-new ener.Flow(m, bank, computer, ener.constant(0), {
+new ener.Flow(m, bank, computer, ener.ratio(1, month, { numerator: computerShop }), {
   id: 'computer_bill',
-  forcing: {
-    waveform: 'table',
-    times: [0, 1, 36],
-    values: [2400, 0, 0],
-    interpolation: 'step',
-    extrapolation: 'cycle',
-  },
 });
 
 // Groups
@@ -80,7 +98,7 @@ new ener.Group(m, 'Living', [groceries, eatingOut, clothes, shoes], {
   id: 'living',
   parent: expenses,
 });
-new ener.Group(m, 'Renewals', [carInsurance, computer], {
+new ener.Group(m, 'Renewals', [carInsurance, computer, shoeShop, insurer, computerShop, month], {
   id: 'renewals',
   parent: expenses,
   collapsed: true,

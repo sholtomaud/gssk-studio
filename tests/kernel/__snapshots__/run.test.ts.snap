@@ -6,14 +6,18 @@ exports[`running models (FR-SIM-001) > runs the budget example cleanly and repro
   "car_insurance": 3600,
   "clothes": 4320,
   "computer": 2400,
+  "computer_shop": 2400,
   "eating_out": 9000,
   "electricity": 5400,
   "groceries": 25200,
+  "insurer": 1200,
   "internet": 2520,
+  "month": 1,
   "phone": 1800,
   "rent": 64800,
   "salary": 5200,
   "savings": 48406.294,
+  "shoe_shop": 150,
   "shoes": 900,
   "water": 2160,
 }
@@ -90,10 +94,12 @@ exports[`running models (FR-SIM-001) > runs the reservoir example cleanly and re
 
 exports[`running models (FR-SIM-001) > runs the seasonal example cleanly and reproducibly 1`] = `
 {
-  "air": 69.11277,
+  "air": 65.480945,
+  "heat": 1091.3491,
   "rain": 10,
-  "river": 173.16342,
-  "wetland": 37.723807,
+  "river": 178.04961,
+  "sun": 1,
+  "wetland": 36.469445,
 }
 `;
 

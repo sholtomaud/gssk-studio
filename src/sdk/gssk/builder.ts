@@ -104,7 +104,11 @@ export interface EdgeInput {
   /** Bézier control offsets from the origin and target anchors. */
   ctrl1?: readonly [number, number];
   ctrl2?: readonly [number, number];
-  /** Drives the rate k over time, overriding k (FR-FRC-001). */
+  /**
+   * Drives the rate k over time, overriding k (FR-FRC-001).
+   * @deprecated Issue #74, ADR 0024: drive the flow from a forced source (as a
+   * control) or a switch instead. Kept so models saved with it still load.
+   */
   forcing?: Forcing;
   /** The kernel's `coupled_edge`, by id; a transaction sets it for you (`markTransaction`). */
   coupled?: string;

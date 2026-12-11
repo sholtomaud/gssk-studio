@@ -176,12 +176,18 @@ const economy: StudioModel = {
   },
 };
 
+/**
+ * Evaporation is seasonal because sunlight is (issue #74): the sun is a forced
+ * source, and evaporation an interaction of sunlight with the wetland's water,
+ * J = k·Q_wetland·Q_sun, not a flow whose rate is forced. The water leaves to
+ * the air; the sunlight used doing it goes to the heat sink, in proportion.
+ */
 const seasonal: StudioModel = {
   metadata: {
     schema_version: 4,
     name: 'Seasonal river',
     description:
-      'Rain is forced by a seasonal sine wave; a wetland stores the flood and drains to the river.',
+      'Rain and sunlight follow the seasons, half a year apart. A wetland stores the rain and drains to the river; sunlight evaporates its water, an interaction, with the used sunlight to the heat sink.',
   },
   config: { t_start: 0, t_end: 48, dt: 0.05, method: 'rk4' },
   nodes: [
@@ -191,16 +197,19 @@ const seasonal: StudioModel = {
     },
     n('wetland', 'storage', 40, 360, 220, 'Wetland', 150),
     n('river', 'sink', 0, 620, 220, 'River'),
-    n('air', 'sink', 0, 360, 420, 'Evaporation'),
+    // Strongest half a year after the rain: a wet winter, a dry summer.
+    {
+      ...n('sun', 'source', 1, 100, 420, 'Sun'),
+      forcing: { waveform: 'sine', mean: 1, amplitude: 0.8, period: 12, phase: 6 },
+    },
+    n('air', 'sink', 0, 620, 420, 'Air (evaporation)'),
+    n('heat', 'sink', 0, 360, 580, 'Used sunlight'),
   ],
   edges: [
     f('inflow', 'rain', 'wetland', 0.5),
     f('drainage', 'wetland', 'river', 0.08),
-    // Evaporation peaks in summer: its rate is a square wave, high half the year.
-    {
-      ...f('evaporation', 'wetland', 'air', 0.01),
-      forcing: { waveform: 'square', mean: 0.03, amplitude: 0.02, period: 12, phase: 3 },
-    },
+    f('evaporation', 'wetland', 'air', 0.03, 'interaction', 'sun'),
+    f('sunlight', 'sun', 'heat', 0.5, 'interaction', 'wetland'),
   ],
   _diagram: { boundaries: [] },
 };
@@ -209,17 +218,44 @@ const seasonal: StudioModel = {
 const bill = (to: string, amount: number): ModelEdge =>
   f(`${to}_bill`, 'bank', to, amount, 'constant');
 
-/** A charge of `amount` in the first month of every `months`, as a repeating table. */
-const renewal = (to: string, amount: number, months: number): ModelEdge => ({
-  ...bill(to, 0),
-  forcing: {
-    waveform: 'table',
-    times: [0, 1, months],
-    values: [amount, 0, 0],
-    interpolation: 'step',
-    extrapolation: 'cycle',
+/**
+ * A renewal (issue #74): whoever is paid bills `amount` in the first month of
+ * every `months`. The seller is a forced source whose level is what is due
+ * that month, and the bank pays it over the month (÷ one month).
+ */
+const renewal = (
+  to: string,
+  seller: string,
+  label: string,
+  amount: number,
+  months: number,
+  x: number,
+  y: number
+): { node: ModelNode; edge: ModelEdge } => ({
+  node: {
+    ...n(seller, 'source', amount, x, y, label),
+    forcing: {
+      waveform: 'table',
+      times: [0, 1, months],
+      values: [amount, 0, 0],
+      interpolation: 'step',
+      extrapolation: 'cycle',
+    },
+  },
+  edge: {
+    id: `${to}_bill`,
+    origin: 'bank',
+    target: to,
+    logic: 'ratio',
+    params: { k: 1, numerator_node: seller, control_node: 'month' },
   },
 });
+
+const renewals = [
+  renewal('shoes', 'shoe_shop', 'Shoe shop, every 6 months', 150, 6, 1000, 250),
+  renewal('car_insurance', 'insurer', 'Insurer, yearly', 1200, 12, 640, 690),
+  renewal('computer', 'computer_shop', 'New computer, every 3 years', 2400, 36, 760, 690),
+];
 
 const budget: StudioModel = {
   metadata: {
@@ -245,6 +281,9 @@ const budget: StudioModel = {
     n('shoes', 'sink', 0, 1000, 410, 'Shoes'),
     n('car_insurance', 'sink', 0, 640, 570, 'Car insurance'),
     n('computer', 'sink', 0, 760, 570, 'Computer'),
+    ...renewals.map((r) => r.node),
+    // What a renewal is paid over: one month.
+    n('month', 'constant', 1, 480, 690, 'Paid over one month'),
   ],
   edges: [
     f('pay', 'salary', 'bank', 1),
@@ -257,9 +296,7 @@ const budget: StudioModel = {
     bill('groceries', 700),
     bill('eating_out', 250),
     bill('clothes', 120),
-    renewal('shoes', 150, 6),
-    renewal('car_insurance', 1200, 12),
-    renewal('computer', 2400, 36),
+    ...renewals.map((r) => r.edge),
   ],
   _diagram: {
     boundaries: [],
@@ -289,7 +326,7 @@ const budget: StudioModel = {
       {
         id: 'renewals',
         label: 'Renewals',
-        nodes: ['car_insurance', 'computer'],
+        nodes: ['car_insurance', 'computer', 'shoe_shop', 'insurer', 'computer_shop', 'month'],
         parent: 'expenses',
         collapsed: true,
       },

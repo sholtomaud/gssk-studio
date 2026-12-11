@@ -295,7 +295,12 @@ export interface FlowProps {
   sensor?: boolean;
   ctrl1?: readonly [number, number];
   ctrl2?: readonly [number, number];
-  /** Drives the rate k over time, overriding it (FR-FRC-001). */
+  /**
+   * Drives the rate k over time, overriding it (FR-FRC-001).
+   * @deprecated Issue #74, ADR 0024: draw what makes the rate change instead, as a
+   * forced `Source` read as a control (an interaction), or a `Switch` with a pattern.
+   * Kept so models saved with it still load and generate.
+   */
   forcing?: Forcing;
   /** The kernel's `coupled_edge`, by id. A `Transaction` pairs flows for you. */
   coupled?: string;

@@ -480,8 +480,9 @@ Odum's diagrams zoom: a storage drawn once at one scale is many storages at the 
   own port.
 - Packing and moving are layout: neither marks a run "Model changed since this run" (FR-RES-005).
 - The **Household budget** example packs eleven bills and renewals into Expenses, with Housing,
-  Phone and internet, Living and Renewals inside it. Bills are constant flows; renewals are
-  repeating table forcings (FR-FRC-001).
+  Phone and internet, Living and Renewals inside it. Bills are constant flows; a renewal is
+  paid from a forced source, the seller's bill due on a repeating table (FR-FRC-001, ADR 0024),
+  and Renewals holds those sources too.
 - Later (M7b): save a group as a reusable symbol (a kernel `archetypes` template), and unpack a
   built-in composite (producer, consumer) into the members the kernel runs.
 
@@ -694,9 +695,11 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
 
 ### 12.3 Forcing functions (M5, FR-FRC-001)
 
-- A source, a constant or a flow can carry a **forcing**: the kernel's own `forcing` block
-  (`$defs/Forcing`), stored as the kernel reads it. On a source or constant it drives the held
-  value; on a flow it drives the rate k in place of `params.k`. Waveforms: step, impulse, ramp,
+- A source or a constant can carry a **forcing**: the kernel's own `forcing` block
+  (`$defs/Forcing`), stored as the kernel reads it. It drives the held value. A flow's own
+  forcing, which drives its rate k in place of `params.k`, is **deprecated** (ADR 0024): it still
+  loads and runs, but the inspector no longer offers it. To make a flow change over time, drive
+  it from a forced source (read as a control), a switch with a pattern, or an interaction. Waveforms: step, impulse, ramp,
   exponential, sine, square, sawtooth, jitter (random, from the seeded kernel RNG) and table
   (points in model time, linear or step between them, held or repeated past the ends), each with
   optional clamps. A storage cannot be forced: its level is the integral of its flows, and the
@@ -711,8 +714,16 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
 - A **switch** can carry a forcing too: its on/off pattern, on while above 0.5 (§8 FR-RES-003,
   ADR 0023). The inspector edits it in on/off terms (step, square, table, or an example) rather
   than as a raw waveform.
-- The **Seasonal river** example forces its rain with a sine and its evaporation rate with a
-  square wave.
+- A forced flow gets a deprecation warning in Checks and a note in its inspector, each with
+  **Convert**: a new forced source carries the waveform and the flow reads it (linear becomes an
+  interaction with it, an interaction gains it as a control, constant becomes a ratio of it over
+  a constant of 1 per time unit). The run is unchanged, held by a kernel test. Flows whose k
+  doesn't factor out (limit, threshold, ratio, reversible, subtract) and process pathways are
+  redrawn by hand. The SDK marks flow forcing deprecated and the assistant never sets it.
+- The **Seasonal river** example forces its rain and its sun with sines half a year apart;
+  evaporation is an interaction of the wetland's water with the sun, the used sunlight going to
+  a heat sink. The **Household budget**'s renewals are forced sources, each seller's bill paid
+  over a month.
 
 ### 12.4 Ensembles (M5, FR-ENS-001)
 

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { EXAMPLES } from '../../src/model/examples/index.ts';
 import {
   describeForcing,
   evaluateForcing,
@@ -8,10 +7,12 @@ import {
 } from '../../src/model/forcing.ts';
 import { parseModel, serialiseModel } from '../../src/model/io.ts';
 import { toKernelModel } from '../../src/model/kernel-json.ts';
-import { cloneModel, DEFAULT_CONFIG } from '../../src/model/types.ts';
+import { DEFAULT_CONFIG } from '../../src/model/types.ts';
 import { validate } from '../../src/model/validate.ts';
+import { legacySeasonal } from '../fixtures/legacy-seasonal.ts';
 
-const seasonal = () => cloneModel(EXAMPLES.find((e) => e.id === 'seasonal')!.model);
+// Flow forcing is deprecated but still runs (issue #74, ADR 0024): these tests hold it to the kernel.
+const seasonal = legacySeasonal;
 
 describe('forcing in the model (FR-FRC-001)', () => {
   it('round-trips through a file and reaches the kernel JSON as written', () => {
