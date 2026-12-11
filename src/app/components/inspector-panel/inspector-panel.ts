@@ -89,6 +89,7 @@ import {
   evaluateForcing,
   WAVEFORM_INFO,
 } from '../../../model/forcing.ts';
+import { convertBlocker, convertFlowForcing } from '../../../model/flow-forcing.ts';
 import {
   CARRIER_KINDS,
   cloneModel,
@@ -2517,16 +2518,72 @@ export class InspectorPanel extends BaseComponent {
         sensorField
       ),
       this.transactionSection(m, e),
-      this.forcingSection(
-        m,
-        e.forcing,
-        e.params.k,
-        'Drives this flow’s rate k over time, in place of the fixed k above.',
-        (label, field, f) => patch(label, field, (x) => f(x)),
-        () => findEdge(cur(), id)?.forcing
-      ),
+      e.forcing
+        ? this.flowForcingSection(
+            m,
+            e,
+            (label, field, f) => patch(label, field, (x) => f(x)),
+            () => findEdge(cur(), id)
+          )
+        : el(
+            'section',
+            { class: 'forcing' },
+            el('h3', { text: 'Changing over time' }),
+            el('p', {
+              class: 'hint',
+              text: 'To make this flow change over time, drive it from a source, a switch or an interaction.',
+            })
+          ),
       el('section', {}, el('div', { class: 'actions' }, reset, del))
     );
+  }
+
+  /**
+   * A flow's own forcing, deprecated (issue #74, ADR 0024): a note, a Convert
+   * action that draws the cause as a forced source, and the editor, so a
+   * loaded model can still be edited or have its forcing removed.
+   */
+  private flowForcingSection(
+    m: StudioModel,
+    e: ModelEdge,
+    patch: (label: string, field: string, f: (x: { forcing?: Forcing }) => void) => void,
+    current: () => ModelEdge | undefined
+  ): HTMLElement {
+    const section = this.forcingSection(
+      m,
+      e.forcing,
+      e.params.k,
+      'Drives this flow’s rate k over time, in place of the fixed k above.',
+      patch,
+      () => current()?.forcing
+    );
+    const blocker = convertBlocker(e);
+    const note = el('div', { class: 'deprecated' });
+    note.append(
+      el('p', {
+        class: 'hint',
+        text:
+          blocker === undefined
+            ? 'Forcing on a flow is deprecated: it hides what makes the rate change. Convert draws that as a forced source the flow reads, with the same results.'
+            : `Forcing on a flow is deprecated: drive this flow from a source, a switch or an interaction instead. It can't be converted automatically: ${blocker}.`,
+      })
+    );
+    if (blocker === undefined) {
+      const convert = el('button', { type: 'button', name: 'convert_forcing', text: 'Convert' });
+      convert.onclick = () => this.convertForcing(e.id);
+      note.append(convert);
+    }
+    section.querySelector('h3')!.after(note);
+    return section;
+  }
+
+  /** Convert a flow's forcing to a forced source that drives it, and select the source. */
+  private convertForcing(edgeId: string): void {
+    const m = this._model;
+    if (!m) return;
+    const r = convertFlowForcing(m, edgeId);
+    if (r)
+      this.emit(r.model, `Convert ${edgeId}'s forcing`, undefined, { kind: 'node', id: r.driver });
   }
 
   /**
@@ -2924,9 +2981,22 @@ export class InspectorPanel extends BaseComponent {
               return b;
             })()
           : el('span', { text: i.message });
-      list.append(
-        el('li', { class: i.severity }, icon(i.severity === 'info' ? 'info' : 'alert'), text)
+      const li = el(
+        'li',
+        { class: i.severity },
+        icon(i.severity === 'info' ? 'info' : 'alert'),
+        text
       );
+      if (i.code === 'flow-forcing' && i.ref?.kind === 'edge') {
+        const edgeId = i.ref.id;
+        const e = this._model && findEdge(this._model, edgeId);
+        if (e && convertBlocker(e) === undefined) {
+          const b = el('button', { type: 'button', class: 'fix', text: 'Convert' });
+          b.onclick = () => this.convertForcing(edgeId);
+          li.append(b);
+        }
+      }
+      list.append(li);
     }
     for (const n of this._notes)
       list.append(

@@ -1,6 +1,6 @@
 # Proof Attestation Changelog
 
-Append-only cryptographic proof ledger. Each entry chains its `attestationSha256` to the previous entry so editing or removing historical proof records breaks the chain.
+Append-only cryptographic proof ledger. Each entry chains its attestation digest to the previous entry so editing or removing historical proof records breaks the chain. Entries before the SHA-384 migration are SHA-256 and stay verifiable; the chain cannot return to SHA-256 once it has moved on.
 
 ## 2026-12-09T07:54:12Z — `c1c331e` (PASS)
 
@@ -101,3 +101,14 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Re-seal after merging main (#62) into #72: flows.spec.ts merged with the unit checks, money tests extended
 - **Previous Attestation:** `03fd1d6ef3a376d485073efc9223cb3c9c0850a537664bacc2576490567fae09`
 - **Attestation SHA-256:** `db2259feebbe29a0bf8c214e898f70630b718156e854b6b6961dc2ea99545180`
+
+## 2026-12-11T07:21:09Z — `fdf1033` (PASS)
+
+- **Commit:** `fdf1033`
+- **Timestamp:** `2026-12-11T07:21:09Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `8ade81a03c5938a3565f36ecfc2286330d8afefa93cb53a2f69e8db37add496349c171852233b8f56f1fd26af4da49e9`
+- **Verdict:** `PASS`
+- **Summary:** Issue #74: flow forcing deprecated with Convert; Seasonal river and Household budget draw their causes; forcing tests use a legacy fixture; run snapshot updated
+- **Previous Attestation:** `db2259feebbe29a0bf8c214e898f70630b718156e854b6b6961dc2ea99545180`
+- **Attestation SHA-384:** `98478564632276626fbe34e6d47e31a8a3427215cdcce95dd155480e6fe5d007a3122e119bca11dc03b9014852ec0631`

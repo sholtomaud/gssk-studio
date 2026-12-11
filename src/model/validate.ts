@@ -14,6 +14,7 @@ import { transactionProblems } from './transactions.ts';
 import { assumedCount } from './provenance.ts';
 import { processesOf, processGaps } from './processes.ts';
 import { canForceNode, forcingProblems } from './forcing.ts';
+import { convertBlocker } from './flow-forcing.ts';
 import { unitIssues } from './unit-checks.ts';
 import { controlsOf, type StudioModel } from './types.ts';
 
@@ -131,8 +132,18 @@ export function validate(m: StudioModel): Issue[] {
       touched.add(end);
     }
     if (!Number.isFinite(e.params.k)) err('edge-k', `Flow “${e.id}” needs a numeric rate k.`, ref);
-    if (e.forcing)
+    if (e.forcing) {
       for (const p of forcingProblems(e.forcing)) err('forcing', `Flow “${e.id}”: ${p}.`, ref);
+      // Issue #74, ADR 0024: still run, no longer offered; Convert draws the cause.
+      const blocker = convertBlocker(e);
+      warn(
+        'flow-forcing',
+        blocker === undefined
+          ? `Flow “${e.id}” is forced, which is deprecated: Convert draws what drives it as a forced source.`
+          : `Flow “${e.id}” is forced, which is deprecated: drive it from a source, a switch or an interaction (it can't be converted automatically: ${blocker}).`,
+        ref
+      );
+    }
 
     const spec = logicFor(e.logic);
     const controls = controlsOf(e);
@@ -142,6 +153,13 @@ export function validate(m: StudioModel): Issue[] {
       if (!nodeIds.has(c)) {
         err('control-missing', `Flow “${e.id}” is controlled by a missing node “${c}”.`, ref);
       }
+    }
+    // A ratio's numerator is read like a control (issue #74's converted constant flows).
+    const numerator = e.params.numerator_node;
+    if (numerator !== undefined) {
+      touched.add(numerator);
+      if (!nodeIds.has(numerator))
+        err('control-missing', `Flow “${e.id}” reads a missing node “${numerator}”.`, ref);
     }
     if (e.params.control_node !== undefined && e.params.control_nodes !== undefined)
       err('controls-both', `Flow “${e.id}” names both control_node and control_nodes.`, ref);

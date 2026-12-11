@@ -7,6 +7,7 @@ import { validate } from '../../src/model/validate.ts';
 import { EnsembleError, ensembleModel } from '../../src/sim/ensemble.ts';
 import type { GsskKernel } from '../../src/sim/gssk.ts';
 import { runModel } from '../../src/sim/run.ts';
+import { legacySeasonal } from '../fixtures/legacy-seasonal.ts';
 import { loadKernel } from './helpers.ts';
 
 let kernel: GsskKernel;
@@ -14,7 +15,8 @@ beforeAll(async () => {
   kernel = await loadKernel();
 });
 
-const seasonal = () => cloneModel(EXAMPLES.find((e) => e.id === 'seasonal')!.model);
+// Flow forcing is deprecated but still runs (issue #74, ADR 0024): these tests hold it to the kernel.
+const seasonal = legacySeasonal;
 
 /** A two-node model whose only flow carries `forcing`. */
 function withEdgeForcing(forcing: Forcing): StudioModel {
@@ -84,7 +86,11 @@ describe('forcing functions (FR-FRC-001)', () => {
       const m = seasonal();
       m.nodes[0]!.forcing = defaultForcing(w, 10, m.config);
       m.edges[1]!.forcing = defaultForcing(w, 0.08, m.config);
-      expect(validate(m), w).toEqual([]);
+      // Only the deprecation notes on its two forced flows (issue #74).
+      expect(
+        validate(m).map((i) => i.code),
+        w
+      ).toEqual(['flow-forcing', 'flow-forcing']);
       kernel.init(canonicalJson(toKernelModel(m))).free();
     }
   });
