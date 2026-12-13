@@ -1,11 +1,20 @@
 /**
- * <calibrate-dialog>: fit flow rates to the observations (FR-CAL-001). The
- * user picks rates, the sim worker runs Levenberg–Marquardt on the kernel
- * (ADR 0008), and the result is shown before anything changes: Apply makes
- * it one undoable edit, Discard leaves the model as it was.
+ * <calibrate-dialog>: fit a model to the observations (FR-CAL-001). The user
+ * picks rates and, since issue #32, starting levels, held inputs, capacities,
+ * thresholds and forcing parameters, each with optional bounds, and may hold
+ * out the observations from a time on to validate against. The sim worker
+ * runs Levenberg–Marquardt on the kernel (ADR 0008), and the result is shown
+ * before anything changes: Apply makes it one undoable edit, marked as a
+ * calibration; Discard leaves the model as it was.
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
-import type { CalibrationResult } from '../../../fit/calibrate.ts';
+import type { CalibrationOptions, CalibrationResult } from '../../../fit/calibrate.ts';
+import {
+  candidateParams,
+  getParam,
+  type FitParam,
+  type FitParamSpec,
+} from '../../../fit/parameters.ts';
 import type { StudioModel } from '../../../model/types.ts';
 import { unitIssues } from '../../../model/unit-checks.ts';
 import { simWorker } from '../../sim-client.ts';
@@ -26,7 +35,7 @@ export class CalibrateDialog extends BaseComponent {
   private token = 0;
   private cancelled = false;
   /** Called with the calibrated model when the user applies it. */
-  onApply: ((model: StudioModel) => void) | null = null;
+  onApply: ((model: StudioModel, onlyRates: boolean) => void) | null = null;
 
   constructor() {
     super('', style);
@@ -35,7 +44,7 @@ export class CalibrateDialog extends BaseComponent {
   override init(): void {
     if (this.dialog) return;
     this.body = el('div', { class: 'wrap' });
-    this.dialog = el('dialog', { 'aria-label': 'Calibrate rates' }, this.body);
+    this.dialog = el('dialog', { 'aria-label': 'Calibrate rates and values' }, this.body);
     this.dialog.addEventListener('close', () => void this.stop());
     this.append(this.dialog);
   }
@@ -80,27 +89,75 @@ export class CalibrateDialog extends BaseComponent {
     this.token = 0;
   }
 
-  /** Step 1: which rates to tune. */
+  /** Step 1: what to tune, its bounds, and a hold-out period. */
   private choose(): void {
     const m = this.model;
     if (!m) return;
     const targets = new Set(
       (m._observations ?? []).flatMap((o) => (o.target ? [o.target.replace(/^flow:/, '')] : []))
     );
-    const boxes = m.edges
-      .filter((e) => e.params.k > 0)
-      .map((e) => {
-        const box = el('input', { type: 'checkbox', name: 'rate', value: e.id });
-        // Pre-select rates on flows into or out of an observed symbol.
-        box.checked = targets.has(e.origin) || targets.has(e.target) || targets.has(e.id);
-        return el(
+    const GROUPS: [FitParam['group'], string][] = [
+      ['rates', 'Rates'],
+      ['levels', 'Starting levels and capacities'],
+      ['inputs', 'Held inputs'],
+      ['forcing', 'Forcing parameters'],
+      ['thresholds', 'Thresholds'],
+    ];
+    const candidates = candidateParams(m);
+    const row = (p: FitParam) => {
+      const edge = p.group === 'rates' ? /^edge:(.+):params\.k$/.exec(p.key)?.[1] : undefined;
+      const e = edge === undefined ? undefined : m.edges.find((x) => x.id === edge);
+      // Rates keep their old name and value, so a rate-only fit reads as it always did.
+      const box = el('input', {
+        type: 'checkbox',
+        name: e ? 'rate' : 'param',
+        value: e ? e.id : p.key,
+      });
+      // Pre-select rates on flows into or out of an observed symbol.
+      box.checked = !!e && (targets.has(e.origin) || targets.has(e.target) || targets.has(e.id));
+      const bound = (which: 'lo' | 'hi') => {
+        const input = el('input', {
+          type: 'number',
+          step: 'any',
+          name: `${which}:${p.key}`,
+          placeholder: which === 'lo' ? 'min' : 'max',
+          'aria-label': `${which === 'lo' ? 'Lowest' : 'Highest'} ${p.label}`,
+        });
+        const v = p[which];
+        if (v !== undefined) input.value = String(v);
+        return input;
+      };
+      const value = getParam(m, p.key);
+      return el(
+        'div',
+        { class: 'param', 'data-key': p.key },
+        el(
           'label',
           {},
           box,
-          el('span', { text: `${e.id} (${e.origin} → ${e.target})` }),
-          el('span', { class: 'k', text: `k = ${formatNumber(e.params.k)}` })
-        );
-      });
+          el('span', {
+            text: e
+              ? `${e.id} (${e.origin} → ${e.target})`
+              : p.label.replace(/^./, (c) => c.toUpperCase()),
+          })
+        ),
+        el('span', {
+          class: 'k',
+          text: e
+            ? `k = ${formatNumber(e.params.k)}`
+            : value === undefined
+              ? ''
+              : formatNumber(value),
+        }),
+        el('span', { class: 'bounds' }, bound('lo'), bound('hi'))
+      );
+    };
+    const sections = GROUPS.flatMap(([g, title]) => {
+      const ps = candidates.filter((c) => c.group === g);
+      return ps.length
+        ? [el('fieldset', { class: 'group' }, el('legend', { text: title }), ...ps.map(row))]
+        : [];
+    });
     const iters = el('input', {
       type: 'number',
       min: '1',
@@ -108,39 +165,76 @@ export class CalibrateDialog extends BaseComponent {
       value: '40',
       name: 'iterations',
     });
+    const holdout = el('input', {
+      type: 'number',
+      step: 'any',
+      name: 'holdout',
+      placeholder: 'none',
+      'aria-label': 'Hold out observations from time',
+    });
     const start = el('button', { type: 'button', class: 'primary' }, icon('play'), 'Calibrate');
     const compared = (m._observations ?? []).filter((o) => o.target).length;
     start.onclick = () => {
-      const ids = [
-        ...this.body.querySelectorAll<HTMLInputElement>('input[name="rate"]:checked'),
-      ].map((b) => b.value);
-      void this.calibrate(ids, Math.max(1, Math.min(500, Number(iters.value) || 40)));
+      const num = (name: string) => {
+        const v = this.body.querySelector<HTMLInputElement>(
+          `input[name="${CSS.escape(name)}"]`
+        )?.value;
+        return v === undefined || v.trim() === '' || !Number.isFinite(Number(v))
+          ? undefined
+          : Number(v);
+      };
+      const specs: FitParamSpec[] = [
+        ...this.body.querySelectorAll<HTMLInputElement>(
+          'input[name="rate"]:checked, input[name="param"]:checked'
+        ),
+      ].map((b) => {
+        const key = b.closest<HTMLElement>('.param')!.dataset.key!;
+        const lo = num(`lo:${key}`);
+        const hi = num(`hi:${key}`);
+        if (b.name === 'rate' && lo === undefined && hi === undefined) return b.value;
+        return { key, ...(lo !== undefined ? { lo } : {}), ...(hi !== undefined ? { hi } : {}) };
+      });
+      const h = num('holdout');
+      void this.calibrate(
+        specs,
+        Math.max(1, Math.min(500, Number(iters.value) || 40)),
+        h === undefined ? {} : { holdoutFrom: h }
+      );
     };
     this.body.replaceChildren(
-      this.header('Calibrate rates'),
+      this.header('Calibrate'),
       el('p', {
         class: 'lede',
-        text: `Adjusts the chosen rates k to minimise the misfit to ${compared} compared observation series. Each step is a set of real runs on the GSSK kernel.`,
+        text: `Adjusts the chosen values to minimise the misfit to ${compared} compared observation series. Each step is a set of real runs on the GSSK kernel.`,
       }),
-      boxes.length
-        ? el('div', { class: 'rates', role: 'group', 'aria-label': 'Rates to calibrate' }, ...boxes)
-        : el('p', { class: 'note', text: 'No flow has a positive rate to calibrate.' }),
+      sections.length
+        ? el(
+            'div',
+            { class: 'rates', role: 'group', 'aria-label': 'Values to calibrate' },
+            ...sections
+          )
+        : el('p', { class: 'note', text: 'Nothing in this model can be calibrated.' }),
       el(
         'div',
         { class: 'row' },
         el('label', { class: 'field' }, 'Max iterations', iters),
+        el('label', { class: 'field' }, 'Hold out from t =', holdout),
         el('span', { class: 'spacer' }),
         start
       ),
       el('p', {
         class: 'note',
-        text: 'Fewer rates calibrate faster and more reliably. Rates stay positive (fitted on a log scale). Nothing changes until you apply the result.',
+        text: 'Fewer values calibrate faster and more reliably. Rates, periods and capacities stay positive (fitted on a log scale); min and max clamp any value. A hold-out time leaves the observations from then on out of the fit and checks the result against them. Nothing changes until you apply the result.',
       })
     );
   }
 
   /** Step 2: run it, with progress and Cancel. */
-  private async calibrate(edgeIds: string[], maxIterations: number): Promise<void> {
+  private async calibrate(
+    specs: FitParamSpec[],
+    maxIterations: number,
+    options: CalibrationOptions
+  ): Promise<void> {
     const m = this.model;
     if (!m) return;
     const bar = el('progress', {
@@ -162,7 +256,7 @@ export class CalibrateDialog extends BaseComponent {
     const w = simWorker();
     this.cancelled = false;
     try {
-      this.token = await w.calibrateBegin(m, edgeIds, maxIterations);
+      this.token = await w.calibrateBegin(m, specs, maxIterations, options);
       for (;;) {
         if (this.cancelled) {
           await this.stop();
@@ -225,13 +319,55 @@ export class CalibrateDialog extends BaseComponent {
     return out;
   }
 
+  /** Validation on the held-out observations (issue #32), apart from the fit. */
+  private holdout(r: CalibrationResult): HTMLElement[] {
+    if (r.holdoutFrom === undefined) return [];
+    const rows = r.fits.flatMap((f) =>
+      f.holdout
+        ? [
+            el(
+              'tr',
+              {},
+              el('td', { text: f.name }),
+              el('td', { text: String(f.holdout.after.n) }),
+              el('td', { text: formatNumber(f.holdout.before.nse) }),
+              el('td', { text: formatNumber(f.holdout.after.nse) }),
+              el('td', { text: formatNumber(f.holdout.before.rmse) }),
+              el('td', { text: formatNumber(f.holdout.after.rmse) })
+            ),
+          ]
+        : []
+    );
+    const th = (...h: string[]) => el('tr', {}, ...h.map((t) => el('th', { text: t })));
+    return [
+      el('h3', {
+        text: `Validation: observations from t = ${formatNumber(r.holdoutFrom)}, not fitted`,
+      }),
+      el(
+        'table',
+        { class: 'holdout-result' },
+        el(
+          'thead',
+          {},
+          th('Observed', 'Points', 'NSE before', 'NSE after', 'RMSE before', 'RMSE after')
+        ),
+        el('tbody', {}, ...rows)
+      ),
+    ];
+  }
+
   /** Step 3: before and after; apply or discard. */
   private show(r: CalibrationResult): void {
-    const rateRows = r.rates.map((x) =>
+    const rows = (
+      r.params ?? r.rates.map((x) => ({ ...x, key: `edge:${x.edgeId}:params.k`, label: x.edgeId }))
+    ).map((x) => ({ ...x, edgeId: /^edge:(.+):params\.k$/.exec(x.key)?.[1] }));
+    const rateRows = rows.map((x) =>
       el(
         'tr',
-        { 'data-rate': x.edgeId },
-        el('td', { text: x.edgeId }),
+        x.edgeId !== undefined
+          ? { 'data-rate': x.edgeId, 'data-key': x.key }
+          : { 'data-key': x.key },
+        el('td', { text: x.edgeId ?? x.label }),
         el('td', { text: formatNumber(x.before) }),
         el('td', { text: formatNumber(x.after) }),
         el('td', { text: x.se === null ? '—' : `± ${formatNumber(x.se)}` }),
@@ -240,11 +376,17 @@ export class CalibrateDialog extends BaseComponent {
             ? `${formatNumber(x.interval[0])} – ${formatNumber(x.interval[1])}`
             : '—',
         }),
-        x.informed
-          ? el('td', { text: '' })
-          : el('td', { class: 'flag', text: 'not informed by the data: unchanged' })
+        !x.informed
+          ? el('td', { class: 'flag', text: 'not informed by the data: unchanged' })
+          : 'atBound' in x && x.atBound
+            ? el('td', {
+                class: 'flag',
+                text: `at its ${x.atBound === 'lo' ? 'lower' : 'upper'} bound: the data may want it further`,
+              })
+            : el('td', { text: '' })
       )
     );
+    const onlyRates = rows.every((x) => x.edgeId !== undefined);
     const fitRows = r.fits.map((f) =>
       el(
         'tr',
@@ -256,9 +398,14 @@ export class CalibrateDialog extends BaseComponent {
         el('td', { text: formatNumber(f.after.rmse) })
       )
     );
-    const apply = el('button', { type: 'button', class: 'primary' }, icon('check'), 'Apply rates');
+    const apply = el(
+      'button',
+      { type: 'button', class: 'primary' },
+      icon('check'),
+      onlyRates ? 'Apply rates' : 'Apply values'
+    );
     apply.onclick = () => {
-      this.onApply?.(r.model);
+      this.onApply?.(r.model, onlyRates);
       this.dialog.close();
     };
     const discard = el('button', { type: 'button', text: 'Discard' });
@@ -274,7 +421,11 @@ export class CalibrateDialog extends BaseComponent {
       el(
         'table',
         { class: 'rates-result' },
-        el('thead', {}, th('Rate', 'Before', 'After', 'Std. error', '95% interval', '')),
+        el(
+          'thead',
+          {},
+          th(onlyRates ? 'Rate' : 'Value', 'Before', 'After', 'Std. error', '95% interval', '')
+        ),
         el('tbody', {}, ...rateRows)
       ),
       el(
@@ -283,9 +434,10 @@ export class CalibrateDialog extends BaseComponent {
         el('thead', {}, th('Observed', 'NSE before', 'NSE after', 'RMSE before', 'RMSE after')),
         el('tbody', {}, ...fitRows)
       ),
+      ...this.holdout(r),
       el('p', {
         class: 'note',
-        text: 'Standard errors are linearised at the optimum (σ²(JᵀJ)⁻¹, on the log-rate scale) and assume independent errors; read them as indicative. A dash means they cannot be estimated: too few observations, or a rate the data do not inform.',
+        text: 'Standard errors are linearised at the optimum (σ²(JᵀJ)⁻¹, on the log scale for rates and other positive values, the value’s own scale otherwise) and assume independent errors; read them as indicative. A dash means they cannot be estimated: too few observations, or a value the data do not inform.',
       }),
       ...this.comparison(r),
       el('div', { class: 'row' }, el('span', { class: 'spacer' }), discard, apply)

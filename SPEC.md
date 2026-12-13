@@ -693,6 +693,20 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
 
 - **Calibrate rates…** (Results → Fit) fits chosen flow rates k to the compared observations. Rates
   on flows into or out of an observed symbol are pre-selected.
+- Since issue #32 it also fits, grouped in the dialog (ADR 0026): **starting levels** of storages
+  and their **capacities** (hard cap or spill), **held inputs** (an unforced source's supply or a
+  constant's value), **forcing parameters** (mean, amplitude, period, phase, t_on, duty, step
+  levels, and each table point), and **thresholds** (threshold flows, sensor switches). Each is
+  named by its provenance key (`node:{id}:value`, `node:{id}:forcing.phase`…). A rate, a period
+  or a capacity is fitted on a log scale (θ = ln x); anything else on its own scale, divided by
+  its size. Each takes an optional **min** and **max** that clamp it (defaults: levels and
+  amplitudes ≥ 0, duty in 0–1, t_on within the run); a value that ends on a bound is flagged.
+  Standard errors and intervals map back from θ by the delta method.
+- **Hold out from t =**: observations at or after it are left out of the fit and reported
+  separately as **validation** (n, NSE and RMSE before and after), so a fit is judged on data it
+  did not see.
+- Applying marks each value the fit changed `by: "calibration"` (§5.7); a forcing is marked as a
+  whole. The assistant's `calibrate` tool still fits rates only.
 - A model with unit or dimension errors (FR-TYP-002) is not calibrated: the dialog lists them
   under **Fix the units first** instead of offering rates, the assistant's `calibrate` refuses
   naming them, and the calibration itself refuses before any run. A fit can hide a unit error by

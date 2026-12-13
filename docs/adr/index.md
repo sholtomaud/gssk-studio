@@ -27,3 +27,4 @@
 | [0023](0023-switch-patterns-reach-the-kernel-as-a-sensor.md)    | A switch's on/off pattern is its forcing, sent to the kernel as a sensor           |
 | [0024](0024-forcing-on-a-flow-is-deprecated.md)                 | Forcing on a flow is deprecated: draw what drives it                               |
 | [0025](0025-storage-capacity-kinds.md)                          | A storage's capacity kind: hard cap, spill or unbounded                            |
+| [0026](0026-calibrate-more-than-rates.md)                       | Calibration fits any input by its provenance key, with bounds and a hold-out       |
