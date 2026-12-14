@@ -151,3 +151,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Import a downloaded SDMX-CSV file (ABS Data Explorer, Eurostat) as observations (#32, ADR 0028): new unit and e2e tests and a synthetic fixture.
 - **Previous Attestation:** `2cf0a0a5e2c7f682be7ec1c40480cdaefd115bd7f21718284e84a241871a187a`
 - **Attestation SHA-256:** `3f12da7ffadd7768add544c6482b93bf96e513a8f3da37254cd9b02c850e82d2`
+
+## 2026-12-14T08:11:53Z — `a8daa3c` (PASS)
+
+- **Commit:** `a8daa3c`
+- **Timestamp:** `2026-12-14T08:11:53Z`
+- **Proof Lock Root SHA-256:** `aa2a9a83fa032b5174dcbd4184004c486f4597bcd25c5651b20d749d19b8eb34`
+- **Verdict:** `PASS`
+- **Summary:** Add the kernel verification suite (#92): tests/kernel/verification.test.ts
+- **Previous Attestation:** `3f12da7ffadd7768add544c6482b93bf96e513a8f3da37254cd9b02c850e82d2`
+- **Attestation SHA-256:** `15f176b7b6fee49cf8ed421926a80d99b636a4e051fcb2c74b051ddf11fab74f`
