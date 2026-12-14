@@ -2,6 +2,8 @@ import { expect, test } from './fixtures.ts';
 import { openExample, run } from './helpers.ts';
 
 test('compare input shapes and use the one the data favour (issue #32)', async ({ page }) => {
+  // A shape comparison is a search of a few thousand kernel runs (ADR 0027): longer than the 30 s default.
+  test.setTimeout(180_000);
   await openExample(page, 'reservoir');
   await run(page);
   await page.getByRole('button', { name: 'Fit to observations' }).click();
@@ -11,7 +13,7 @@ test('compare input shapes and use the one the data favour (issue #32)', async (
   await dialog.locator('select[name="shape-node"]').selectOption('rain');
   await dialog.getByRole('button', { name: 'Compare shapes' }).click();
   await expect(dialog.getByRole('heading', { name: 'Shape of Catchment inflow' })).toBeVisible({
-    timeout: 90_000,
+    timeout: 150_000,
   });
   const rows = dialog.locator('table.shapes-result tbody tr');
   await expect(rows).toHaveCount(5);
