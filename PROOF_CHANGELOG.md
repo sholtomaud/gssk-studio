@@ -121,3 +121,23 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Issue #32 part 1: new calibration tests (kernel and e2e) sealed
 - **Previous Attestation:** `e88eca37ee404115a28b3d7dd10aacfb0e057880da6278782e805800540c032f`
 - **Attestation SHA-256:** `e5c88142ead4de6ab11785e5a7ad5ba10d91e4c29ebb774699b0540cfab2f21a`
+
+## 2026-12-14T07:21:11Z — `957b895` (PASS)
+
+- **Commit:** `957b895`
+- **Timestamp:** `2026-12-14T07:21:11Z`
+- **Proof Lock Root SHA-256:** `7096a15f30c04e468bfe6df42406d259f2cc5a7c85ad548615c9034285e844e3`
+- **Verdict:** `PASS`
+- **Summary:** Choose an input's shape by fitting each waveform and ranking by AIC (#32, ADR 0027): new kernel and e2e tests.
+- **Previous Attestation:** `e5c88142ead4de6ab11785e5a7ad5ba10d91e4c29ebb774699b0540cfab2f21a`
+- **Attestation SHA-256:** `dc96e234619313cc66e55ccbfe550b951bbf4da144a6c4e5dc2dbb2c64df07ea`
+
+## 2026-12-14T07:25:19Z — `21b1657` (PASS)
+
+- **Commit:** `21b1657`
+- **Timestamp:** `2026-12-14T07:25:19Z`
+- **Proof Lock Root SHA-256:** `41fc91041cc59ef0992d529fc05e4275ebec94efec48e726f21df2b3ee49f44f`
+- **Verdict:** `PASS`
+- **Summary:** Give the shape-comparison e2e test the time its search needs.
+- **Previous Attestation:** `dc96e234619313cc66e55ccbfe550b951bbf4da144a6c4e5dc2dbb2c64df07ea`
+- **Attestation SHA-256:** `2cf0a0a5e2c7f682be7ec1c40480cdaefd115bd7f21718284e84a241871a187a`

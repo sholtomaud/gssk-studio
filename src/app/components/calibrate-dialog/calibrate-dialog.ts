@@ -6,6 +6,10 @@
  * runs Levenberg–Marquardt on the kernel (ADR 0008), and the result is shown
  * before anything changes: Apply makes it one undoable edit, marked as a
  * calibration; Discard leaves the model as it was.
+ *
+ * Compare shapes (issue #32, ADR 0027) fits each candidate waveform to an
+ * input (a source or constant) and ranks them by AIC and BIC; Use puts the
+ * chosen one on the input, marked as a calibration.
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
 import type { CalibrationOptions, CalibrationResult } from '../../../fit/calibrate.ts';
@@ -15,6 +19,8 @@ import {
   type FitParam,
   type FitParamSpec,
 } from '../../../fit/parameters.ts';
+import { SHAPE_LABELS, withShape, type ShapeComparison } from '../../../fit/shapes.ts';
+import { describeForcing } from '../../../model/forcing.ts';
 import type { StudioModel } from '../../../model/types.ts';
 import { unitIssues } from '../../../model/unit-checks.ts';
 import { simWorker } from '../../sim-client.ts';
@@ -225,7 +231,164 @@ export class CalibrateDialog extends BaseComponent {
       el('p', {
         class: 'note',
         text: 'Fewer values calibrate faster and more reliably. Rates, periods and capacities stay positive (fitted on a log scale); min and max clamp any value. A hold-out time leaves the observations from then on out of the fit and checks the result against them. Nothing changes until you apply the result.',
-      })
+      }),
+      ...this.shapeChooser(m, () => this.numberIn('holdout'))
+    );
+  }
+
+  private numberIn(name: string): number | undefined {
+    const v = this.body.querySelector<HTMLInputElement>(`input[name="${CSS.escape(name)}"]`)?.value;
+    return v === undefined || v.trim() === '' || !Number.isFinite(Number(v))
+      ? undefined
+      : Number(v);
+  }
+
+  /** Issue #32: which waveform suits an input, chosen by the data. */
+  private shapeChooser(m: StudioModel, holdout: () => number | undefined): HTMLElement[] {
+    const inputs = m.nodes.filter((n) => n.type === 'source' || n.type === 'constant');
+    if (inputs.length === 0) return [];
+    const observed = new Set((m._observations ?? []).map((o) => o.target));
+    const pick = el(
+      'select',
+      { name: 'shape-node', 'aria-label': 'Input to choose a shape for' },
+      ...inputs.map((n) => el('option', { value: n.id, text: n.visual.label ?? n.id }))
+    );
+    // Start on an input that is observed itself, if there is one.
+    pick.value = (inputs.find((n) => observed.has(n.id)) ?? inputs[0])!.id;
+    const go = el('button', { type: 'button', name: 'compare-shapes' }, 'Compare shapes');
+    go.onclick = () => {
+      const h = holdout();
+      void this.compareShapes(pick.value, h === undefined ? {} : { holdoutFrom: h });
+    };
+    return [
+      el(
+        'fieldset',
+        { class: 'group shape-chooser' },
+        el('legend', { text: 'Input shape' }),
+        el(
+          'div',
+          { class: 'row' },
+          el('label', { class: 'field' }, 'Input', pick),
+          el('span', { class: 'spacer' }),
+          go
+        ),
+        el('p', {
+          class: 'note',
+          text: 'Fits a step, a sine, a square wave, a sawtooth and a table of free points to the observations, each on real kernel runs, and ranks them by AIC and BIC: a better fit counts only if it is worth its extra parameters.',
+        })
+      ),
+    ];
+  }
+
+  private async compareShapes(nodeId: string, options: { holdoutFrom?: number }): Promise<void> {
+    const m = this.model;
+    if (!m) return;
+    const bar = el('progress', { value: '0', 'aria-label': 'Shape comparison progress' });
+    const status = el('p', { class: 'lede', role: 'status', text: 'Starting…' });
+    const cancel = el('button', { type: 'button' }, icon('x'), 'Cancel');
+    cancel.onclick = () => {
+      this.cancelled = true;
+    };
+    this.body.replaceChildren(
+      this.header('Comparing shapes…'),
+      bar,
+      status,
+      el('div', { class: 'row' }, el('span', { class: 'spacer' }), cancel)
+    );
+    const w = simWorker();
+    this.cancelled = false;
+    let token = 0;
+    try {
+      token = await w.shapesBegin(m, nodeId, options);
+      for (;;) {
+        if (this.cancelled) {
+          await w.shapesCancel(token);
+          this.choose();
+          return;
+        }
+        const p = await w.shapesAdvance(token, 150);
+        bar.max = p.total;
+        bar.value = p.done;
+        status.textContent = `${p.done} of ${p.total} trial fits`;
+        if (p.finished) break;
+      }
+      this.showShapes(await w.shapesFinish(token));
+    } catch (err) {
+      if (token) await w.shapesCancel(token);
+      this.failed('Shape comparison failed', err);
+    }
+  }
+
+  private failed(title: string, err: unknown): void {
+    this.body.replaceChildren(
+      this.header(title),
+      el('p', {
+        class: 'lede',
+        role: 'alert',
+        text: err instanceof Error ? err.message : String(err),
+      }),
+      el(
+        'div',
+        { class: 'row' },
+        el('span', { class: 'spacer' }),
+        Object.assign(el('button', { type: 'button', text: 'Back' }), {
+          onclick: () => this.choose(),
+        })
+      )
+    );
+  }
+
+  /** The shapes ranked by AIC, each with Use. */
+  private showShapes(r: ShapeComparison): void {
+    const m = this.model;
+    if (!m) return;
+    const name = m.nodes.find((n) => n.id === r.nodeId)?.visual.label ?? r.nodeId;
+    const use = (shape: string) => {
+      const f = r.shapes.find((x) => x.shape === shape);
+      if (!f) return;
+      this.onApply?.(withShape(m, r.nodeId, f.forcing), false);
+      this.dialog.close();
+    };
+    const rows = r.shapes.map((f) => {
+      const b = el('button', { type: 'button', name: 'use-shape', value: f.shape, text: 'Use' });
+      b.onclick = () => use(f.shape);
+      return el(
+        'tr',
+        { 'data-shape': f.shape, ...(f.shape === r.preferredByAic ? { class: 'best' } : {}) },
+        el('td', { text: SHAPE_LABELS[f.shape] }),
+        el('td', { text: String(f.p) }),
+        el('td', { text: formatNumber(f.sse) }),
+        el('td', { text: formatNumber(f.deltaAic) }),
+        el('td', { text: formatNumber(f.deltaBic) }),
+        el('td', { text: `${Math.round(f.weight * 100)}%` }),
+        el('td', { class: 'form', text: describeForcing(f.forcing) }),
+        el('td', {}, b)
+      );
+    });
+    const th = (...h: string[]) => el('tr', {}, ...h.map((t) => el('th', { text: t })));
+    const agree = r.preferredByAic === r.preferredByBic;
+    const back = el('button', { type: 'button', text: 'Back' });
+    back.onclick = () => this.choose();
+    this.body.replaceChildren(
+      this.header(`Shape of ${name}`),
+      el('p', {
+        class: 'lede',
+        role: 'status',
+        text: agree
+          ? `The data favour a ${SHAPE_LABELS[r.preferredByAic].toLowerCase()} by both AIC and BIC. ${r.runs} kernel runs.`
+          : `AIC favours a ${SHAPE_LABELS[r.preferredByAic].toLowerCase()}, BIC (which charges more for parameters) a ${SHAPE_LABELS[r.preferredByBic].toLowerCase()}. ${r.runs} kernel runs.`,
+      }),
+      el(
+        'table',
+        { class: 'shapes-result' },
+        el('thead', {}, th('Shape', 'Params', 'Misfit', 'ΔAIC', 'ΔBIC', 'Weight', 'Best fit', '')),
+        el('tbody', {}, ...rows)
+      ),
+      el('p', {
+        class: 'note',
+        text: 'Misfit is the scaled sum of squares (each series divided by its spread). ΔAIC under 2 is no real difference; over 10 is decisive. Weight is the Akaike weight, the relative support among these shapes. Timing (onset, period, phase, duty) is searched on a grid, then refined, and counts as fitted. Use puts that shape on the input, marked as a calibration, as one undoable edit.',
+      }),
+      el('div', { class: 'row' }, el('span', { class: 'spacer' }), back)
     );
   }
 
@@ -273,22 +436,7 @@ export class CalibrateDialog extends BaseComponent {
       this.show(result);
     } catch (err) {
       this.token = 0;
-      this.body.replaceChildren(
-        this.header('Calibration failed'),
-        el('p', {
-          class: 'lede',
-          role: 'alert',
-          text: err instanceof Error ? err.message : String(err),
-        }),
-        el(
-          'div',
-          { class: 'row' },
-          el('span', { class: 'spacer' }),
-          Object.assign(el('button', { type: 'button', text: 'Back' }), {
-            onclick: () => this.choose(),
-          })
-        )
-      );
+      this.failed('Calibration failed', err);
     }
   }
 

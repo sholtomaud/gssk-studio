@@ -139,3 +139,11 @@
   margin: 0;
   font-size: 13px;
 }
+:host .shapes-result tr.best td {
+  font-weight: 600;
+}
+:host .shapes-result td.form {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
