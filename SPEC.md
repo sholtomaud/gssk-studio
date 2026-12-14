@@ -707,6 +707,14 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   did not see.
 - Applying marks each value the fit changed `by: "calibration"` (§5.7); a forcing is marked as a
   whole. The assistant's `calibrate` tool still fits rates only.
+- **Input shape** (issue #32, ADR 0027): for a source or constant, **Compare shapes** fits a
+  step, a sine, a square wave, a sawtooth and a table of free points (about one per four
+  observations, 3–12, evenly over the observed span) to the observations, each on real kernel
+  runs, and ranks them by AIC (with ΔAIC, ΔBIC and Akaike weights). Levels are fitted by LM;
+  timing (onset, period, phase, duty) is searched on a grid, then refined by a pattern search,
+  and counts as fitted parameters. The hold-out applies. **Use** puts that forcing on the input,
+  marked `by: "calibration"`, as one undoable edit. On synthetic data from each of the five
+  shapes it picks the true one (`tests/kernel/shapes.test.ts`).
 - A model with unit or dimension errors (FR-TYP-002) is not calibrated: the dialog lists them
   under **Fix the units first** instead of offering rates, the assistant's `calibrate` refuses
   naming them, and the calibration itself refuses before any run. A fit can hide a unit error by

@@ -13,6 +13,7 @@ import {
   type CalibrationResult,
 } from '../fit/calibrate.ts';
 import type { FitParamSpec } from '../fit/parameters.ts';
+import { ShapeSession, type ShapeComparison, type ShapeOptions } from '../fit/shapes.ts';
 import { elasticities, type Elasticity } from '../fit/sensitivity.ts';
 import { ensembleModel, type EnsembleOptions, type EnsembleResult } from '../sim/ensemble.ts';
 import { expose, type Endpoint } from './rpc.ts';
@@ -50,6 +51,21 @@ function currentCalibration(token: number): CalibrationSession {
   if (!calibration || calibration.token !== token)
     throw new Error('That calibration was cancelled or replaced.');
   return calibration.cal;
+}
+
+/** The shape comparison in progress (issue #32); one at a time. */
+let shapes: { token: number; s: ShapeSession } | null = null;
+
+function currentShapes(token: number): ShapeSession {
+  if (!shapes || shapes.token !== token)
+    throw new Error('That shape comparison was cancelled or replaced.');
+  return shapes.s;
+}
+
+export interface ShapeProgress {
+  done: number;
+  total: number;
+  finished: boolean;
 }
 
 export interface CalibrationProgress {
@@ -112,6 +128,28 @@ const api = {
   },
   calibrateCancel(token: number): void {
     if (calibration?.token === token) calibration = null;
+  },
+  async shapesBegin(
+    model: StudioModel,
+    nodeId: string,
+    options: ShapeOptions = {}
+  ): Promise<number> {
+    const s = new ShapeSession(await getKernel(), model, nodeId, options);
+    shapes = { token: nextToken++, s };
+    return shapes.token;
+  },
+  shapesAdvance(token: number, budgetMs: number): ShapeProgress {
+    const s = currentShapes(token);
+    s.advance(budgetMs);
+    return { ...s.progress, finished: s.done };
+  },
+  shapesFinish(token: number): ShapeComparison {
+    const result = currentShapes(token).result();
+    shapes = null;
+    return result;
+  },
+  shapesCancel(token: number): void {
+    if (shapes?.token === token) shapes = null;
   },
   async sensitivity(model: StudioModel, targets: string[]): Promise<Elasticity[]> {
     return elasticities(await getKernel(), model, targets);
