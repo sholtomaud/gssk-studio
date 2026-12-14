@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "a830d4437555e65ffbe3e8c33ecff5063d6529af5ec179bb402cfe0a26ddf215",
+  "rootSha256": "457c69650c5797d6e77469a4328dddc0f7c93217dbe802f42282cd1521124d96",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -272,6 +272,11 @@
       "path": "tests/kernel/switch.test.ts",
       "zone": "tests",
       "sha256": "fd1817fea99fb843ef0851ed9452e549e9986dfbe80ca34e6251040990a2f39f"
+    },
+    {
+      "path": "tests/kernel/verification.test.ts",
+      "zone": "tests",
+      "sha256": "5aa29353c58c9dd18ab86262112bf95361ee906f6df431bb392805aef81ea648"
     },
     {
       "path": "tests/unit/assistant-tools.test.ts",

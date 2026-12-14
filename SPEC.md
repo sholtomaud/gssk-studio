@@ -937,6 +937,13 @@ and builds or changes the model with the person.
   turns it off). Only a run inside a container that Chrome cannot sandbox in sets
   `E2E_NO_SANDBOX=1`. Every e2e page reaches only the app's own origin: any other request is
   aborted and fails the test unless the test answers it itself, and a test checks that guard.
+- **NFR-VER-001** The kernel is verified against answers that do not come from it
+  (`tests/kernel/verification.test.ts`, [docs/verification/](docs/verification/README.md)):
+  closed-form solutions (linear drain, steady fill, RC charging, logistic growth, threshold
+  pour), Lotka–Volterra's invariant, mass balance at every step under every method, and an
+  independent solver (SciPy DOP853) on a network using seven of the eight edge logics. Each
+  method's observed order of accuracy is asserted (Euler 1, RK4 4, expm 6 on linear systems).
+  Where the kernel falls short, the test pins today's behaviour and names a K- request.
 - **NFR-PERF-001** First-load JS ≤ 400 kB gzipped, excluding wasm (`npm run bundle-size`).
 - **NFR-PERF-003** The code view's JS ≤ 1,100 kB gzipped, excluding `tsrs.wasm`; loaded on
   demand from `assets/code/`, never precached (ADR 0013).
@@ -1020,6 +1027,27 @@ and builds or changes the model with the person.
   their own k, and a hard cap gets a hidden flow at k = 1/dt to a hidden sink holding what was
   refused. The level can pass the ceiling by up to about one step's inflow, and a hard cap's
   refused inflow has already left its origin, so an upstream storage is not credited back.
+
+- **K-15** `expm` adds a `constant`-logic inflow outside the exponential, so a tank filled at a
+  steady rate is integrated at first order: on dV/dt = 3 − 0.5V at dt = 0.1, `expm` is 0.06 off
+  at t = 1 where RK4 is 7e-8 off and Euler 0.03 off. The same inflow written as `linear` from a
+  source is exact to rounding. Request: integrate a constant inflow inside the exponential
+  (augment the state with a unit column, or use φ₁(A·dt)). `tests/kernel/verification.test.ts`
+  pins it.
+- **K-16** `auto` keeps the `expm` result on any step where it agrees with RK4 within
+  `solver_tolerance` (1e-6 relative). That test is per step, not per run, so a smaller step lets
+  more first-order `expm` steps through: on the verification network (limit, interaction,
+  subtract, reversible, ratio), `auto` is 2e-9 off the reference at dt = 0.01 but 3e-4 off at
+  dt = 0.001. Shrinking the step makes the default method less accurate. Request: scale the
+  acceptance test with the step (a local error per unit time), or fall back to RK4 for
+  nonlinear logic, and report which steps used which. Until then the studio's examples use
+  `rk4`; `tests/kernel/verification.test.ts` pins it.
+- **K-17** No logic computes a flow as a power of a level, so Torricelli's law for a tank
+  draining through an orifice, Q = Cd·a·√(2gh), can't be stated, nor any other power law
+  (Manning's equation for a channel, a weir's h^1.5). Request: a `power` logic,
+  F = k·Q_origin^n, with n a parameter, integrated by RK4 and linearised by `expm` as `limit`
+  is. Until then the cistern example drains linearly, and its worksheet shows how to tell the
+  two laws apart from measurements.
 
 ## 18. Repository layout
 
