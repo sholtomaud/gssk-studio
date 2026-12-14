@@ -111,3 +111,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Re-seal with the agentic-uplift version CI pins (schema 1, SHA-256): the SHA-384 lock from a newer local CLI can't be read by the pinned proof-gate
 - **Previous Attestation:** `db2259feebbe29a0bf8c214e898f70630b718156e854b6b6961dc2ea99545180`
 - **Attestation SHA-256:** `e88eca37ee404115a28b3d7dd10aacfb0e057880da6278782e805800540c032f`
+
+## 2026-12-13T23:05:07Z — `bd68788` (PASS)
+
+- **Commit:** `bd68788`
+- **Timestamp:** `2026-12-13T23:05:07Z`
+- **Proof Lock Root SHA-256:** `10118c610f6fdd236853adf48b464bc1d4806309397950bca00b3dfc04e38d7d`
+- **Verdict:** `PASS`
+- **Summary:** Issue #32 part 1: new calibration tests (kernel and e2e) sealed
+- **Previous Attestation:** `e88eca37ee404115a28b3d7dd10aacfb0e057880da6278782e805800540c032f`
+- **Attestation SHA-256:** `e5c88142ead4de6ab11785e5a7ad5ba10d91e4c29ebb774699b0540cfab2f21a`

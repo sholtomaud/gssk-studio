@@ -599,9 +599,11 @@ export class StudioPage extends BaseComponent {
       dlg = document.createElement('calibrate-dialog') as CalibrateDialog;
       this.append(dlg);
     }
-    dlg.onApply = (model) => {
-      this.commit({ model, label: 'Calibrate rates', by: 'calibration' });
-      toast('Calibrated rates applied. Run to see the new fit; undo to go back.');
+    dlg.onApply = (model, onlyRates) => {
+      this.commit({ model, label: 'Calibrate', by: 'calibration' });
+      toast(
+        `Calibrated ${onlyRates ? 'rates' : 'values'} applied. Run to see the new fit; undo to go back.`
+      );
     };
     dlg.open(m);
   }

@@ -101,3 +101,41 @@
   display: grid;
   gap: 6px;
 }
+/* Issue #32: what to fit, grouped, each with optional bounds. */
+:host .rates {
+  max-height: 320px;
+}
+:host fieldset.group {
+  border: none;
+  margin: 0;
+  padding: 0 0 6px;
+  display: grid;
+  gap: 4px;
+}
+:host fieldset.group legend {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 4px 0 2px;
+}
+:host .param {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+}
+:host .param .bounds {
+  display: flex;
+  gap: 4px;
+}
+:host .param .bounds input {
+  width: 64px;
+  font-size: 12px;
+}
+:host .row label.field input[name='holdout'] {
+  width: 80px;
+}
+:host h3 {
+  margin: 0;
+  font-size: 13px;
+}

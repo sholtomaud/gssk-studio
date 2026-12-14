@@ -7,7 +7,12 @@ import pinJson from '../../vendor/gssk/GSSK_PIN.json' with { type: 'json' };
 import { GsskKernel, type GsskPin, type KernelInfo } from '../sim/gssk.ts';
 import { RunSession, runModel, type RunResult } from '../sim/run.ts';
 import type { StudioModel } from '../model/types.ts';
-import { CalibrationSession, type CalibrationResult } from '../fit/calibrate.ts';
+import {
+  CalibrationSession,
+  type CalibrationOptions,
+  type CalibrationResult,
+} from '../fit/calibrate.ts';
+import type { FitParamSpec } from '../fit/parameters.ts';
 import { elasticities, type Elasticity } from '../fit/sensitivity.ts';
 import { ensembleModel, type EnsembleOptions, type EnsembleResult } from '../sim/ensemble.ts';
 import { expose, type Endpoint } from './rpc.ts';
@@ -87,10 +92,11 @@ const api = {
   },
   async calibrateBegin(
     model: StudioModel,
-    edgeIds: string[],
-    maxIterations: number
+    specs: FitParamSpec[],
+    maxIterations: number,
+    options: CalibrationOptions = {}
   ): Promise<number> {
-    const cal = new CalibrationSession(await getKernel(), model, edgeIds, maxIterations);
+    const cal = new CalibrationSession(await getKernel(), model, specs, maxIterations, options);
     calibration = { token: nextToken++, cal };
     return calibration.token;
   },
