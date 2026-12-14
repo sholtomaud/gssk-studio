@@ -171,3 +171,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Add the kernel verification suite (#92): tests/kernel/verification.test.ts
 - **Previous Attestation:** `599be41fef7940470e544a81a989e01eb2bc0db53f3aced286a782b5040c7b88`
 - **Attestation SHA-256:** `b6b330f7ea32c41f196102f0ee6735a8641fcb4f4d16634a07bef6de23255fce`
+
+## 2026-12-14T19:50:16Z — `86f5e75` (PASS)
+
+- **Commit:** `86f5e75`
+- **Timestamp:** `2026-12-14T19:50:16Z`
+- **Proof Lock Root SHA-256:** `c8c8584fddbe2b02a3d4beff3af5d997de0085fd714755a58af123d13a9a2288`
+- **Verdict:** `PASS`
+- **Summary:** Toilet cistern example (#92): add tests/kernel/cistern.test.ts and tests/e2e/cistern.spec.ts; tests/e2e/shell.spec.ts counts 14 examples; run.test.ts snapshot gains the cistern
+- **Previous Attestation:** `b6b330f7ea32c41f196102f0ee6735a8641fcb4f4d16634a07bef6de23255fce`
+- **Attestation SHA-256:** `e0baa0a50d7b2c81f6bf438500a66f81e09b42f75cd848c1f154703b637dc7b4`

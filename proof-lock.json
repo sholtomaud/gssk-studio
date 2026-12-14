@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "457c69650c5797d6e77469a4328dddc0f7c93217dbe802f42282cd1521124d96",
+  "rootSha256": "c8c8584fddbe2b02a3d4beff3af5d997de0085fd714755a58af123d13a9a2288",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -84,6 +84,11 @@
       "sha256": "48c3176451a352b15a5f10fb7dabb930dd78f77af7329c0239d72dc06cffd4f1"
     },
     {
+      "path": "tests/e2e/cistern.spec.ts",
+      "zone": "tests",
+      "sha256": "77f4f8f0f2ca3aa7b896d67e62af4b662390a755cdd88433df2a697aacf60442"
+    },
+    {
       "path": "tests/e2e/code.spec.ts",
       "zone": "tests",
       "sha256": "2de8282066b0dd86474778da8c41a829b8518c919c2a44bc2130e2814f1ef1ee"
@@ -156,7 +161,7 @@
     {
       "path": "tests/e2e/shell.spec.ts",
       "zone": "tests",
-      "sha256": "f69bfd48a9c66d6886d2ccbf051c69b841ba96e7574efbf9f6c8d263c5fff3cb"
+      "sha256": "470eff014635f324e15593d9b887defbd8a86cd290a250d7e75bd35eaf0e9ca8"
     },
     {
       "path": "tests/e2e/solver.spec.ts",
@@ -196,7 +201,7 @@
     {
       "path": "tests/kernel/__snapshots__/run.test.ts.snap",
       "zone": "harness",
-      "sha256": "1642206fe7f517d23df5050a3bd1daf75dd2e8b98795f6f1196f6bd9d2cb8318"
+      "sha256": "4a5bbc26198872c5cd009ac2966df83d57a1f4c73778c920d8cd6a4e7750fc7b"
     },
     {
       "path": "tests/kernel/bills.test.ts",
@@ -222,6 +227,11 @@
       "path": "tests/kernel/capacity.test.ts",
       "zone": "tests",
       "sha256": "1fa9601878eb288c54a781cc1e63c1df6e97dce6a7be00b07a7ac4a90f395bc7"
+    },
+    {
+      "path": "tests/kernel/cistern.test.ts",
+      "zone": "tests",
+      "sha256": "67fdb338a59ecfe79c84a1e874411ee54ae58984e0d3083b205c8edd149cfcaa"
     },
     {
       "path": "tests/kernel/energese.test.ts",
