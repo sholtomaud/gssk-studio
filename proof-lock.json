@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "41fc91041cc59ef0992d529fc05e4275ebec94efec48e726f21df2b3ee49f44f",
+  "rootSha256": "ff279aae5bcbc442816597528a5dfb55ddc80b11d1143dd47c3216c0ded536eb",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -137,6 +137,11 @@
       "path": "tests/e2e/privacy.spec.ts",
       "zone": "tests",
       "sha256": "14058b41a77d9b9f87a8b74dc5e0911dbf17c8ed56542318ccfea1b3af4cde95"
+    },
+    {
+      "path": "tests/e2e/sdmx.spec.ts",
+      "zone": "tests",
+      "sha256": "18495c7433098d588c96fecffc7683e64e240f6ad765c7984312c04800e28044"
     },
     {
       "path": "tests/e2e/shapes.spec.ts",
@@ -422,6 +427,11 @@
       "path": "tests/unit/routes.test.ts",
       "zone": "tests",
       "sha256": "55c9788472ddc82569d7f9412ed4e34b00a856b6d54bad10c18e301c1eedda9c"
+    },
+    {
+      "path": "tests/unit/sdmx.test.ts",
+      "zone": "tests",
+      "sha256": "d83902ea85815731fc83abc17d5b226aeb16db56baab96c797bffb39ec5f7de0"
     },
     {
       "path": "tests/unit/solver-explain.test.ts",

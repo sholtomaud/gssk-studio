@@ -141,3 +141,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Give the shape-comparison e2e test the time its search needs.
 - **Previous Attestation:** `dc96e234619313cc66e55ccbfe550b951bbf4da144a6c4e5dc2dbb2c64df07ea`
 - **Attestation SHA-256:** `2cf0a0a5e2c7f682be7ec1c40480cdaefd115bd7f21718284e84a241871a187a`
+
+## 2026-12-14T07:44:29Z — `988d41a` (PASS)
+
+- **Commit:** `988d41a`
+- **Timestamp:** `2026-12-14T07:44:29Z`
+- **Proof Lock Root SHA-256:** `ff279aae5bcbc442816597528a5dfb55ddc80b11d1143dd47c3216c0ded536eb`
+- **Verdict:** `PASS`
+- **Summary:** Import a downloaded SDMX-CSV file (ABS Data Explorer, Eurostat) as observations (#32, ADR 0028): new unit and e2e tests and a synthetic fixture.
+- **Previous Attestation:** `2cf0a0a5e2c7f682be7ec1c40480cdaefd115bd7f21718284e84a241871a187a`
+- **Attestation SHA-256:** `3f12da7ffadd7768add544c6482b93bf96e513a8f3da37254cd9b02c850e82d2`

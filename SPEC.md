@@ -678,6 +678,20 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   punctuation ignored), or a sensed flow's id, is compared with it; others stay unmapped until a
   target is picked. Series live in the model's `_observations` (never sent to the kernel), follow
   renames, and lose their target when it is deleted. A non-numeric time names its row.
+- **FR-OBS-003** An **SDMX-CSV** file (issue #32, ADR 0028) is recognised by its TIME_PERIOD and
+  OBS_VALUE columns and read by its periods instead: what the ABS Data Explorer downloads and the
+  ABS Data API returns (`application/vnd.sdmx.data+csv`, codes only or `labels=both`), and
+  SDMX-CSV 2 from Eurostat or the OECD. Each distinct combination of dimensions is one series,
+  named by the dimension labels that tell the series apart (one series takes the dataset's name).
+  Periods (2024, 2024-S1, 2024-Q3, 2024-04, 2024-M04, 2024-W05, 2024-04-17, 2024-D107) are timed
+  from the earliest, which lands on t_start, in the run's time unit: calendar months and years
+  for month-based periods, days otherwise; without a time unit, in the data's own periods. The
+  toast says which. Values are multiplied out by UNIT_MULT; a currency UNIT_MEASURE (AUD) or a
+  percentage becomes the series' unit, others are left off. A blank OBS_VALUE is missing, a row
+  marked deleted (ACTION D) is skipped, and an unreadable period names its row. It is a file the
+  person downloaded: nothing is fetched (NFR-PRIV-003), and real data stays out of the
+  repository (the fixture is synthetic, shaped like the ABS Monthly Household Spending
+  Indicator).
 - **FR-OBS-002** Observations are drawn over the series they measure as hollow markers in its
   colour (hollow vs line as the second encoding), with a "○ observed" key.
 - **FR-FIT-001** Fit view in Results: for each compared series, the run is linearly interpolated

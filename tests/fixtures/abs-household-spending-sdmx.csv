@@ -1,0 +1,9 @@
+DATAFLOW,MEASURE: Measure,CATEGORY: Spending category,TSEST: Adjustment Type,REGION: Region,FREQ: Frequency,TIME_PERIOD: Time Period,OBS_VALUE,UNIT_MEASURE: Unit of Measure,UNIT_MULT: Unit of Multiplier,OBS_STATUS: Observation Status
+ABS:HSI_M(1.0.0): Household Spending Indicator (synthetic),HSI: Household spending,ELEC: Electricity,20: Seasonally Adjusted,AUS: Australia,M: Monthly,2024-01,1.21,AUD: Australian Dollars,9: Billions,
+ABS:HSI_M(1.0.0): Household Spending Indicator (synthetic),HSI: Household spending,ELEC: Electricity,20: Seasonally Adjusted,AUS: Australia,M: Monthly,2024-02,1.18,AUD: Australian Dollars,9: Billions,
+ABS:HSI_M(1.0.0): Household Spending Indicator (synthetic),HSI: Household spending,ELEC: Electricity,20: Seasonally Adjusted,AUS: Australia,M: Monthly,2024-03,1.25,AUD: Australian Dollars,9: Billions,
+ABS:HSI_M(1.0.0): Household Spending Indicator (synthetic),HSI: Household spending,ELEC: Electricity,20: Seasonally Adjusted,AUS: Australia,M: Monthly,2024-04,1.31,AUD: Australian Dollars,9: Billions,p: Provisional
+ABS:HSI_M(1.0.0): Household Spending Indicator (synthetic),HSI: Household spending,WATER: Water and sewerage,20: Seasonally Adjusted,AUS: Australia,M: Monthly,2024-01,0.42,AUD: Australian Dollars,9: Billions,
+ABS:HSI_M(1.0.0): Household Spending Indicator (synthetic),HSI: Household spending,WATER: Water and sewerage,20: Seasonally Adjusted,AUS: Australia,M: Monthly,2024-02,0.43,AUD: Australian Dollars,9: Billions,
+ABS:HSI_M(1.0.0): Household Spending Indicator (synthetic),HSI: Household spending,WATER: Water and sewerage,20: Seasonally Adjusted,AUS: Australia,M: Monthly,2024-03,,AUD: Australian Dollars,9: Billions,
+ABS:HSI_M(1.0.0): Household Spending Indicator (synthetic),HSI: Household spending,WATER: Water and sewerage,20: Seasonally Adjusted,AUS: Australia,M: Monthly,2024-04,0.45,AUD: Australian Dollars,9: Billions,p: Provisional

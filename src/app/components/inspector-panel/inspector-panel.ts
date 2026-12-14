@@ -124,6 +124,7 @@ import { symbolIcon } from '../../symbol-icon.ts';
 import { findLoose, looseGaps } from '../../../model/flows.ts';
 import { el, formatNumber, icon, iconButton, svg, toast } from '../../ui.ts';
 import { observationsFromCsv, observationTargets } from '../../../fit/observations.ts';
+import { isSdmxCsv, observationsFromSdmx } from '../../../fit/sdmx.ts';
 import type { EditDetail, Playback } from '../diagram-canvas/diagram-canvas.ts';
 import { switchState } from '../../../model/switch.ts';
 import {
@@ -2096,13 +2097,19 @@ export class InspectorPanel extends BaseComponent {
       file.value = '';
       if (!f) return;
       try {
-        const added = observationsFromCsv(await f.text(), cur(), f.name);
+        const text = await f.text();
+        // Issue #32: an SDMX-CSV download (ABS Data Explorer, Eurostat…) is read by its periods.
+        const sdmx = isSdmxCsv(text) ? observationsFromSdmx(text, cur(), f.name) : null;
+        const added = sdmx ? sdmx.series : observationsFromCsv(text, cur(), f.name);
         const next = cloneModel(cur());
         next._observations = [...(next._observations ?? []), ...added];
         this.emit(next, `Import ${f.name}`);
         const unmapped = added.filter((o) => !o.target).length;
+        const timing = sdmx
+          ? ` SDMX periods from ${sdmx.origin} at t = ${formatNumber(cur().config.t_start)}, in ${sdmx.timeUnit}s.`
+          : '';
         toast(
-          `Imported ${added.length} series from ${f.name}${unmapped ? `; ${unmapped} need a target` : ''}.`
+          `Imported ${added.length} series from ${f.name}${unmapped ? `; ${unmapped} need a target` : ''}.${timing}`
         );
         this.renderForm(true);
       } catch (err) {
