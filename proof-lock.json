@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "ff279aae5bcbc442816597528a5dfb55ddc80b11d1143dd47c3216c0ded536eb",
+  "rootSha256": "a830d4437555e65ffbe3e8c33ecff5063d6529af5ec179bb402cfe0a26ddf215",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -57,6 +57,11 @@
       "path": "tests/e2e/backup.spec.ts",
       "zone": "tests",
       "sha256": "e19e4844b3afc1f462e17c8423bf6f7c81c8bf731a0e3b1ff19faa5975522cde"
+    },
+    {
+      "path": "tests/e2e/bills.spec.ts",
+      "zone": "tests",
+      "sha256": "0ea2cb329750c6ebd66411ceed6da26d1b857cc2e0484dda20cc00f455b1e8d8"
     },
     {
       "path": "tests/e2e/calibrate-params.spec.ts",
@@ -151,7 +156,7 @@
     {
       "path": "tests/e2e/shell.spec.ts",
       "zone": "tests",
-      "sha256": "d0b3cbbb46ae740e9869005d1f24450292cf62e121c8afcba8db0fdc925d54c4"
+      "sha256": "f69bfd48a9c66d6886d2ccbf051c69b841ba96e7574efbf9f6c8d263c5fff3cb"
     },
     {
       "path": "tests/e2e/solver.spec.ts",
@@ -191,7 +196,12 @@
     {
       "path": "tests/kernel/__snapshots__/run.test.ts.snap",
       "zone": "harness",
-      "sha256": "67d9a2013913db849699728261ec3514502072679873c0b5ee0625155518026e"
+      "sha256": "1642206fe7f517d23df5050a3bd1daf75dd2e8b98795f6f1196f6bd9d2cb8318"
+    },
+    {
+      "path": "tests/kernel/bills.test.ts",
+      "zone": "tests",
+      "sha256": "77f420a0e19ff9126e13116d8c0937a1fb0b70b7072f1419eab32096ab187dc3"
     },
     {
       "path": "tests/kernel/calibrate-params.test.ts",
