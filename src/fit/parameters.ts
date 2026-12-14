@@ -3,7 +3,8 @@
  * input is named by its provenance key (§5.7, `provenance.ts`), so an applied
  * fit marks exactly what it changed:
  *
- * - `edge:{id}:params.k`, a flow's rate;
+ * - `edge:{id}:params.k`, a flow's rate, and `node:{id}:params.k`, the rate a
+ *   switch passes while on (k·Q of what it draws from);
  * - `edge:{id}:params.threshold` and `node:{id}:params.threshold`;
  * - `node:{id}:value`, a storage's starting level or a source's or constant's
  *   held value (unforced only: a forcing overrides it);
@@ -123,6 +124,14 @@ export function candidateParams(m: StudioModel): FitParam[] {
       out.push({
         key: `edge:${e.id}:params.k`,
         label: `rate k of ${e.id}`,
+        group: 'rates',
+        scale: 'log',
+      });
+  for (const n of m.nodes)
+    if (n.type === 'switch' && (n.params?.k ?? 0) > 0)
+      out.push({
+        key: `node:${n.id}:params.k`,
+        label: `rate k of ${name(n.id)}`,
         group: 'rates',
         scale: 'log',
       });

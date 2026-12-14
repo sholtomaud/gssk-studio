@@ -8,8 +8,10 @@ different evidence.
    real-world data. Pick problems whose answers are known without the kernel, run them, and
    compare. That is this folder and `tests/kernel/verification.test.ts` (NFR-VER-001).
 2. **Validation: do those equations describe the real thing?** This needs measurements, and a
-   prediction checked against data the model was not fitted to. That is the toilet cistern
-   example and its worksheet.
+   prediction checked against data the model was not fitted to. That is the **Toilet cistern**
+   example and its at-home worksheet, [cistern-worksheet.tex](cistern-worksheet.tex)
+   (`pdflatex cistern-worksheet.tex`; plain LaTeX, so it moves into the studio's article editor
+   when M11 lands).
 
 A kernel that passes verification can still run a wrong model perfectly. A model that matches
 data on a kernel that fails verification matches it by accident.
