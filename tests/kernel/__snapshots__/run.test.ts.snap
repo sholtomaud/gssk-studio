@@ -1,5 +1,18 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`running models (FR-SIM-001) > runs the bills example cleanly and reproducibly 1`] = `
+{
+  "bank": 5299.9999,
+  "electricity": 5400,
+  "groceries": 21600,
+  "month": 1,
+  "rent": 64800,
+  "retailer": 150,
+  "salary": 5200,
+  "savings": 92100,
+}
+`;
+
 exports[`running models (FR-SIM-001) > runs the budget example cleanly and reproducibly 1`] = `
 {
   "bank": 18693.706,

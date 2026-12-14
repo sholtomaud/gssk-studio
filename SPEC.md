@@ -610,7 +610,12 @@ boundaries and layout are not in it.
 - **FR-LIB-002** Examples, each opened as a copy: grassland food chain (producer, consumer,
   work gate), predator–prey, reservoir (limit logic), household money, resource economy, and
   among the later ones a **fridge on the grid** and **household water over a week**, each a
-  switch on an example on/off pattern (ADR 0023).
+  switch on an example on/off pattern (ADR 0023). **Household bills (calibrate me)** (issue
+  #32) is the end-to-end calibration example: a guessed flat electricity bill, grocery spend
+  and opening balance, with three years of synthetic monthly bills and bank statements. Compare
+  shapes finds the bill is seasonal (a sine), calibration then recovers the grocery spend and
+  the opening balance, and the third year, held out, validates both
+  (`tests/kernel/bills.test.ts`, `tests/e2e/bills.spec.ts`).
 - **FR-LIB-003** Back up the library outside the browser's storage (issue #68): ask for
   persistent storage on the first save; where the File System Access API exists, write every
   saved change in the background to a folder the person picks (`models/<slug>-<id>.gssk.json`

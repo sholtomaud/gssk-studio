@@ -152,12 +152,22 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Previous Attestation:** `2cf0a0a5e2c7f682be7ec1c40480cdaefd115bd7f21718284e84a241871a187a`
 - **Attestation SHA-256:** `3f12da7ffadd7768add544c6482b93bf96e513a8f3da37254cd9b02c850e82d2`
 
-## 2026-12-14T08:11:53Z — `a8daa3c` (PASS)
+## 2026-12-14T07:58:20Z — `b3862e0` (PASS)
 
-- **Commit:** `a8daa3c`
-- **Timestamp:** `2026-12-14T08:11:53Z`
-- **Proof Lock Root SHA-256:** `aa2a9a83fa032b5174dcbd4184004c486f4597bcd25c5651b20d749d19b8eb34`
+- **Commit:** `b3862e0`
+- **Timestamp:** `2026-12-14T07:58:20Z`
+- **Proof Lock Root SHA-256:** `a830d4437555e65ffbe3e8c33ecff5063d6529af5ec179bb402cfe0a26ddf215`
+- **Verdict:** `PASS`
+- **Summary:** Household bills example calibrated end to end (#32): new kernel and e2e tests; the run snapshot gains the bills example and the shell test counts 13 examples.
+- **Previous Attestation:** `3f12da7ffadd7768add544c6482b93bf96e513a8f3da37254cd9b02c850e82d2`
+- **Attestation SHA-256:** `599be41fef7940470e544a81a989e01eb2bc0db53f3aced286a782b5040c7b88`
+
+## 2026-12-14T19:32:06Z — `9983497` (PASS)
+
+- **Commit:** `9983497`
+- **Timestamp:** `2026-12-14T19:32:06Z`
+- **Proof Lock Root SHA-256:** `457c69650c5797d6e77469a4328dddc0f7c93217dbe802f42282cd1521124d96`
 - **Verdict:** `PASS`
 - **Summary:** Add the kernel verification suite (#92): tests/kernel/verification.test.ts
-- **Previous Attestation:** `3f12da7ffadd7768add544c6482b93bf96e513a8f3da37254cd9b02c850e82d2`
-- **Attestation SHA-256:** `15f176b7b6fee49cf8ed421926a80d99b636a4e051fcb2c74b051ddf11fab74f`
+- **Previous Attestation:** `599be41fef7940470e544a81a989e01eb2bc0db53f3aced286a782b5040c7b88`
+- **Attestation SHA-256:** `b6b330f7ea32c41f196102f0ee6735a8641fcb4f4d16634a07bef6de23255fce`
