@@ -555,6 +555,73 @@ const capacities: StudioModel = {
   _diagram: { boundaries: [] },
 };
 
+/**
+ * Issue #32: a household's bills, to calibrate end to end. Everything is a
+ * guess except the observations, which are synthetic (shaped like a year of
+ * monthly bills and bank statements; NFR-PRIV-002): the electricity bill's
+ * shape, the grocery spend and the opening balance are for calibration to
+ * find. The truth is in tests/kernel/bills.test.ts.
+ */
+const bills: StudioModel = {
+  metadata: {
+    schema_version: 4,
+    name: 'Household bills (calibrate me)',
+    description:
+      'Guessed bills and an opening balance, with three years of synthetic bills and bank statements to calibrate them against.',
+  },
+  // Months.
+  config: { t_start: 0, t_end: 36, dt: 0.05, method: 'rk4' },
+  nodes: [
+    n('salary', 'source', 5200, 100, 260, 'Salary'),
+    n('bank', 'storage', 2000, 360, 260, 'Bank account', 8000),
+    // A guess: a flat $150 a month. The data say otherwise.
+    n('retailer', 'source', 150, 100, 480, 'Electricity retailer'),
+    n('month', 'constant', 1, 360, 600, 'Paid over one month'),
+    n('rent', 'sink', 0, 640, 120, 'Rent'),
+    n('groceries', 'sink', 0, 640, 260, 'Groceries'),
+    n('electricity', 'sink', 0, 640, 400, 'Electricity'),
+    n('savings', 'sink', 0, 360, 460, 'Savings'),
+  ],
+  edges: [
+    f('pay', 'salary', 'bank', 1),
+    bill('rent', 1800),
+    bill('groceries', 600),
+    {
+      id: 'electricity_bill',
+      origin: 'bank',
+      target: 'electricity',
+      logic: 'ratio',
+      params: { k: 1, numerator_node: 'retailer', control_node: 'month' },
+    },
+    // Half of whatever sits in the account is moved to savings each month.
+    f('save', 'bank', 'savings', 0.5),
+  ],
+  _diagram: { boundaries: [] },
+  _observations: [
+    {
+      id: 'electricity_bills',
+      name: 'Electricity bills (synthetic)',
+      target: 'retailer',
+      times: Array.from({ length: 37 }, (_, i) => i),
+      values: [
+        86, 103, 123, 156, 199, 221, 227, 225, 199, 161, 127, 100, 92, 97, 124, 163, 198, 213, 233,
+        220, 202, 164, 121, 99, 93, 101, 126, 161, 201, 228, 228, 218, 200, 158, 122, 98, 89,
+      ],
+    },
+    {
+      id: 'bank_statements',
+      name: 'Bank statements (synthetic)',
+      target: 'bank',
+      times: Array.from({ length: 37 }, (_, i) => i),
+      values: [
+        2988, 3809, 4237, 4505, 4644, 4619, 4657, 4695, 4712, 4741, 4771, 4895, 4858, 4917, 4917,
+        4925, 4908, 4818, 4741, 4738, 4725, 4757, 4805, 4847, 4910, 4944, 4908, 4950, 4863, 4852,
+        4786, 4760, 4748, 4771, 4831, 4906, 4897,
+      ],
+    },
+  ],
+};
+
 export const EXAMPLES: readonly Example[] = [
   {
     id: 'grassland',
@@ -627,6 +694,12 @@ export const EXAMPLES: readonly Example[] = [
     title: capacities.metadata.name,
     summary: capacities.metadata.description ?? '',
     model: capacities,
+  },
+  {
+    id: 'bills',
+    title: bills.metadata.name,
+    summary: bills.metadata.description ?? '',
+    model: bills,
   },
 ];
 
