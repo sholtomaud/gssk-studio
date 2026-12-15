@@ -14,7 +14,17 @@ import { processesOf } from '../model/processes.ts';
 import { transactionOf } from '../model/transactions.ts';
 import { cloneModel, type ModelEdge, type Point, type StudioModel } from '../model/types.ts';
 import type { Issue } from '../model/validate.ts';
-import { boxOf, edgeCurve, pointAt, type Curve, type Shape } from './geometry.ts';
+import {
+  anchor,
+  boxOf,
+  edgeCurve,
+  labelHalfWidth,
+  labelledBox,
+  LANE_GAP,
+  pointAt,
+  type Curve,
+  type Shape,
+} from './geometry.ts';
 
 /** Centre to centre, one rank to the next. */
 export const RANK_GAP = 200;
@@ -24,8 +34,6 @@ export const ROW_GAP = 70;
 export const SINK_DROP = 130;
 /** Clear space overlap removal keeps between symbols. */
 export const CLEARANCE = 16;
-/** A boundary's margin around what it holds. */
-const BOUNDARY_PAD = 36;
 /** How far above the diagram a feedback flow runs. */
 const FEEDBACK_RISE = 70;
 /** Step between candidate bows when routing a flow around a symbol. */
@@ -464,34 +472,127 @@ export function tidyLayout(m: StudioModel, opts: TidyOptions = {}): StudioModel 
   }
   for (const it of items) moveItem(next, it.key, at.get(it.key)!);
 
-  placeChevrons(next, all ? undefined : scope);
-  if (all) {
-    next._diagram.boundaries = next._diagram.boundaries.map((b, i) => {
-      const keys = holds[i] ?? [];
-      if (!keys.length) return b;
-      const s = visibleShapes(next);
-      const boxes = keys.map((k) => {
-        const sh = s.get(k)!;
-        const bx = boxOf(sh);
-        return { x: sh.visual.x, y: sh.visual.y, w: bx.w, h: bx.h };
-      });
-      const x = Math.min(...boxes.map((q) => q.x - q.w)) - BOUNDARY_PAD;
-      const y = Math.min(...boxes.map((q) => q.y - q.h)) - BOUNDARY_PAD;
-      const r = Math.max(...boxes.map((q) => q.x + q.w)) + BOUNDARY_PAD;
-      const btm = Math.max(...boxes.map((q) => q.y + q.h)) + BOUNDARY_PAD;
-      return {
-        ...b,
-        x: Math.round(x),
-        y: Math.round(y),
-        w: Math.round(r - x),
-        h: Math.round(btm - y),
-      };
-    });
-  }
   const back = new Set<string>();
   feedback.forEach((i) => back.add(next.edges[i]!.id));
+  placeChevrons(next, all ? undefined : scope);
   routeFlows(next, all ? undefined : scope, back);
+  if (all && holds.some((keys) => keys.length)) {
+    // Fit each boundary round what it holds, then move what it now covers
+    // out of it. The gates it holds move with the flows, so go round again
+    // until nothing moves.
+    for (let round = 0; round < 12; round++) {
+      next._diagram.boundaries = next._diagram.boundaries.map((b, i) => {
+        const keys = holds[i] ?? [];
+        return keys.length ? { ...b, ...fitBoundary(next, keys) } : b;
+      });
+      if (!clearBoundaries(next, holds)) break;
+      placeChevrons(next);
+      routeFlows(next, undefined, back);
+    }
+  }
   return next;
+}
+
+/** A boundary's margin round the symbols, labels and gates it holds (issue #110). */
+export const BOUNDARY_MARGIN = 28;
+/** Room for a boundary's title, above its margin. */
+const BOUNDARY_TITLE = 20;
+/** Clear space between a boundary and a symbol (with its label) outside it. */
+const BOUNDARY_CLEAR = 24;
+/** Clear space between a boundary and a heat sink below it. */
+const SINK_CLEAR = 56;
+
+/** The label the canvas draws under a visible symbol or packed group. */
+function labelOf(m: StudioModel, key: string): string {
+  const [kind, id] = splitKey(key);
+  if (kind === 'group') return groupsOf(m).find((g) => g.id === id)?.label ?? id;
+  const n = m.nodes.find((x) => x.id === id);
+  return n?.visual.label ?? id;
+}
+
+/** Left, top, right and bottom of what the canvas draws for an item, label included. */
+function drawnExtent(m: StudioModel, key: string, s: Shape) {
+  const b = labelledBox(s, labelOf(m, key));
+  const { x, y } = s.visual;
+  return { l: x - b.w, t: y - b.up, r: x + b.w, b: y + b.down };
+}
+
+/**
+ * The rectangle round the items a boundary holds (issue #110): their symbols
+ * with labels and readings, the work gates and interaction chevrons on flows
+ * into them, an even margin all round and room for the title at the top.
+ */
+function fitBoundary(
+  m: StudioModel,
+  keys: readonly string[]
+): { x: number; y: number; w: number; h: number } {
+  const shapes = visibleShapes(m);
+  const held = new Set(keys);
+  const parts = keys.map((k) => drawnExtent(m, k, shapes.get(k)!));
+  const view = diagramView(m);
+  for (const e of view.edges) {
+    if (e.visual?.process || !e.params.control_node || e.origin === e.target) continue;
+    const ko = ownerKey(m, e.origin);
+    const kt = ownerKey(m, e.target);
+    if (!held.has(kt)) continue;
+    const o = shapes.get(ko);
+    const t = shapes.get(kt);
+    if (!o || !t) continue;
+    const g = pointAt(edgeCurve(e, o, t, laneOf(m, e)), 0.5);
+    parts.push({ l: g.x - 15, t: g.y - 15, r: g.x + 15, b: g.y + 15 });
+  }
+  for (const p of processesOf(m)) {
+    if (!p.target || !m.nodes.some((n) => n.id === p.target)) continue;
+    if (!held.has(ownerKey(m, p.target))) continue;
+    parts.push({ l: p.x - 28, t: p.y - 28, r: p.x + 28, b: p.y + (p.label ? 38 : 28) });
+  }
+  const l = Math.floor(Math.min(...parts.map((q) => q.l)) - BOUNDARY_MARGIN);
+  const t = Math.floor(Math.min(...parts.map((q) => q.t)) - BOUNDARY_MARGIN - BOUNDARY_TITLE);
+  const r = Math.ceil(Math.max(...parts.map((q) => q.r)) + BOUNDARY_MARGIN);
+  const b = Math.ceil(Math.max(...parts.map((q) => q.b)) + BOUNDARY_MARGIN);
+  return { x: l, y: t, w: r - l, h: b - t };
+}
+
+/**
+ * Move each symbol a boundary does not hold out from under it (issue #110):
+ * a source out past its side, anything else the shorter way, so sources stay
+ * outside the system and heat sinks below it. A symbol other than a source
+ * that tidying put in the middle of a boundary joins it instead. True when
+ * something moved or joined.
+ */
+function clearBoundaries(m: StudioModel, holds: string[][]): boolean {
+  let moved = false;
+  m._diagram.boundaries.forEach((bd, i) => {
+    const keys = holds[i];
+    if (!keys?.length) return;
+    const held = new Set(keys);
+    const cx = bd.x + bd.w / 2;
+    const cy = bd.y + bd.h / 2;
+    for (const [k, s] of visibleShapes(m)) {
+      if (held.has(k) || holds.some((ks) => ks.includes(k) && ks !== keys)) continue;
+      const e = drawnExtent(m, k, s);
+      const left = e.r + BOUNDARY_CLEAR - bd.x;
+      const right = bd.x + bd.w - (e.l - BOUNDARY_CLEAR);
+      // A heat sink below sits further off, so the flows into it have room to meet.
+      const below = s.type === 'sink' ? SINK_CLEAR : BOUNDARY_CLEAR;
+      const up = e.b + BOUNDARY_CLEAR - bd.y;
+      const down = bd.y + bd.h - (e.t - below);
+      if (left <= 0.5 || right <= 0.5 || up <= 0.5 || down <= 0.5) continue;
+      const { x, y } = s.visual;
+      if (s.type !== 'source' && x > bd.x && x < bd.x + bd.w && y > bd.y && y < bd.y + bd.h) {
+        // Tidied into the middle of it: it is part of the system now.
+        keys.push(k);
+        moved = true;
+        continue;
+      }
+      const dx = x < cx ? -left : right;
+      const dy = y < cy ? -up : down;
+      const sideways = s.type === 'source' || Math.abs(dx) <= Math.abs(dy);
+      moveItem(m, k, sideways ? { x: x + dx, y } : { x, y: y + dy });
+      moved = true;
+    }
+  });
+  return moved;
 }
 
 /** Each interaction's chevron between its main input and its product (ADR 0018). */
@@ -583,11 +684,20 @@ function routeFlows(m: StudioModel, scope: Set<string> | undefined, back: Set<st
       setBends(e, best!.c1, best!.c2);
       continue;
     }
-    if (hits(edgeCurve(e, o, t, lane), shapes, ends).length === 0) continue;
+    // A transaction's pair is drawn together (FR-TRX-001): keep its default bow when clear.
+    const paired = !!transactionOf(m, e);
+    const odum = odumBends(o, t, lane, labelHalfWidth(labelOf(m, ko)));
+    const g1 = paired ? undefined : odum.c1;
+    const g2 = paired ? undefined : odum.c2;
+    const first = g1 && g2 ? curveWith(e, o, t, lane, g1, g2) : edgeCurve(e, o, t, lane);
+    if (hits(first, shapes, ends).length === 0) {
+      if (g1 && g2) setBends(e, g1, g2);
+      continue;
+    }
     // Bow further out, either side, until it clears.
     const base = edgeCurve(e, o, t, lane);
-    const g1 = { x: base.c1.x - a.x, y: base.c1.y - a.y };
-    const g2 = { x: base.c2.x - b.x, y: base.c2.y - b.y };
+    const h1 = g1 ?? { x: base.c1.x - a.x, y: base.c1.y - a.y };
+    const h2 = g2 ?? { x: base.c2.x - b.x, y: base.c2.y - b.y };
     const ang = Math.atan2(b.y - a.y, b.x - a.x);
     const nx = Math.sin(ang);
     const ny = -Math.cos(ang);
@@ -595,8 +705,8 @@ function routeFlows(m: StudioModel, scope: Set<string> | undefined, back: Set<st
     for (let k = 1; k <= 6; k++) {
       for (const side of [1, -1]) {
         const d = side * k * DETOUR_STEP;
-        const c1 = { x: g1.x + nx * d, y: g1.y + ny * d };
-        const c2 = { x: g2.x + nx * d, y: g2.y + ny * d };
+        const c1 = { x: h1.x + nx * d, y: h1.y + ny * d };
+        const c2 = { x: h2.x + nx * d, y: h2.y + ny * d };
         const n = hits(curveWith(e, o, t, lane, c1, c2), shapes, ends).length;
         if (!best || n < best.n) best = { c1, c2, n };
         if (n === 0) break;
@@ -605,6 +715,72 @@ function routeFlows(m: StudioModel, scope: Set<string> | undefined, back: Set<st
     }
     if (best) setBends(e, best.c1, best.c2);
   }
+}
+
+/** Least length of a flow's handle, so it leaves and arrives cleanly. */
+const MIN_HANDLE = 30;
+
+/**
+ * A forward flow's bends as Odum draws them (issue #110): out of a symbol and
+ * into the next along the way the flow runs, so flows between ranks leave and
+ * arrive level and curve smoothly between rows; a flow into a heat sink comes
+ * down into it from straight above, out of its symbol's bottom corner when
+ * the sink is below and to one side (clear of the label under the symbol),
+ * so flows meeting at a sink converge smoothly. Handles are
+ * nearly half the clear run, for gentle curves rather than kinks. Offsets from
+ * each end's centre, as `edgeCurve` reads them.
+ */
+export function odumBends(o: Shape, t: Shape, lane = 0, labelHalf = 0): { c1: Point; c2: Point } {
+  const a = o.visual;
+  const b = t.visual;
+  const bo = boxOf(o);
+  const bt = boxOf(t);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const sx = Math.sign(dx) || 1;
+  const sy = Math.sign(dy) || 1;
+  const clearX = Math.abs(dx) - bo.w - bt.w;
+  const clearY = Math.abs(dy) - bo.h - bt.h;
+  let c1: Point;
+  let c2: Point;
+  if (t.type === 'sink') {
+    const drop = b.y - bt.h - (a.y + bo.h);
+    // Never longer than the drop, or the curve would loop below the sink's top.
+    const down = Math.min(drop * 0.9, Math.max(MIN_HANDLE, drop * 0.5, Math.abs(dx) * 0.35));
+    // Down from its bottom corner, clear of its label, when the sink is off to one side.
+    const corner = anchor(o, { x: a.x + sx * 100, y: a.y + 100 });
+    // The label's capitals start about 9 below the box (baseline at 18, 12px text).
+    const labelTop = a.y + bo.h + 9;
+    const clears = Math.abs(corner.x - a.x) + (labelTop - corner.y) >= labelHalf;
+    if (drop >= MIN_HANDLE && Math.abs(dx) < bo.w / 2) {
+      c1 = { x: 0, y: down };
+      c2 = { x: 0, y: -down };
+    } else if (drop >= MIN_HANDLE && clears) {
+      c1 = { x: sx * down * 0.75, y: down * 0.75 };
+      c2 = { x: 0, y: -down };
+    } else {
+      // Beside its symbol, or its label in the way: out sideways, round and down into it.
+      c1 = { x: sx * Math.max(MIN_HANDLE, (Math.abs(dx) - bo.w) * 0.55), y: 0 };
+      c2 = { x: 0, y: -Math.max(MIN_HANDLE, Math.min(down, Math.abs(dy) * 0.55)) };
+    }
+  } else if (clearX >= clearY) {
+    const run = Math.max(MIN_HANDLE, clearX * 0.45);
+    c1 = { x: sx * run, y: 0 };
+    c2 = { x: -sx * run, y: 0 };
+  } else {
+    const run = Math.max(MIN_HANDLE, clearY * 0.45);
+    c1 = { x: 0, y: sy * run };
+    c2 = { x: 0, y: -sy * run };
+  }
+  if (lane > 0) {
+    // Parallel flows bow apart, LANE_GAP at their middles, as edgeCurve does.
+    const out = (lane * LANE_GAP * 4) / 3;
+    const ang = Math.atan2(dy, dx);
+    const n = { x: Math.sin(ang) * out, y: -Math.cos(ang) * out };
+    c1 = { x: c1.x + n.x, y: c1.y + n.y };
+    c2 = { x: c2.x + n.x, y: c2.y + n.y };
+  }
+  return { c1, c2 };
 }
 
 function curveWith(e: ModelEdge, o: Shape, t: Shape, lane: number, c1: Point, c2: Point): Curve {

@@ -51,6 +51,27 @@ export function boxOf(s: Shape): { w: number; h: number } {
   return { w: w * c + h * n, h: w * n + h * c };
 }
 
+/**
+ * What the canvas draws round a symbol, about its centre: the box, its port
+ * and input mark to the right, and under it the label (12px) and reading
+ * (11px monospace) at `box.h + 18` and `box.h + 32` (diagram-canvas).
+ */
+export function labelledBox(s: Shape, label: string): { w: number; up: number; down: number } {
+  const b = boxOf(s);
+  const text = labelHalfWidth(label);
+  // A reading such as "123.45" under the label.
+  const reading = (8 * 6.6) / 2;
+  return { w: Math.max(b.w + 14, text, reading), up: b.h, down: b.h + 38 };
+}
+
+/**
+ * Half the width of a symbol's label, estimated: the font is the system's, and
+ * 12px system sans runs 5.4 to 6.5 units a character, so this takes the top.
+ */
+export function labelHalfWidth(label: string): number {
+  return (label.length * 6.5) / 2;
+}
+
 /** `p` turned by `a` radians about the origin. */
 export function rotate(p: Point, a: number): Point {
   const c = Math.cos(a);
