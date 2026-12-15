@@ -14,6 +14,7 @@ import { tidyProcesses } from '../../model/processes.ts';
 import { uniqueId } from '../../model/ids.ts';
 import {
   DEFAULT_CONFIG,
+  controlsOf,
   type Boundary,
   type Carrier,
   type CarrierKind,
@@ -191,6 +192,7 @@ function ordered(e: ModelEdge): ModelEdge {
         }
       : {}),
     ...(v.overflow ? { overflow: true } : {}),
+    ...(v.control_bends ? { control_bends: v.control_bends } : {}),
   };
   return {
     id: e.id,
@@ -427,7 +429,15 @@ export class GsskModel {
         // A flow that is a process's pathway stays one (ADR 0018): code has no word for it.
         const process = old.visual.process;
         const overflow = edge.visual?.overflow;
-        if (ctrl1 || ctrl2 || sensor || transaction || process || overflow) {
+        // A control line's hand-drawn bend stays, while the flow still reads that control.
+        const reads = controlsOf(edge);
+        const bends = Object.fromEntries(
+          Object.entries(old.visual.control_bends ?? {})
+            .filter(([c]) => reads.includes(c))
+            .map(([c, b]) => [c, { ...b }])
+        );
+        const shaped = Object.keys(bends).length > 0;
+        if (ctrl1 || ctrl2 || sensor || transaction || process || overflow || shaped) {
           edge.visual = {
             ...(ctrl1 ? { ctrl1: { ...ctrl1 } } : {}),
             ...(ctrl2 ? { ctrl2: { ...ctrl2 } } : {}),
@@ -435,6 +445,7 @@ export class GsskModel {
             ...(transaction ? { transaction } : {}),
             ...(process ? { process: { ...process } } : {}),
             ...(overflow ? { overflow: true } : {}),
+            ...(shaped ? { control_bends: bends } : {}),
           };
         }
       }

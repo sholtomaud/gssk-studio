@@ -344,10 +344,11 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   at the free grid spot nearest the viewport centre, preferring one in view, and pans just enough
   to show it; drag places it where dropped.
 - **FR-EDIT-002** Select, move (grid 10), delete (Delete/Backspace), nudge (arrows, Shift ×5).
-- **FR-EDIT-003** Wire: drag from a node's port onto another node to add a flow; onto a flow to
-  make the node that flow's control: the flow becomes the product of an interaction process with
-  that control, only read, and a used-energy pathway (FR-EDIT-015); onto a process's chevron to
-  wire into it.
+- **FR-EDIT-003** Wire: drag from a node's port onto another node to add a flow; onto a gated
+  flow (logic interaction, ratio, subtract or limit) to draw a control line into its gate
+  (FR-EDIT-019); onto any other flow to make the node that flow's control: the flow becomes the
+  product of an interaction process with that control, only read, and a used-energy pathway
+  (FR-EDIT-015); onto a process's chevron to wire into it.
   Self-loops are refused. A symbol takes any number of flows in and out, and a second flow
   between the same two symbols is a parallel pathway, as Odum draws them: its own logic and
   rate, added by the kernel. Each further parallel flow bows 24 units further out, so all can be
@@ -426,6 +427,14 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   half of a transaction refuses, saying why. A loose flow is an error (FR-VAL-001), is never sent to
   the kernel, and is kept in `_diagram.flows` so it survives saving. A flow type dropped onto a
   flow sets what it carries (undoable). Wiring from a port (FR-EDIT-003) is unchanged.
+- **FR-EDIT-019** Control lines (ADR 0029). Odum's feedback pathway, from a node into a flow's
+  gate or a process's chevron, is an object of its own: click to select it, drag its bend handle
+  to reshape it (kept as an offset from the gate or chevron, diagram data only), Delete or the
+  inspector's **Delete control line** to remove it. Drawing one (FR-EDIT-003) wires the node into
+  the flow's equation as a control; deleting it unwires the node, and a flow left without the
+  control its logic needs (interaction, ratio, subtract) becomes linear, as when the node is
+  deleted. A second control on a one-control logic (ratio, subtract, limit) is refused with a
+  hint; an interaction takes up to eight.
 - **FR-EDIT-018** Tidy diagram (issue #31), in the energese style. The toolbar's **Tidy** button
   (and the assistant's `tidy_layout`) ranks symbols by depth from the sources, the stand-in for
   transformity until quality accounting reaches the studio: sources on the left, each symbol a

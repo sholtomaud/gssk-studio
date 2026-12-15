@@ -30,3 +30,4 @@
 | [0026](0026-calibrate-more-than-rates.md)                       | Calibration fits any input by its provenance key, with bounds and a hold-out       |
 | [0027](0027-choose-an-input-shape-by-aic.md)                    | An input's shape is chosen by fitting each waveform and ranking by AIC             |
 | [0028](0028-import-sdmx-csv-files.md)                           | Public data arrives as a downloaded SDMX-CSV file, read by its periods             |
+| [0029](0029-control-lines-are-diagram-objects.md)               | A control line is an object: drawn, selected, reshaped and deleted                 |
