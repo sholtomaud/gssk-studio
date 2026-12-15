@@ -75,6 +75,14 @@ import {
   setProduct,
   wireIn,
 } from '../../../model/processes.ts';
+import { controlsOf } from '../../../model/types.ts';
+import {
+  acceptsControl,
+  addFlowControl,
+  controlBend,
+  setControlBend,
+  type ControlLine,
+} from '../../../model/control-lines.ts';
 import type {
   Carrier,
   Group,
@@ -203,6 +211,8 @@ type Drag =
   | { kind: 'pan'; start: Point; view: { x: number; y: number }; moved: boolean }
   | { kind: 'wire'; from: string; to: Point }
   | { kind: 'ctrl'; edgeId: string; which: 1 | 2; key: string }
+  /** Reshaping a control line by its bend handle. */
+  | { kind: 'bend'; line: ControlLine; key: string }
   | { kind: 'boundary'; id: string; offset: Point; key: string; moved: boolean }
   | { kind: 'resize'; id: string; key: string }
   /** Turning by the knob: the pointer's angle and the symbol's turn when the drag began. */
@@ -217,6 +227,22 @@ type Drag =
    * which comes off its symbol once the pointer moves.
    */
   | { kind: 'flow-end'; id: string; end: FlowEnd; key: string; start: Point; moved: boolean };
+
+/** A control line's identity as element attributes, and back. */
+function lineAttrs(line: ControlLine): Record<string, string> {
+  return {
+    'data-control-on': line.on,
+    'data-control-id': line.id,
+    'data-control-node': line.node,
+  };
+}
+function lineOf(el: Element): ControlLine {
+  return {
+    on: el.getAttribute('data-control-on') === 'process' ? 'process' : 'edge',
+    id: el.getAttribute('data-control-id') ?? '',
+    node: el.getAttribute('data-control-node') ?? '',
+  };
+}
 
 export class DiagramCanvas extends BaseComponent {
   private _model: StudioModel | null = null;
@@ -746,14 +772,26 @@ export class DiagramCanvas extends BaseComponent {
     pr.controls.forEach((c, i) => {
       if (!findNode(m, c.node)) return;
       const entry = { x: pr.x - 4 + i * 8, y: pr.y - 13 };
-      const bend = { x: entry.x + 26, y: entry.y - 55 };
-      const s = anchor(shape(c.node), bend);
-      path(
-        `M${at(s)} Q${at(bend)} ${at(entry)}`,
-        c.used ? 'line' : 'control',
-        ways.uses.get(c.node),
-        c.used ? 'arrow' : 'control-arrow'
+      // Where it was drawn, or curving in from above.
+      const bend = c.bend
+        ? { x: pr.x + c.bend.x, y: pr.y + c.bend.y }
+        : { x: entry.x + 26, y: entry.y - 55 };
+      const edge = ways.uses.get(c.node);
+      const kind = edge ? kindOfCarrierId(m, edge.carrier) : undefined;
+      const pg = svg('g', { class: `edge process-path${kind ? ` kind-${kind}` : ''}` });
+      pg.append(
+        this.controlLine(
+          m,
+          { on: 'process', id: pr.id, node: c.node },
+          anchor(shape(c.node), bend),
+          bend,
+          entry,
+          c.used ? 'line' : 'control',
+          c.used ? 'arrow' : 'control-arrow'
+        )
       );
+      if (edge) this.edgeEls.set(edge.id, pg);
+      g.append(pg);
     });
     const mark = svg('text', { class: 'op-mark', x: pr.x + 3, y: pr.y + 4 });
     mark.textContent = opMark(pr);
@@ -1007,7 +1045,7 @@ export class DiagramCanvas extends BaseComponent {
 
   /** Where on a flow its transaction diamond sits: clear of a gate or sensor at the middle. */
   private diamondT(m: StudioModel, e: ModelEdge): number {
-    const control = e.params.control_node ? findNode(m, e.params.control_node) : undefined;
+    const control = controlsOf(e).some((c) => findNode(m, c));
     return control || e.visual?.sensor ? 0.64 : 0.5;
   }
 
@@ -1064,6 +1102,82 @@ export class DiagramCanvas extends BaseComponent {
     return edgeCurve(e, o, t, this.laneOf(m, e));
   }
 
+  /**
+   * One control line into a flow's gate: from the control's symbol, bending
+   * out to its side of the flow (or where it was drawn), into the gate. Its
+   * own object: selectable, with a bend handle when selected.
+   */
+  private flowControlLine(
+    m: StudioModel,
+    e: ModelEdge,
+    node: string,
+    mid: Point,
+    tan: Point,
+    lane: number
+  ): SVGElement {
+    const line: ControlLine = { on: 'edge', id: e.id, node };
+    const shape = this.shapeOf(m, ownerOf(m, node));
+    const len = Math.hypot(tan.x, tan.y) || 1;
+    const t = { x: tan.x / len, y: tan.y / len };
+    let n = { x: -t.y, y: t.x };
+    const drawn = controlBend(m, line);
+    const bend = drawn
+      ? { x: mid.x + drawn.x, y: mid.y + drawn.y }
+      : (() => {
+          if ((shape.visual.x - mid.x) * n.x + (shape.visual.y - mid.y) * n.y < 0)
+            n = { x: -n.x, y: -n.y };
+          return { x: mid.x + n.x * 55 + t.x * lane * 30, y: mid.y + n.y * 55 + t.y * lane * 30 };
+        })();
+    // It enters the gate on the side its bend is on.
+    if ((bend.x - mid.x) * n.x + (bend.y - mid.y) * n.y < 0) n = { x: -n.x, y: -n.y };
+    const end = { x: mid.x + n.x * 11 + t.x * lane * 6, y: mid.y + n.y * 11 + t.y * lane * 6 };
+    return this.controlLine(m, line, anchor(shape, bend), bend, end, 'control', 'control-arrow');
+  }
+
+  /** A control line's group: its hit area, its curve, and when selected its bend handle. */
+  private controlLine(
+    m: StudioModel,
+    line: ControlLine,
+    start: Point,
+    bend: Point,
+    end: Point,
+    cls: 'line' | 'control',
+    marker: 'arrow' | 'control-arrow'
+  ): SVGElement {
+    const s = this._selection;
+    const selected =
+      s?.kind === 'control' && s.on === line.on && s.id === line.id && s.node === line.node;
+    const at = (q: Point) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`;
+    const d = `M${at(start)} Q${at(bend)} ${at(end)}`;
+    const g = svg('g', {
+      class: `control-line${selected ? ' selected' : ''}`,
+      'data-control': `${line.id}:${line.node}`,
+      ...lineAttrs(line),
+    });
+    const title = svg('title');
+    const name = findNode(m, line.node)?.visual.label ?? line.node;
+    title.textContent = `Control: ${name}'s level is read here. Click to select; drag its handle to reshape.`;
+    g.append(
+      svg('path', { class: 'control-hit', d }),
+      svg('path', { class: cls, d, 'marker-end': `url(#${marker})` }),
+      title
+    );
+    if (selected)
+      this.layers.overlay.append(
+        svg('line', { class: 'handle-line', x1: start.x, y1: start.y, x2: bend.x, y2: bend.y }),
+        svg('line', { class: 'handle-line', x1: end.x, y1: end.y, x2: bend.x, y2: bend.y }),
+        svg('circle', {
+          class: 'handle',
+          'data-control-bend': `${line.id}:${line.node}`,
+          ...lineAttrs(line),
+          cx: bend.x,
+          cy: bend.y,
+          r: 5,
+        })
+      );
+    return g;
+  }
+
   private renderEdge(m: StudioModel, e: ModelEdge): void {
     const curve = this.curveOf(m, e);
     if (!curve) return;
@@ -1084,31 +1198,19 @@ export class DiagramCanvas extends BaseComponent {
         'marker-end': e.logic === 'reversible' ? undefined : 'url(#arrow)',
       })
     );
-    const control = e.params.control_node ? findNode(m, e.params.control_node) : undefined;
+    const controls = controlsOf(e).filter((c) => findNode(m, c));
+    const control = controls.length ? findNode(m, controls[0]!) : undefined;
     if (control) {
       const mid = pointAt(curve, 0.5);
       // The gate points along its flow, as Odum draws the interaction (left to right).
       const tan = tangentAt(curve, 0.5);
       const angle = (Math.atan2(tan.y, tan.x) * 180) / Math.PI;
-      // The control enters the gate from its own side as a solid curve with an arrow,
+      // Each control enters the gate from its own side as a solid curve with an arrow,
       // Odum's feedback pathway; dashes are for money (ADR 0015).
-      const shape = this.shapeOf(m, ownerOf(m, control.id));
-      const len = Math.hypot(tan.x, tan.y) || 1;
-      let nx = -tan.y / len;
-      let ny = tan.x / len;
-      if ((shape.visual.x - mid.x) * nx + (shape.visual.y - mid.y) * ny < 0) {
-        nx = -nx;
-        ny = -ny;
-      }
-      const end = { x: mid.x + nx * 11, y: mid.y + ny * 11 };
-      const bend = { x: mid.x + nx * 55, y: mid.y + ny * 55 };
-      const start = anchor(shape, bend);
+      controls.forEach((c, i) =>
+        g.append(this.flowControlLine(m, e, c, mid, tan, i - (controls.length - 1) / 2))
+      );
       g.append(
-        svg('path', {
-          class: 'control',
-          d: `M${start.x},${start.y} Q${bend.x},${bend.y} ${end.x},${end.y}`,
-          'marker-end': 'url(#control-arrow)',
-        }),
         svg('use', {
           class: 'gate',
           href: '#odum-gate',
@@ -1774,7 +1876,15 @@ export class DiagramCanvas extends BaseComponent {
     const node = target.closest('[data-node]');
     const edge = target.closest('[data-edge]');
     const boundary = target.closest('[data-boundary]');
-    if (productPort) {
+    // A control line, or its bend handle, before the flow or chevron it belongs to.
+    const bendHandle = target.closest('[data-control-bend]');
+    const controlLine = target.closest('[data-control]');
+    if (bendHandle) {
+      this.drag = { kind: 'bend', line: lineOf(bendHandle), key };
+    } else if (controlLine) {
+      this.select({ kind: 'control', ...lineOf(controlLine) });
+      return;
+    } else if (productPort) {
       this.drag = {
         kind: 'product',
         id: productPort.getAttribute('data-process-out') ?? '',
@@ -1977,6 +2087,26 @@ export class DiagramCanvas extends BaseComponent {
         });
         break;
       }
+      case 'bend': {
+        // Held as an offset from its gate (mid-flow) or chevron, so it moves with them.
+        let from: Point | undefined;
+        if (d.line.on === 'process') {
+          const pr = findProcess(m, d.line.id);
+          from = pr && { x: pr.x, y: pr.y };
+        } else {
+          const edge = findEdge(m, d.line.id);
+          const c = edge && this.curveOf(m, edge);
+          from = c && pointAt(c, 0.5);
+        }
+        if (!from) break;
+        this.emit({
+          model: setControlBend(m, d.line, { x: p.x - from.x, y: p.y - from.y }),
+          label: 'Shape control line',
+          coalesce: d.key,
+          select: { kind: 'control', ...d.line },
+        });
+        break;
+      }
       case 'ctrl': {
         const edge = m.edges.find((x) => x.id === d.edgeId);
         const c = edge && this.curveOf(m, edge);
@@ -2114,8 +2244,20 @@ export class DiagramCanvas extends BaseComponent {
             label: `Connect ${d.from} → ${nodeId}`,
             select: { kind: 'edge', id },
           });
+      } else if (edgeId && findEdge(m, edgeId) && acceptsControl(findEdge(m, edgeId)!)) {
+        // A symbol dropped onto a gated flow is wired into its equation as a control:
+        // Odum's feedback, such as a float valve reading its tank's level.
+        const { model, refused } = addFlowControl(m, edgeId, d.from);
+        if (refused)
+          this.dispatchEvent(new CustomEvent('diagram-hint', { detail: refused, bubbles: true }));
+        else
+          this.emit({
+            model,
+            label: `${d.from} controls ${edgeId}`,
+            select: { kind: 'control', on: 'edge', id: edgeId, node: d.from },
+          });
       } else if (edgeId) {
-        // A symbol dropped onto a flow controls it: the flow becomes a process's
+        // A symbol dropped onto any other flow controls it: the flow becomes a process's
         // product, with the symbol as its control and its used energy to a heat sink.
         const edge = findEdge(m, edgeId);
         const curve = edge && this.curveOf(m, edge);
@@ -2222,7 +2364,10 @@ export class DiagramCanvas extends BaseComponent {
       e.preventDefault();
       this.emit({
         model: removeSelection(m, sel),
-        label: `Delete ${selectionKey(sel)}`,
+        label:
+          sel.kind === 'control'
+            ? `Delete control line ${sel.node} → ${sel.id}`
+            : `Delete ${selectionKey(sel)}`,
         select: null,
       });
       return;

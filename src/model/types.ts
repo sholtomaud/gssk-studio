@@ -186,6 +186,11 @@ export interface EdgeVisual {
   money_default?: boolean;
   /** This flow is its origin's overflow: a spill storage's excess leaves by it (issue #84). */
   overflow?: boolean;
+  /**
+   * A hand-drawn bend for each control line into this flow's gate, by control
+   * node: the curve's bend point as an offset from the gate. Diagram data only.
+   */
+  control_bends?: Record<string, Point>;
 }
 
 /** Which pathway of a process a flow is (ADR 0018). */
@@ -217,12 +222,20 @@ export interface Process {
   /** Where its used energy goes. */
   sink?: string;
   /** The other inputs, from the right: each drawn down in proportion (used) or only read. */
-  controls: { node: string; used: boolean }[];
+  controls: ProcessControl[];
   /**
    * Each pathway's last rate (`product`, `heat`, `use:<control>`), so a
    * pathway the process drops while incomplete comes back with its k.
    */
   rates?: Record<string, number>;
+}
+
+/** One of a process's other inputs: drawn down (used) or only read. */
+export interface ProcessControl {
+  node: string;
+  used: boolean;
+  /** A hand-drawn bend for its line, as an offset from the chevron. */
+  bend?: Point;
 }
 
 /** Odum's transaction: a marking on a flow, paid for by a counter-flow of money. */

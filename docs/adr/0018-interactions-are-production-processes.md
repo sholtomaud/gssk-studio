@@ -73,6 +73,7 @@ Controls are read, never consumed.
 4. **Making one.**
    - Dropping a symbol onto a flow makes the flow the product pathway of a new process, with the
      symbol as a read-only control and a used-energy pathway.
+     (Amended by ADR 0029: onto a gated flow, the symbol is added to the flow's own controls.)
    - The palette's **Interaction** places an empty chevron to wire: the first symbol wired onto it
      becomes the main input, later ones controls; its output port wires the product.
    - The heat sink is the nearest sink below the chevron, or a new one.

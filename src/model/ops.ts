@@ -4,13 +4,19 @@
  * list of snapshots and every operation is unit-testable without a DOM.
  */
 import { symbolFor } from './catalogue.ts';
+import {
+  hasControlLine,
+  removeControlLine,
+  renameBend,
+  unwire,
+  type ControlLine,
+} from './control-lines.ts';
 import { diagramView, findGroup, nodesIn, tidyGroups } from './groups.ts';
 import { uniqueId } from './ids.ts';
 import { renameMarks } from './provenance.ts';
 import { findProcess, removeProcess, renameInProcesses, tidyProcesses } from './processes.ts';
 import {
   cloneModel,
-  controlsOf,
   setControls,
   type Boundary,
   type EdgeLogic,
@@ -36,6 +42,8 @@ export type Selection =
   | { kind: 'group'; id: string }
   /** A combined flow across a packed group's edge. */
   | { kind: 'bundle'; id: string }
+  /** A control line: a flow's or a process's feedback from `node` (control-lines.ts). */
+  | ({ kind: 'control' } & ControlLine)
   | null;
 
 /** Every id the model's things use: a new one must differ from all of them. */
@@ -153,17 +161,7 @@ export function removeNode(m: StudioModel, id: string): StudioModel {
   next.nodes = next.nodes.filter((n) => n.id !== id);
   next.edges = next.edges.filter((e) => e.origin !== id && e.target !== id);
   for (const e of next.edges) {
-    const controls = controlsOf(e);
-    if (controls.includes(id)) {
-      const left = controls.filter((c) => c !== id);
-      setControls(e, left);
-      if (
-        left.length === 0 &&
-        (e.logic === 'interaction' || e.logic === 'ratio' || e.logic === 'subtract')
-      ) {
-        e.logic = 'linear';
-      }
-    }
+    unwire(e, id);
     if (e.params.numerator_node === id) delete e.params.numerator_node;
   }
   for (const n of next.nodes) if (n.params?.price_node === id) delete n.params.price_node;
@@ -215,6 +213,7 @@ export function removeSelection(m: StudioModel, sel: Selection): StudioModel {
   if (sel.kind === 'group') return nodesIn(m, sel.id).reduce(removeNode, m);
   if (sel.kind === 'bundle') return m;
   if (sel.kind === 'process') return removeProcess(m, sel.id);
+  if (sel.kind === 'control') return removeControlLine(m, sel);
   const next = cloneModel(m);
   if (sel.kind === 'flow') {
     next._diagram.flows = (next._diagram.flows ?? []).filter((f) => f.id !== sel.id);
@@ -241,6 +240,7 @@ export function renameNode(m: StudioModel, from: string, to: string): StudioMode
     if (e.params.control_nodes)
       e.params.control_nodes = e.params.control_nodes.map((c) => (c === from ? to : c));
     if (e.params.numerator_node === from) e.params.numerator_node = to;
+    renameBend(e, from, to);
   }
   for (const f of next._diagram.flows ?? []) {
     if (f.origin === from) f.origin = to;
@@ -313,6 +313,7 @@ export function toggleSensor(m: StudioModel, edgeId: string): StudioModel {
 export function selectionKey(sel: Selection): string {
   if (!sel) return 'model';
   if (sel.kind === 'nodes') return `nodes:${[...sel.ids].sort().join(',')}`;
+  if (sel.kind === 'control') return `control:${sel.id}:${sel.node}`;
   return `${sel.kind}:${sel.id}`;
 }
 
@@ -329,6 +330,7 @@ export function pruneSelection(m: StudioModel, sel: Selection): Selection {
   if (sel.kind === 'bundle')
     return diagramView(m).bundles.some((b) => b.id === sel.id) ? sel : null;
   if (sel.kind === 'process') return findProcess(m, sel.id) ? sel : null;
+  if (sel.kind === 'control') return hasControlLine(m, sel) ? sel : null;
   return m._diagram.boundaries.some((b) => b.id === sel.id) ? sel : null;
 }
 

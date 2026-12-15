@@ -74,6 +74,12 @@ import {
 } from '../../../model/money.ts';
 import { setFlowType } from '../../../model/flows.ts';
 import {
+  controlBend,
+  hasControlLine,
+  setControlBend,
+  type ControlLine,
+} from '../../../model/control-lines.ts';
+import {
   addCounterFlow,
   impliedPrice,
   partnerOf,
@@ -384,6 +390,8 @@ export class InspectorPanel extends BaseComponent {
     } else if (s?.kind === 'bundle') {
       const b = diagramView(m).bundles.find((x) => x.id === s.id);
       if (b) return this.bundleForm(m, b.id);
+    } else if (s?.kind === 'control') {
+      if (hasControlLine(m, s)) return this.controlForm(m, s);
     } else if (s?.kind === 'boundary') {
       const b = m._diagram.boundaries.find((x) => x.id === s.id);
       if (b) {
@@ -796,6 +804,83 @@ export class InspectorPanel extends BaseComponent {
   }
 
   /** A combined flow: the flows it stands for, each a link that unpacks to it. */
+  /**
+   * A control line: which node's level it reads, the equation it feeds, and
+   * buttons to reset its shape or delete it, which unwires the node.
+   */
+  private controlForm(m: StudioModel, line: ControlLine): void {
+    const cur = () => this._model ?? m;
+    const name = (id: string) => findNode(m, id)?.visual.label ?? id;
+    const sel: Selection = { kind: 'control', ...line };
+    let into: string;
+    let rate: string;
+    let effect: string;
+    let owner: Selection;
+    if (line.on === 'process') {
+      const pr = findProcess(m, line.id)!;
+      const used = pr.controls.find((c) => c.node === line.node)?.used;
+      into = pr.label ?? pr.id;
+      rate = `interaction ${into}`;
+      effect = `${describeProcess(m, pr)}. ${used ? 'It is used up: drawn down in proportion to production.' : 'It is only read: nothing is drawn down.'}`;
+      owner = { kind: 'process', id: pr.id };
+    } else {
+      const e = findEdge(m, line.id)!;
+      const spec = logicFor(e.logic);
+      into = e.id;
+      rate = `${e.id}, from ${name(e.origin)} to ${name(e.target)},`;
+      effect = `${spec.label}: ${spec.formula}, with Qc the level of ${name(line.node)}. Nothing flows along this line and nothing is drawn down.`;
+      owner = { kind: 'edge', id: e.id };
+    }
+    const show = el('button', {
+      type: 'button',
+      text: line.on === 'process' ? 'Select the interaction' : 'Select the flow',
+    });
+    show.onclick = () => this.selectRef(owner);
+    const reset = el('button', { type: 'button', name: 'reset-control', text: 'Reset shape' });
+    reset.disabled = !controlBend(m, line);
+    reset.onclick = () =>
+      this.emit(setControlBend(cur(), line, null), 'Reset control line', undefined, sel);
+    const del = el(
+      'button',
+      { type: 'button', class: 'danger', name: 'delete-control' },
+      icon('trash'),
+      'Delete control line'
+    );
+    del.onclick = () =>
+      this.emit(
+        removeSelection(cur(), sel),
+        `Delete control line ${line.node} → ${line.id}`,
+        undefined,
+        owner
+      );
+    this.form.append(
+      el(
+        'section',
+        { class: 'control-line' },
+        el(
+          'div',
+          { class: 'kind' },
+          el(
+            'div',
+            {},
+            el('div', { class: 't', text: 'Control line' }),
+            el('div', { class: 's', text: `${name(line.node)} → ${into}` })
+          )
+        ),
+        el('p', {
+          class: 'summary',
+          text: `Odum’s feedback pathway: the rate of ${rate} reads the level of ${name(line.node)}.`,
+        }),
+        el('p', { class: 'formula', text: effect }),
+        el('p', {
+          class: 'hint',
+          text: 'Drag its handle on the canvas to reshape it. Deleting it takes this symbol out of the equation.',
+        }),
+        el('div', { class: 'actions' }, show, reset, del)
+      )
+    );
+  }
+
   private bundleForm(m: StudioModel, bundleId: string): void {
     const b = diagramView(m).bundles.find((x) => x.id === bundleId);
     if (!b) return;
@@ -2569,7 +2654,7 @@ export class InspectorPanel extends BaseComponent {
         needsControl
           ? el('p', {
               class: 'hint',
-              text: 'Or drag from a symbol’s port onto this flow to make it the control.',
+              text: 'Or drag from a symbol’s port onto this flow to draw its control line.',
             })
           : null,
         sensorField,

@@ -14,6 +14,8 @@ import { isCapacityKind } from './capacity.ts';
 import { isProvenanceBy } from './provenance.ts';
 import { uniqueId } from './ids.ts';
 import {
+  controlsOf,
+  type Point,
   DEFAULT_CONFIG,
   EDGE_LOGICS,
   METHODS,
@@ -235,7 +237,15 @@ export function normaliseModel(raw: unknown): ParseResult {
       rpw && str(rpw.id) && (role === 'product' || role === 'heat' || role === 'use')
         ? { id: str(rpw.id)!, role, ...(str(rpw.control) ? { control: str(rpw.control) } : {}) }
         : undefined;
-    if (c1 || c2 || sensor || transaction || process || moneyDefault || overflow) {
+    // A control line's hand-drawn bend, kept only for a control the flow reads.
+    const bends: Record<string, Point> = {};
+    if (isObj(v.control_bends))
+      for (const c of controlsOf(edge)) {
+        const b = pt(v.control_bends[c]);
+        if (b) bends[c] = b;
+      }
+    const hasBends = Object.keys(bends).length > 0;
+    if (c1 || c2 || sensor || transaction || process || moneyDefault || overflow || hasBends) {
       edge.visual = {
         ...(c1 ? { ctrl1: c1 } : {}),
         ...(c2 ? { ctrl2: c2 } : {}),
@@ -244,6 +254,7 @@ export function normaliseModel(raw: unknown): ParseResult {
         ...(process ? { process } : {}),
         ...(moneyDefault ? { money_default: true } : {}),
         ...(overflow ? { overflow: true } : {}),
+        ...(hasBends ? { control_bends: bends } : {}),
       };
     }
     edges.push(edge);
@@ -334,7 +345,14 @@ export function normaliseModel(raw: unknown): ParseResult {
     const controls = (Array.isArray(rp.controls) ? rp.controls : [])
       .filter(isObj)
       .filter((c) => !!str(c.node))
-      .map((c) => ({ node: str(c.node)!, used: c.used === true }));
+      .map((c) => {
+        const b = isObj(c.bend) ? c.bend : undefined;
+        const bend =
+          b && num(b.x) !== undefined && num(b.y) !== undefined
+            ? { x: b.x as number, y: b.y as number }
+            : undefined;
+        return { node: str(c.node)!, used: c.used === true, ...(bend ? { bend } : {}) };
+      });
     processes.push({
       id,
       op,
