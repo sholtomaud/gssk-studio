@@ -438,7 +438,8 @@ export function tidyLayout(m: StudioModel, opts: TidyOptions = {}): StudioModel 
         items
           .filter(
             (it) =>
-              it.role !== 'source' &&
+              // Sources and heat sinks lie outside the system (issue #114).
+              it.role === 'other' &&
               it.x >= b.x &&
               it.x <= b.x + b.w &&
               it.y >= b.y &&
@@ -501,6 +502,8 @@ const BOUNDARY_TITLE = 20;
 const BOUNDARY_CLEAR = 24;
 /** Clear space between a boundary and a heat sink below it. */
 const SINK_CLEAR = 56;
+/** Least space between a raised source's symbol and the boundary's left edge. */
+const SOURCE_GAP = 12;
 
 /** The label the canvas draws under a visible symbol or packed group. */
 function labelOf(m: StudioModel, key: string): string {
@@ -520,7 +523,7 @@ function drawnExtent(m: StudioModel, key: string, s: Shape) {
 /**
  * The rectangle round the items a boundary holds (issue #110): their symbols
  * with labels and readings, the work gates and interaction chevrons on flows
- * into them, an even margin all round and room for the title at the top.
+ * between them, an even margin all round and room for the title at the top.
  */
 function fitBoundary(
   m: StudioModel,
@@ -534,7 +537,8 @@ function fitBoundary(
     if (e.visual?.process || !e.params.control_node || e.origin === e.target) continue;
     const ko = ownerKey(m, e.origin);
     const kt = ownerKey(m, e.target);
-    if (!held.has(kt)) continue;
+    // A gate on a flow in from outside sits on the edge, where the flow crosses it.
+    if (!held.has(kt) || !held.has(ko)) continue;
     const o = shapes.get(ko);
     const t = shapes.get(kt);
     if (!o || !t) continue;
@@ -544,6 +548,8 @@ function fitBoundary(
   for (const p of processesOf(m)) {
     if (!p.target || !m.nodes.some((n) => n.id === p.target)) continue;
     if (!held.has(ownerKey(m, p.target))) continue;
+    if (p.input && m.nodes.some((n) => n.id === p.input) && !held.has(ownerKey(m, p.input)))
+      continue;
     parts.push({ l: p.x - 28, t: p.y - 28, r: p.x + 28, b: p.y + (p.label ? 38 : 28) });
   }
   const l = Math.floor(Math.min(...parts.map((q) => q.l)) - BOUNDARY_MARGIN);
@@ -554,31 +560,48 @@ function fitBoundary(
 }
 
 /**
- * Move each symbol a boundary does not hold out from under it (issue #110):
- * a source out past its side, anything else the shorter way, so sources stay
- * outside the system and heat sinks below it. A symbol other than a source
- * that tidying put in the middle of a boundary joins it instead. True when
- * something moved or joined.
+ * Move each symbol a boundary does not hold out from under it (issues #110,
+ * #114). A heat sink goes out below, with room for the flows into it to meet.
+ * The first source feeding the system goes above it and to its left, as Odum
+ * draws one, with the flow's gate on the boundary's edge; any other source
+ * out past its side. Anything else goes the shorter way, or joins the
+ * boundary when tidying put it in the middle of it. True when something
+ * moved or joined.
  */
 function clearBoundaries(m: StudioModel, holds: string[][]): boolean {
   let moved = false;
+  const go = (k: string, from: Point, to: Point) => {
+    if (Math.abs(to.x - from.x) < 1.5 && Math.abs(to.y - from.y) < 1.5) return;
+    moveItem(m, k, to);
+    moved = true;
+  };
   m._diagram.boundaries.forEach((bd, i) => {
     const keys = holds[i];
     if (!keys?.length) return;
     const held = new Set(keys);
+    const shapes = visibleShapes(m);
+    const raised = raisedSource(m, held, shapes);
+    if (raised) {
+      const s = shapes.get(raised)!;
+      go(raised, s.visual, aboveLeft(m, bd, raised, s));
+    }
     const cx = bd.x + bd.w / 2;
     const cy = bd.y + bd.h / 2;
-    for (const [k, s] of visibleShapes(m)) {
-      if (held.has(k) || holds.some((ks) => ks.includes(k) && ks !== keys)) continue;
+    for (const [k, s] of shapes) {
+      if (k === raised || held.has(k) || holds.some((ks) => ks.includes(k) && ks !== keys))
+        continue;
       const e = drawnExtent(m, k, s);
       const left = e.r + BOUNDARY_CLEAR - bd.x;
       const right = bd.x + bd.w - (e.l - BOUNDARY_CLEAR);
-      // A heat sink below sits further off, so the flows into it have room to meet.
-      const below = s.type === 'sink' ? SINK_CLEAR : BOUNDARY_CLEAR;
+      const sink = s.type === 'sink';
       const up = e.b + BOUNDARY_CLEAR - bd.y;
-      const down = bd.y + bd.h - (e.t - below);
+      const down = bd.y + bd.h - (e.t - (sink ? SINK_CLEAR : BOUNDARY_CLEAR));
       if (left <= 0.5 || right <= 0.5 || up <= 0.5 || down <= 0.5) continue;
       const { x, y } = s.visual;
+      if (sink) {
+        go(k, s.visual, { x, y: y + down });
+        continue;
+      }
       if (s.type !== 'source' && x > bd.x && x < bd.x + bd.w && y > bd.y && y < bd.y + bd.h) {
         // Tidied into the middle of it: it is part of the system now.
         keys.push(k);
@@ -588,11 +611,38 @@ function clearBoundaries(m: StudioModel, holds: string[][]): boolean {
       const dx = x < cx ? -left : right;
       const dy = y < cy ? -up : down;
       const sideways = s.type === 'source' || Math.abs(dx) <= Math.abs(dy);
-      moveItem(m, k, sideways ? { x: x + dx, y } : { x, y: y + dy });
-      moved = true;
+      go(k, s.visual, sideways ? { x: x + dx, y } : { x, y: y + dy });
     }
   });
   return moved;
+}
+
+/** The topmost source with a flow into what a boundary holds, then the leftmost. */
+function raisedSource(
+  m: StudioModel,
+  held: Set<string>,
+  shapes: Map<string, Shape>
+): string | undefined {
+  const feeding = new Set<string>();
+  for (const e of diagramView(m).edges) {
+    const ko = ownerKey(m, e.origin);
+    if (shapes.get(ko)?.type === 'source' && held.has(ownerKey(m, e.target))) feeding.add(ko);
+  }
+  return [...feeding].sort((a, b) => {
+    const p = shapes.get(a)!.visual;
+    const q = shapes.get(b)!.visual;
+    return p.y - q.y || p.x - q.x;
+  })[0];
+}
+
+/**
+ * Where a source sits above a boundary and to its left (issue #114): its
+ * label clear above the top edge and its symbol just left of the left edge,
+ * so the flow comes down and in across that edge, its gate on it.
+ */
+function aboveLeft(m: StudioModel, bd: { x: number; y: number }, key: string, s: Shape): Point {
+  const b = labelledBox(s, labelOf(m, key));
+  return { x: bd.x - boxOf(s).w - SOURCE_GAP, y: bd.y - BOUNDARY_CLEAR - b.down };
 }
 
 /** Each interaction's chevron between its main input and its product (ADR 0018). */
@@ -651,8 +701,16 @@ function hits(curve: Curve, shapes: Map<string, Shape>, ends: Set<string>): stri
 function routeFlows(m: StudioModel, scope: Set<string> | undefined, back: Set<string>): void {
   const view = diagramView(m);
   const shapes = visibleShapes(m);
-  const tops = [...shapes.values()].map((s) => s.visual.y - boxOf(s).h);
-  const top = Math.min(...tops) - FEEDBACK_RISE;
+  // Feedback runs over what lies between its ends, not over the whole diagram:
+  // a source set high to the left (issue #114) does not lift every loop.
+  const topOver = (x1: number, x2: number) => {
+    const lo = Math.min(x1, x2);
+    const hi = Math.max(x1, x2);
+    const tops = [...shapes.values()]
+      .filter((s) => s.visual.x + boxOf(s).w >= lo && s.visual.x - boxOf(s).w <= hi)
+      .map((s) => s.visual.y - boxOf(s).h);
+    return Math.min(...tops) - FEEDBACK_RISE;
+  };
   for (const e of view.edges) {
     if (e.visual?.process) continue;
     const ko = `node:${e.origin}`;
@@ -674,6 +732,7 @@ function routeFlows(m: StudioModel, scope: Set<string> | undefined, back: Set<st
     const runsBack = back.has(e.id) || b.x < a.x - 10;
     if (runsBack && t.type !== 'sink') {
       // Up, back along the top, and down: wider until it clears what is under the arc.
+      const top = topOver(a.x, b.x);
       let best: { c1: Point; c2: Point; n: number } | undefined;
       for (let k = 0; k <= 6 && best?.n !== 0; k++) {
         const c1 = { x: k * DETOUR_STEP, y: top - a.y - k * 20 };
@@ -767,6 +826,12 @@ export function odumBends(o: Shape, t: Shape, lane = 0, labelHalf = 0): { c1: Po
     const run = Math.max(MIN_HANDLE, clearX * 0.45);
     c1 = { x: sx * run, y: 0 };
     c2 = { x: -sx * run, y: 0 };
+  } else if (clearX > 0) {
+    // Well above or below and a little to the side, as a source set above the
+    // system (issue #114): down (or up) out of it, round, and level into the next.
+    const chord = Math.hypot(dx, dy);
+    c1 = { x: 0, y: sy * Math.max(MIN_HANDLE, clearY * 0.55) };
+    c2 = { x: -sx * Math.max(MIN_HANDLE, clearX * 0.55, chord * 0.25), y: 0 };
   } else {
     const run = Math.max(MIN_HANDLE, clearY * 0.45);
     c1 = { x: 0, y: sy * run };

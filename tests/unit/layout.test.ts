@@ -155,14 +155,16 @@ describe('Tidy diagram (issue #31)', () => {
     expect(at(t, 'tax').y).toBeGreaterThan(at(t, 'income').y);
     expect(at(t, 'spending').y).toBeGreaterThan(at(t, 'bank').y);
     expect(layoutIssues(t)).toEqual([]);
-    // The household boundary is fitted round what it held, the income outside it.
+    // The household boundary is fitted round what it held, the income outside it,
+    // and the heat sinks outside it, below (issue #114).
     const b = t._diagram.boundaries[0]!;
     const income = at(t, 'income');
     expect(income.x + 32).toBeLessThan(b.x);
-    for (const id of ['bank', 'savings', 'tax', 'spending']) {
+    for (const id of ['bank', 'savings']) {
       const p = at(t, id);
       expect(p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h, id).toBe(true);
     }
+    for (const id of ['tax', 'spending']) expect(at(t, id).y, id).toBeGreaterThan(b.y + b.h);
   });
 
   it('tidies Household money with every symbol piled on one spot', () => {
