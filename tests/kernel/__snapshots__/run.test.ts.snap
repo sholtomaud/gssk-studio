@@ -48,6 +48,15 @@ exports[`running models (FR-SIM-001) > runs the capacities example cleanly and r
 }
 `;
 
+exports[`running models (FR-SIM-001) > runs the cistern example cleanly and reproducibly 1`] = `
+{
+  "bowl": 7.3496989,
+  "flush_valve": 0,
+  "mains": 6,
+  "tank": 5.8759723,
+}
+`;
+
 exports[`running models (FR-SIM-001) > runs the economy example cleanly and reproducibly 1`] = `
 {
   "capital": 4205.9544,

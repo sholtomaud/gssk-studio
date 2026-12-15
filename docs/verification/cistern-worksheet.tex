@@ -1,0 +1,210 @@
+% Toilet cistern worksheet (issue #92): validating a stock-and-flow model at home or in school.
+% Plain LaTeX with standard packages only, so it moves unchanged into the studio's article
+% editor (SPEC M11). Build: pdflatex cistern-worksheet.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\blank}[1][2.2cm]{\rule{#1}{0.4pt}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\title{Can a model predict your toilet?\\[4pt]
+  \large Measuring a cistern, fitting a model, and testing it on a flush it has never seen}
+\author{GSSK Studio worksheet}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{What this is about}
+
+A computer model of a system is only worth trusting if two things are true.
+
+\begin{enumerate}
+  \item \textbf{Verification.} The computer solves the equations correctly. GSSK Studio checks
+        this automatically, against problems whose answers are known exactly, every time its
+        simulation kernel changes.
+  \item \textbf{Validation.} The equations describe the real thing. Nothing but measurements can
+        check this. That is your job today.
+\end{enumerate}
+
+A toilet cistern is a small, safe system with all the parts of a big one: a \emph{stock} (the
+water in the tank), an \emph{inflow} with \emph{feedback} (the float valve lets water in more
+slowly as the level rises), and a \emph{switch} (the flush valve, opened by the handle).
+
+\section*{You will need}
+
+\begin{itemize}
+  \item A toilet with a cistern whose lid lifts off, and an adult's permission.
+  \item A plastic ruler, and waterproof tape to fix it upright inside the tank.
+  \item A phone that records video, and a stopwatch (another phone works).
+  \item A partner: one person calls the time, the other reads the ruler.
+\end{itemize}
+
+\textbf{Safety.} Cistern water is clean mains water, but wash your hands afterwards. Don't bend
+or adjust the float arm or the flush mechanism. Put the lid down somewhere it can't fall.
+
+\section*{The model}
+
+The model in GSSK Studio (open \emph{Toilet cistern} from the examples) says:
+\begin{align*}
+  \text{refill flow} & = k_{\text{fill}} \times (\text{setting} - \text{volume})
+  \quad \text{(the float valve closes as the level rises)}                           \\
+  \text{flush flow}  & = k_{\text{flush}} \times \text{volume}
+  \quad \text{(only while the flush valve is open)}                                  \\
+  \text{change in volume per second} & = \text{refill flow} - \text{flush flow}
+\end{align*}
+
+You can measure the tank's size, its full level, and when the flush valve opens and closes. You
+\emph{cannot} measure $k_{\text{fill}}$ or $k_{\text{flush}}$ with a ruler. Those two numbers
+will be \emph{calibrated}: chosen so the model matches your first flush.
+
+\section*{Step 1: measure the tank}
+
+Measure inside the tank, at the water line.
+
+\begin{tabular}{@{}l l@{}}
+  Inside length (cm)                                              & \blank \\[6pt]
+  Inside width (cm)                                               & \blank \\[6pt]
+  Area $A$ = length $\times$ width (cm$^2$)                         & \blank \\[6pt]
+  Litres per centimetre of depth $= A / 1000$                     & \blank \\[6pt]
+  Full depth above the flush valve's opening (cm)                 & \blank \\[6pt]
+  Full volume = full depth $\times$ litres per cm (L)             & \blank \\
+\end{tabular}
+
+Tape the ruler upright inside the tank, with 0 at the top of the flush valve's opening.
+
+\section*{Step 2: a full flush (to calibrate)}
+
+Start the video with the ruler in view and the stopwatch in the same shot. Start the stopwatch,
+wait 10 seconds, press the \textbf{full} flush, and keep filming until the tank is full again.
+
+\begin{itemize}
+  \item During the flush the level falls in a few seconds. Afterwards, play the video back
+        frame by frame and read the level every half second.
+  \item Note the time the flush valve \emph{closes}: you'll hear the rush stop, and see the
+        valve drop.
+  \item During the refill, read the level every 5 seconds for 80 seconds, then every 20 seconds
+        until it stops rising.
+\end{itemize}
+
+Flush valve opened at \blank[1.5cm]\,s and closed at \blank[1.5cm]\,s.
+
+\begin{center}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}c c @{\hspace{1.5cm}} c c @{\hspace{1.5cm}} c c@{}}
+    \toprule
+    Time (s) & Depth (cm) & Time (s) & Depth (cm) & Time (s) & Depth (cm) \\
+    \midrule
+    0    & \blank & 14 & \blank & 55  & \blank \\
+    5    & \blank & 15 & \blank & 60  & \blank \\
+    10   & \blank & 20 & \blank & 65  & \blank \\
+    10.5 & \blank & 25 & \blank & 70  & \blank \\
+    11   & \blank & 30 & \blank & 75  & \blank \\
+    11.5 & \blank & 35 & \blank & 80  & \blank \\
+    12   & \blank & 40 & \blank & 90  & \blank \\
+    12.5 & \blank & 45 & \blank & 110 & \blank \\
+    13   & \blank & 50 & \blank & 130 & \blank \\
+    13.5 & \blank &    &        & 150 & \blank \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+\newpage
+\section*{Step 3: a half flush (to test)}
+
+Without stopping the stopwatch, wait until the tank is full and still. At about 180 seconds,
+press the \textbf{half} flush and record it the same way, reading every half second while it
+drains, then every 5 seconds for 80 seconds, then every 20 seconds.
+
+Flush valve opened at \blank[1.5cm]\,s and closed at \blank[1.5cm]\,s.
+
+\begin{center}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}c c @{\hspace{1.5cm}} c c @{\hspace{1.5cm}} c c@{}}
+    \toprule
+    Time (s) & Depth (cm) & Time (s) & Depth (cm) & Time (s) & Depth (cm) \\
+    \midrule
+    180   & \blank & 200 & \blank & 240 & \blank \\
+    180.5 & \blank & 205 & \blank & 245 & \blank \\
+    181   & \blank & 210 & \blank & 250 & \blank \\
+    181.5 & \blank & 215 & \blank & 255 & \blank \\
+    185   & \blank & 220 & \blank & 260 & \blank \\
+    190   & \blank & 225 & \blank & 280 & \blank \\
+    195   & \blank & 230 & \blank & 300 & \blank \\
+          &        & 235 & \blank & 320 & \blank \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+\textbf{Before you go on, write down a prediction:} how many litres will the half flush use,
+and how long will the tank take to refill? \blank[6cm]
+
+\section*{Step 4: calibrate on the first flush only}
+
+\begin{enumerate}
+  \item Turn every depth into litres: multiply by your litres per centimetre.
+  \item In a spreadsheet, make two columns headed \texttt{time} and \texttt{Cistern}, one row per
+        reading, and save it as CSV.
+  \item In GSSK Studio, open the \emph{Toilet cistern} example. Set the mains value to your full
+        volume, the cistern's starting level to the same, and the flush valve's pattern to your
+        open and close times.
+  \item Import your CSV under \emph{Observations}. It matches the \emph{Cistern} automatically.
+  \item Open \emph{Calibrate}, tick only the rate of \emph{refill} and the rate of \emph{Flush
+        valve}, and set \textbf{Hold out from} to 175 s. The fit uses only your first flush.
+\end{enumerate}
+
+Calibrated $k_{\text{fill}}$ = \blank\ per second, \qquad $k_{\text{flush}}$ = \blank\ per
+second.
+
+\section*{Step 5: judge the model on the flush it never saw}
+
+The calibration reports how well the model matches the held-out half flush. NSE is 1 for a
+perfect match and 0 for no better than guessing the average.
+
+\begin{tabular}{@{}l l l@{}}
+                          & Fitted full flush & Held-out half flush \\[3pt]
+  NSE                     & \blank            & \blank              \\[6pt]
+  RMSE (L)                & \blank            & \blank              \\[6pt]
+  Bias (L)                & \blank            & \blank              \\
+\end{tabular}
+
+\begin{enumerate}
+  \item Was the held-out flush matched as well as the fitted one? Why should we expect it to be
+        a little worse?
+  \item Look at the refill. Did your level rise in a straight line until near the top, then
+        stop? Or did it slow down gradually all the way? Which does the model assume?
+  \item Look at the flush. For each half-second reading, work out $\sqrt{\text{depth}}$ and
+        $\ln(\text{depth})$, and plot each against time. If $\sqrt{\text{depth}}$ falls in a
+        straight line, water is leaving by \emph{Torricelli's law} (faster when deeper, as
+        $\sqrt{h}$). If $\ln(\text{depth})$ does, it leaves in proportion to the depth, as the
+        model assumes. Which is closer?
+  \item You measured the tank and the valve's timings yourself, and fitted only two numbers. Would you trust a model that needed ten fitted
+        numbers to match this data? Why not?
+  \item What could you change to test the model again without fitting it again? (A different
+        float setting? A partly closed tap under the cistern?)
+\end{enumerate}
+
+\section*{For teachers}
+
+\begin{itemize}
+  \item The example's own readings are synthetic, from a cistern 40 $\times$ 15 cm with a 10 cm
+        full depth (6~L) that drains by Torricelli's law and refills at a steady 0.2 cm/s until
+        its float shuts the valve over the last 1.5 cm. Fitted to the full flush, the model gets
+        $k_{\text{fill}} \approx 0.035$/s and $k_{\text{flush}} \approx 0.8$/s, with an NSE of
+        0.95 on the fitted flush and about 0.64 on the held-out half flush, where it predicts
+        the refill about half a litre too low.
+  \item That gap is the lesson. The model's laws (a proportional valve, a linear outflow) are
+        not the cistern's, and calibration hid it on the data it was fitted to. Only the
+        held-out run showed it. Today's kernel can't state Torricelli's $\sqrt{h}$ law (it is
+        filed as a kernel request); when it can, students can compare the two models directly.
+  \item Real fill valves vary widely: 30 seconds to over two minutes to refill. Every class's
+        numbers will differ, and that is fine. What matters is whether the model, fitted once,
+        predicts the second flush.
+\end{itemize}
+
+\end{document}

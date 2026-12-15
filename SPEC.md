@@ -616,6 +616,10 @@ boundaries and layout are not in it.
   shapes finds the bill is seasonal (a sine), calibration then recovers the grocery spend and
   the opening balance, and the third year, held out, validates both
   (`tests/kernel/bills.test.ts`, `tests/e2e/bills.spec.ts`).
+  **Toilet cistern** (issue #92) is the validation example: a float valve refilling by
+  `subtract` feedback and a flush valve switched by the handle, with synthetic ruler readings to
+  calibrate on and a held-out half flush to predict, matched to an at-home worksheet
+  (`docs/verification/cistern-worksheet.tex`, `tests/kernel/cistern.test.ts`).
 - **FR-LIB-003** Back up the library outside the browser's storage (issue #68): ask for
   persistent storage on the first save; where the File System Access API exists, write every
   saved change in the background to a folder the person picks (`models/<slug>-<id>.gssk.json`
@@ -718,7 +722,8 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   levels, and each table point), and **thresholds** (threshold flows, sensor switches). Each is
   named by its provenance key (`node:{id}:value`, `node:{id}:forcing.phase`…). A rate, a period
   or a capacity is fitted on a log scale (θ = ln x); anything else on its own scale, divided by
-  its size. Each takes an optional **min** and **max** that clamp it (defaults: levels and
+  its size. A switch's own rate (`node:{id}:params.k`, the k·Q it passes while on) is listed
+  with the rates (issue #92). Each takes an optional **min** and **max** that clamp it (defaults: levels and
   amplitudes ≥ 0, duty in 0–1, t_on within the run); a value that ends on a bound is flagged.
   Standard errors and intervals map back from θ by the delta method.
 - **Hold out from t =**: observations at or after it are left out of the fit and reported

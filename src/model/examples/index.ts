@@ -622,6 +622,80 @@ const bills: StudioModel = {
   ],
 };
 
+/**
+ * A toilet cistern, for checking a model against something anyone can measure
+ * (issue #92, docs/verification/). The float valve is feedback: it lets mains
+ * water in at a rate that falls as the level rises toward its setting
+ * (`subtract`: k·(setting − level)). The flush valve is a switch, open while
+ * the handle's pattern says so. Litres and seconds; the cistern is 40 × 15 cm
+ * inside, so 1 cm of depth is 0.6 L.
+ *
+ * The readings are synthetic: a ruler read to the nearest 0.5 cm, from a
+ * cistern that drains by Torricelli's law (Q ∝ √h) through its flush valve and
+ * whose fill valve runs at a steady rate until its float shuts it over the last
+ * 1.5 cm. Neither is what this model says (the kernel can't state √h, K-17), so
+ * a fit is honest about model error rather than recovering its own numbers.
+ * Fit before 175 s (a full flush and its refill), then check the half flush
+ * after it, which the fit never saw.
+ */
+const CISTERN_CM = [
+  10, 10, 10, 7.5, 5.5, 4, 2.5, 1.5, 1, 0.5, 0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5,
+  9.5, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 7.5, 5.5, 5, 6, 7, 8, 8.5, 9.5, 9.5, 10, 10, 10, 10,
+  10, 10, 10, 10, 10, 10, 10, 10, 10,
+];
+const cistern: StudioModel = {
+  metadata: {
+    schema_version: 4,
+    name: 'Toilet cistern',
+    description:
+      'A full flush, then a half flush: the flush valve drains the cistern and the float valve refills it, slowing as the level nears its setting. Synthetic ruler readings to calibrate on, and a half flush to test against (docs/verification/cistern-worksheet.tex).',
+  },
+  // Seconds.
+  config: { t_start: 0, t_end: 330, dt: 0.05, method: 'rk4' },
+  nodes: [
+    withIcon(
+      { ...n('mains', 'source', 6, 100, 220, 'Mains (float valve set at 6 L)'), carrier: 'water' },
+      'water'
+    ),
+    withIcon({ ...n('tank', 'storage', 6, 340, 220, 'Cistern', 6), carrier: 'water' }, 'tank'),
+    {
+      ...n('flush_valve', 'switch', 0, 580, 220, 'Flush valve'),
+      params: { k: 0.5 },
+      carrier: 'water',
+      // Pressed at 10 s and 180 s; the valve was heard to close at 13.5 s and 181 s.
+      forcing: {
+        waveform: 'table',
+        times: [0, 10, 13.5, 180, 181],
+        values: [0, 1, 0, 1, 0],
+        interpolation: 'step',
+        extrapolation: 'hold',
+      },
+    },
+    { ...n('bowl', 'sink', 0, 800, 220, 'Bowl and sewer'), carrier: 'water' },
+  ],
+  edges: [
+    { ...f('refill', 'mains', 'tank', 0.02, 'subtract', 'tank'), carrier: 'water' },
+    { ...f('outlet', 'tank', 'flush_valve', 1), carrier: 'water' },
+    { ...f('flush', 'flush_valve', 'bowl', 1), carrier: 'water' },
+  ],
+  carriers: [{ id: 'water', unit: 'L', _label: 'Water' }],
+  _diagram: { boundaries: [{ id: 'bathroom', x: 220, y: 110, w: 480, h: 240, label: 'Bathroom' }] },
+  _observations: [
+    {
+      id: 'ruler',
+      name: 'Ruler in the cistern (synthetic, litres)',
+      target: 'tank',
+      unit: 'L',
+      times: [
+        0, 5, 10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60,
+        65, 70, 75, 80, 85, 90, 110, 130, 150, 170, 180, 180.5, 181, 181.5, 185, 190, 195, 200, 205,
+        210, 215, 220, 225, 230, 235, 240, 245, 250, 255, 260, 280, 300, 320,
+      ],
+      values: CISTERN_CM.map((cm) => Math.round(cm * 0.6 * 100) / 100),
+    },
+  ],
+};
+
 export const EXAMPLES: readonly Example[] = [
   {
     id: 'grassland',
@@ -700,6 +774,12 @@ export const EXAMPLES: readonly Example[] = [
     title: bills.metadata.name,
     summary: bills.metadata.description ?? '',
     model: bills,
+  },
+  {
+    id: 'cistern',
+    title: cistern.metadata.name,
+    summary: cistern.metadata.description ?? '',
+    model: cistern,
   },
 ];
 
