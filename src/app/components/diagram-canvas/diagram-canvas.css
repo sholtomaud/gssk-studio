@@ -57,12 +57,22 @@
   font: 500 12px var(--font-sans);
   text-anchor: middle;
   pointer-events: none;
+  /* A halo in the canvas colour, so a flow passing under a label never runs
+     through its letters (issue #114: a source set above the system). */
+  paint-order: stroke;
+  stroke: var(--canvas-bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 :host .node .reading {
   fill: var(--text-secondary);
   font: 11px var(--font-mono);
   text-anchor: middle;
   pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--canvas-bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 :host .node .gauge-bg {
   fill: var(--surface-sunken);

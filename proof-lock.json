@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "c8c8584fddbe2b02a3d4beff3af5d997de0085fd714755a58af123d13a9a2288",
+  "rootSha256": "b92da85e38dca678891856222979ab67a3b52640d61e2a17be963103d0a5f044",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -92,6 +92,16 @@
       "path": "tests/e2e/code.spec.ts",
       "zone": "tests",
       "sha256": "2de8282066b0dd86474778da8c41a829b8518c919c2a44bc2130e2814f1ef1ee"
+    },
+    {
+      "path": "tests/e2e/control-lines.spec.ts",
+      "zone": "tests",
+      "sha256": "5393603972d5cbe6ae4b2692ddac8d83b9918afc6220609b923da36ec749caa5"
+    },
+    {
+      "path": "tests/e2e/export-level-fill.spec.ts",
+      "zone": "tests",
+      "sha256": "0f9a3f40b3566f1594983f362025ab89977c8d294382d9b76353de55e42c41c4"
     },
     {
       "path": "tests/e2e/files.spec.ts",
@@ -319,6 +329,11 @@
       "sha256": "f830c8a878d25ac89bb07b22866759be7aa3779ee1a8a304912c328543bb1848"
     },
     {
+      "path": "tests/unit/control-lines.test.ts",
+      "zone": "tests",
+      "sha256": "ff80039ff9ec59cee8dc2ab8b5da2e03eb862a1e9cf7bbfa7ac1f2c2dc5c7584"
+    },
+    {
       "path": "tests/unit/controls.test.ts",
       "zone": "tests",
       "sha256": "f949431600f6aca54a89973a92136125324a36e3d02b7f2f4166911390edb77f"
@@ -401,7 +416,7 @@
     {
       "path": "tests/unit/layout.test.ts",
       "zone": "tests",
-      "sha256": "7cf7e2bea46359c536c4c4162d063d47e598f4f14fe08ebb593169f6ee9f72b5"
+      "sha256": "59b439b560a09b7be561f6300a54e0fc3ba01ccb2974dc5aac71a5358c179043"
     },
     {
       "path": "tests/unit/lm.test.ts",
@@ -472,6 +487,16 @@
       "path": "tests/unit/symbols.test.ts",
       "zone": "tests",
       "sha256": "ad22e5ae53ce070ddc7a5436b9e70f194d935d9b52feacbf1c92c22da05ade9b"
+    },
+    {
+      "path": "tests/unit/tidy-boundary.test.ts",
+      "zone": "tests",
+      "sha256": "f020adf1270ebf97907b0afcd5e6410a0bf27bf3453044cab6ee54a32f6d1121"
+    },
+    {
+      "path": "tests/unit/tidy-curves.test.ts",
+      "zone": "tests",
+      "sha256": "a73bed9e1219a3b473f0d484193e2b774b97cdeac81d140269e44e23d6af7bed"
     },
     {
       "path": "tests/unit/transactions.test.ts",

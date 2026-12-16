@@ -181,3 +181,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Toilet cistern example (#92): add tests/kernel/cistern.test.ts and tests/e2e/cistern.spec.ts; tests/e2e/shell.spec.ts counts 14 examples; run.test.ts snapshot gains the cistern
 - **Previous Attestation:** `b6b330f7ea32c41f196102f0ee6735a8641fcb4f4d16634a07bef6de23255fce`
 - **Attestation SHA-256:** `e0baa0a50d7b2c81f6bf438500a66f81e09b42f75cd848c1f154703b637dc7b4`
+
+## 2026-12-15T19:41:33Z — `e0b009d` (PASS)
+
+- **Commit:** `e0b009d`
+- **Timestamp:** `2026-12-15T19:41:33Z`
+- **Proof Lock Root SHA-256:** `b92da85e38dca678891856222979ab67a3b52640d61e2a17be963103d0a5f044`
+- **Verdict:** `PASS`
+- **Summary:** Issue #114: heat sinks stay outside the system boundary after Tidy, so the household test now expects tax and spending below the boundary instead of inside it.
+- **Previous Attestation:** `e0baa0a50d7b2c81f6bf438500a66f81e09b42f75cd848c1f154703b637dc7b4`
+- **Attestation SHA-256:** `0369d71c241fcb7467af2a47ef5933cbdbf06d29ef7da1990d3657f7eca7232b`
