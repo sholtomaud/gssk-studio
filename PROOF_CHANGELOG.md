@@ -191,3 +191,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Issue #114: heat sinks stay outside the system boundary after Tidy, so the household test now expects tax and spending below the boundary instead of inside it.
 - **Previous Attestation:** `e0baa0a50d7b2c81f6bf438500a66f81e09b42f75cd848c1f154703b637dc7b4`
 - **Attestation SHA-256:** `0369d71c241fcb7467af2a47ef5933cbdbf06d29ef7da1990d3657f7eca7232b`
+
+## 2026-12-17T20:55:08Z — `f1672aa` (PASS)
+
+- **Commit:** `f1672aa`
+- **Timestamp:** `2026-12-17T20:55:08Z`
+- **Proof Lock Root SHA-256:** `153110df841caf686163c1ba5c3663d98ac8e117780a481e6ee1b0786211a617`
+- **Verdict:** `PASS`
+- **Summary:** Household budget pays its bills to payees outside the household boundary (not heat sinks), so the e2e test that unpacks it clicks the Landlord storage instead of the Rent heat sink.
+- **Previous Attestation:** `0369d71c241fcb7467af2a47ef5933cbdbf06d29ef7da1990d3657f7eca7232b`
+- **Attestation SHA-256:** `098f13df7a718f4205b541f9a66f9af51b26a4d05bced71d9c510213b8af8e81`
