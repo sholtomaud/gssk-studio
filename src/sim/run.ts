@@ -36,9 +36,18 @@ export interface NodeSeries {
 
 export interface FlowSeries {
   id: string;
+  /** The studio nodes it runs from and to. */
+  origin: string;
+  target: string;
   /** A sensor sits on this flow, so its rate is offered as a chart series (FR-EDIT-010). */
   sensed: boolean;
   values: Float64Array;
+  /**
+   * What the flow has moved since the start, at each sample (trapezoidal over
+   * every step, not just the kept samples): read as amounts per period on the
+   * chart, so a lump paid once a month shows as a pulse (FR-RES-007).
+   */
+  total: Float64Array;
 }
 
 /** What a run was, so it can be reproduced and cited (NFR-HON-001). */
@@ -164,6 +173,9 @@ export class RunSession {
   private readonly times: Float64Array;
   private readonly state: Float64Array;
   private readonly flowBuf: Float64Array;
+  /** Each kernel edge's rate at the end of the last step, and its total since the start. */
+  private readonly prevFlow: Float64Array;
+  private readonly flowTotal: Float64Array;
   private sample = 0;
   private step = 0;
   private confident = true;
@@ -205,14 +217,19 @@ export class RunSession {
     const edgeCols = model.edges
       .map((e) => ({
         id: e.id,
+        origin: e.origin,
+        target: e.target,
         sensed: e.visual?.sensor === true,
         column: inst.edgeIds.indexOf(e.id),
       }))
       .filter((e) => e.column >= 0);
     this.flows = edgeCols.map((e) => ({
       id: e.id,
+      origin: e.origin,
+      target: e.target,
       sensed: e.sensed,
       values: new Float64Array(samples),
+      total: new Float64Array(samples),
     }));
     this.flowCols = edgeCols.map((e) => e.column);
     this.refused = model.nodes.flatMap((n) => {
@@ -223,6 +240,8 @@ export class RunSession {
     this.times = new Float64Array(samples);
     this.state = new Float64Array(inst.nodeIds.length);
     this.flowBuf = new Float64Array(inst.edgeIds.length);
+    this.prevFlow = new Float64Array(inst.edgeIds.length);
+    this.flowTotal = new Float64Array(inst.edgeIds.length);
     this.record(this.t0);
   }
 
@@ -253,9 +272,11 @@ export class RunSession {
     this.times[this.sample] = t;
     for (const s of this.nodes) s.values[this.sample] = this.state[s.column] ?? NaN;
     for (const s of this.refused) s.values[this.sample] = this.state[s.column] ?? NaN;
-    this.flows.forEach(
-      (f, i) => (f.values[this.sample] = this.flowBuf[this.flowCols[i] ?? -1] ?? NaN)
-    );
+    this.flows.forEach((f, i) => {
+      const c = this.flowCols[i] ?? -1;
+      f.values[this.sample] = this.flowBuf[c] ?? NaN;
+      f.total[this.sample] = this.flowTotal[c] ?? NaN;
+    });
     this.sample++;
   }
 
@@ -276,6 +297,7 @@ export class RunSession {
           return this.step;
         }
         if (fellBack) this.noteFallback(s);
+        this.accumulate();
         this.confident &&= inst.solverConfident();
         const ce = Math.abs(inst.conservationError());
         if (Number.isFinite(ce)) this.maxCons = Math.max(this.maxCons, ce);
@@ -284,6 +306,22 @@ export class RunSession {
       if (performance.now() >= deadline) break;
     }
     return this.step;
+  }
+
+  /**
+   * Add this step's movement along each flow: the mean of its rates at either
+   * end, × dt. The kernel reports no rates before the first step, so that one
+   * uses the rate at its end.
+   */
+  private accumulate(): void {
+    const now = this.live.flowsInto(this.flowBuf);
+    const first = this.step === 1;
+    for (let i = 0; i < now.length; i++) {
+      const a = first ? (now[i] ?? 0) : (this.prevFlow[i] ?? 0);
+      const b = now[i] ?? 0;
+      this.flowTotal[i] = (this.flowTotal[i] ?? 0) + 0.5 * (a + b) * this.dt;
+      this.prevFlow[i] = b;
+    }
   }
 
   private noteFallback(s: number): void {
@@ -367,7 +405,11 @@ export class RunSession {
       },
       times: this.times.subarray(0, n),
       nodes: this.nodes.map((x) => ({ ...x, values: x.values.subarray(0, n) })),
-      flows: this.flows.map((x) => ({ ...x, values: x.values.subarray(0, n) })),
+      flows: this.flows.map((x) => ({
+        ...x,
+        values: x.values.subarray(0, n),
+        total: x.total.subarray(0, n),
+      })),
       final,
       refused: this.refused.map((x) => ({ id: x.id, values: x.values.subarray(0, n) })),
       diagnostics: {

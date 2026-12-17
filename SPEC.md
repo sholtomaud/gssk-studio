@@ -538,8 +538,10 @@ boundaries and layout are not in it.
 
 ## 8. Results (FR-RES)
 
-- **FR-RES-001** A time-series chart on one shared y-axis; series coloured by entity from the
-  validated eight-slot palette; at most eight at once; storages charted by default, heat sinks off.
+- **FR-RES-001** A time-series chart: levels and totals as lines on the left y-axis, and flows in
+  and out as pulses on a right y-axis of their own (FR-RES-007); series coloured by entity from
+  the validated eight-slot palette; at most eight at once; storages charted by default, heat
+  sinks off (ADR 0030).
 - **FR-RES-002** Hover crosshair with a tooltip of every charted value; direct end labels when four
   or fewer series are drawn; a table view of the same numbers.
 - **FR-RES-003** Playback: a time scrubber and play button drive the diagram — readings under each
@@ -611,6 +613,12 @@ boundaries and layout are not in it.
 - **FR-RES-006** Compare: keep a run as a baseline; later runs draw it dashed in each series'
   colour (dash as the second encoding), over the current run's time range, and the tooltip
   gives the baseline value beside the current one. The baseline lasts for the session.
+- **FR-RES-007** Pulses (ADR 0030): a heat sink, and a source that feeds a flow, are charted as
+  bars of what moved in each period (what was paid, what was earned), on the right-hand axis,
+  not as a running total. "Pulses per" picks the period: calendar periods (day, week,
+  fortnight, month, quarter, year) when the run has a time unit, else whole time units; it
+  starts on the shortest giving at most 60 pulses. The tooltip gives the hovered period's
+  amount. Every flow's running total is kept per run for this, integrated over every step.
 
 ## 9. Library and files (FR-LIB, FR-IO)
 

@@ -369,3 +369,30 @@
 :host .head .reporting[hidden] {
   display: none;
 }
+/* FR-RES-007: heat sinks and sources as bars of what moved per period, on a right-hand axis. */
+:host .plot .series-line.pulse {
+  stroke: none;
+  opacity: 0.85;
+}
+:host .plot .series-line.base.pulse {
+  fill: none;
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  opacity: 0.8;
+}
+:host .plot .axis-right .axis-line {
+  stroke: var(--border-strong);
+}
+:host .plot .axis .axis-title {
+  font: 500 11px var(--font-sans);
+  fill: var(--text-secondary);
+}
+:host .series button .sw.pulse {
+  width: 6px;
+  height: 12px;
+  border-radius: 1px;
+  margin: 0 2px;
+}
+:host .head .period[hidden] {
+  display: none;
+}
