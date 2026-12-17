@@ -440,7 +440,9 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   transformity until quality accounting reaches the studio: sources on the left, each symbol a
   rank right of what feeds it, money ranked against the goods it pays for, heat sinks under their
   parents, symbols ordered within a rank to keep flows straight. Packed groups are laid out inside,
-  then placed as one; each boundary is refitted round what it held, its sources outside. Flow bends
+  then placed as one; so is each unpacked group's frame, innermost first, so frames never overlap
+  or cover a symbol they do not hold, and a frame that only takes flows into heat sinks (a group of
+  bills) sits under what feeds it, its sinks in a row entered from above; each boundary is refitted round what it held, its sources outside. Flow bends
   are reset: forward flows bow round any symbol in their way, feedback runs back over the top.
   With several symbols selected only they are tidied, clear of the rest. One undo step; layout
   only, so the model hash and runs are untouched. Symbols the assistant adds without a position

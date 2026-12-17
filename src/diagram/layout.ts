@@ -9,7 +9,15 @@
  * the stand-in for transformity until the kernel's quality accounting is
  * available to the studio.
  */
-import { diagramView, groupCentre, groupsOf, nodesIn, ownerOf } from '../model/groups.ts';
+import {
+  ancestors,
+  chainOfNode,
+  diagramView,
+  groupCentre,
+  groupsOf,
+  nodesIn,
+  ownerOf,
+} from '../model/groups.ts';
 import { processesOf } from '../model/processes.ts';
 import { transactionOf } from '../model/transactions.ts';
 import { cloneModel, type ModelEdge, type Point, type StudioModel } from '../model/types.ts';
@@ -25,6 +33,7 @@ import {
   type Curve,
   type Shape,
 } from './geometry.ts';
+import { frameRect } from './frames.ts';
 
 /** Centre to centre, one rank to the next. */
 export const RANK_GAP = 200;
@@ -295,12 +304,28 @@ export function arrange(items: readonly Item[], links: readonly Link[]): Arrange
       });
     });
   }
-  // A sink nothing flows into stays beside the rest, bottom left.
-  for (const s of sinks)
-    if (!at.has(s)) {
-      const maxY = Math.max(0, ...[...at.values()].map((q) => q.y));
-      at.set(s, { x: 0, y: maxY + SINK_DROP });
-    }
+  // Sinks nothing here flows into sit in a row, in the order they were: fed
+  // from outside (a frame's bills) above the rest, where the flows come in
+  // from; fed by nothing, below it, bottom left. Tops level: what flows in
+  // comes down to each from above.
+  const orphans = [...sinks].filter((s) => !at.has(s)).map((s) => byKey.get(s)!);
+  const fedFromOutside = (it: Item) =>
+    links.some((l) => l.to === it.key && l.from !== it.key && !byKey.has(l.from));
+  const ys = [...at.values()].map((q) => q.y);
+  for (const [row, y] of [
+    [orphans.filter(fedFromOutside), ys.length ? Math.min(...ys) - SINK_DROP : 0],
+    [
+      orphans.filter((it) => !fedFromOutside(it)),
+      ys.length ? Math.max(...ys) + SINK_DROP : orphans.some(fedFromOutside) ? SINK_DROP : 0,
+    ],
+  ] as const) {
+    let x = 0;
+    const low = Math.min(...row.map((r) => r.h));
+    [...row].sort(leftFirst).forEach((it, i, sorted) => {
+      if (i > 0) x += Math.max(90, sorted[i - 1]!.w + it.w + 2 * CLEARANCE);
+      at.set(it.key, { x, y: y + it.h - low });
+    });
+  }
 
   // Whatever still overlaps (a crowded sink row) is pushed apart.
   const keys = [...at.keys()];
@@ -310,6 +335,99 @@ export function arrange(items: readonly Item[], links: readonly Link[]): Arrange
   keys.forEach((k, i) => at.set(k, fixed[i]!));
   for (const s of sinks) rank.set(s, Math.round(at.get(s)!.x / RANK_GAP));
   return { at, rank, feedback };
+}
+
+/** Move every item so the block keeps the top-left corner it had. */
+function keepCorner(items: readonly Item[], at: Map<string, Point>): void {
+  const corner = (pts: { x: number; y: number; w: number; h: number }[]) => ({
+    x: Math.min(...pts.map((p) => p.x - p.w)),
+    y: Math.min(...pts.map((p) => p.y - p.h)),
+  });
+  const was = corner([...items]);
+  const now = corner(items.map((it) => ({ ...it, ...at.get(it.key)! })));
+  for (const it of items) {
+    const p = at.get(it.key)!;
+    at.set(it.key, { x: p.x - now.x + was.x, y: p.y - now.y + was.y });
+  }
+}
+
+/** The unpacked groups round a visible key or a frame, innermost first. */
+function framesRound(m: StudioModel, key: string): string[] {
+  const [kind, id] = splitKey(key);
+  const chain = kind === 'node' ? chainOfNode(m, id) : ancestors(m, id);
+  return chain.map((g) => g.id);
+}
+
+/**
+ * What stands for a visible key in one level of the frames: itself when it
+ * sits directly in `level` (undefined: the top), the frame inside `level` that
+ * holds it, or undefined when it is not in `level` at all.
+ */
+function keyAt(m: StudioModel, key: string, level: string | undefined): string | undefined {
+  const round = framesRound(m, key);
+  const i = level === undefined ? round.length : round.indexOf(level);
+  if (i < 0) return undefined;
+  return i === 0 ? key : `frame:${round[i - 1]}`;
+}
+
+/**
+ * A frame that only takes flows into heat sinks, with nothing flowing out of
+ * it (the bills in an Expenses group), is laid out as one heat sink: under
+ * what feeds it, its sinks entered from above, not ranked off to the right.
+ */
+function sinkLike(m: StudioModel, groupId: string): boolean {
+  const inside = new Set(nodesIn(m, groupId));
+  const type = new Map(m.nodes.map((n) => [n.id, n.type]));
+  let fed = false;
+  for (const e of m.edges) {
+    const o = inside.has(e.origin);
+    const t = inside.has(e.target);
+    if (o && !t) return false;
+    if (t && !o) {
+      if (type.get(e.target) !== 'sink') return false;
+      fed = true;
+    }
+  }
+  return fed;
+}
+
+/**
+ * Tidy one level (FR-GRP-001): the symbols, packed groups and frames directly
+ * in an unpacked group (or at the top), each frame as one block, ranked by the
+ * flows between them. Flows to and from outside the level are left out.
+ */
+function tidyLevel(m: StudioModel, level: string | undefined, back: Set<string>): void {
+  const shapes = visibleShapes(m);
+  const keys = new Set<string>();
+  for (const k of shapes.keys()) {
+    const at = keyAt(m, k, level);
+    if (at) keys.add(at);
+  }
+  const items: Item[] = [];
+  for (const k of keys) {
+    if (k.startsWith('frame:')) {
+      const r = frameRect(m, splitKey(k)[1]);
+      if (r)
+        items.push({
+          key: k,
+          role: sinkLike(m, splitKey(k)[1]) ? 'sink' : 'other',
+          x: r.x + r.w / 2,
+          y: r.y + r.h / 2,
+          w: r.w / 2,
+          h: r.h / 2,
+        });
+      continue;
+    }
+    const it = itemOf(k, shapes.get(k)!);
+    // Inside a frame symbols sit close, so their labels need the room.
+    items.push(level ? { ...it, w: Math.max(it.w, labelHalfWidth(labelOf(m, k))) } : it);
+  }
+  if (items.length === 0) return;
+  const links = linksOf(m, (id) => keyAt(m, ownerKey(m, id), level) ?? `outside:${id}`);
+  const { at, feedback } = arrange(items, links);
+  keepCorner(items, at);
+  for (const it of items) moveItem(m, it.key, at.get(it.key)!);
+  feedback.forEach((i) => back.add(m.edges[i]!.id));
 }
 
 /** A visible end of a flow: `node:id` or `group:id`. */
@@ -369,7 +487,13 @@ function moveItem(m: StudioModel, key: string, to: Point): void {
     if (n) n.visual = { ...n.visual, x: Math.round(to.x), y: Math.round(to.y) };
     return;
   }
-  const c = groupCentre(m, id);
+  const c =
+    kind === 'frame'
+      ? (() => {
+          const r = frameRect(m, id);
+          return r ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : to;
+        })()
+      : groupCentre(m, id);
   const dx = Math.round(to.x - c.x);
   const dy = Math.round(to.y - c.y);
   const inside = new Set(nodesIn(m, id));
@@ -377,9 +501,9 @@ function moveItem(m: StudioModel, key: string, to: Point): void {
     if (inside.has(n.id)) n.visual = { ...n.visual, x: n.visual.x + dx, y: n.visual.y + dy };
 }
 
-function splitKey(key: string): ['node' | 'group', string] {
+function splitKey(key: string): ['node' | 'group' | 'frame', string] {
   const i = key.indexOf(':');
-  return [key.slice(0, i) as 'node' | 'group', key.slice(i + 1)];
+  return [key.slice(0, i) as 'node' | 'group' | 'frame', key.slice(i + 1)];
 }
 
 /** Lay out the symbols inside each packed group, in place, about the group's own centre. */
@@ -430,7 +554,6 @@ export function tidyLayout(m: StudioModel, opts: TidyOptions = {}): StudioModel 
     : new Set(shapes.keys());
   if (scope.size === 0) return m;
   const items = [...scope].map((k) => itemOf(k, shapes.get(k)!));
-  const links = linksOf(next, (id) => ownerKey(next, id));
 
   // Which symbols each boundary holds now (sources sit outside it).
   const holds = all
@@ -449,19 +572,20 @@ export function tidyLayout(m: StudioModel, opts: TidyOptions = {}): StudioModel 
       )
     : [];
 
-  const { at, feedback } = arrange(items, links);
-  // Keep the block where it was: same top-left corner.
-  const corner = (pts: { x: number; y: number; w: number; h: number }[]) => ({
-    x: Math.min(...pts.map((p) => p.x - p.w)),
-    y: Math.min(...pts.map((p) => p.y - p.h)),
-  });
-  const was = corner(items);
-  const now = corner(items.map((it) => ({ ...it, ...at.get(it.key)! })));
-  for (const it of items) {
-    const p = at.get(it.key)!;
-    at.set(it.key, { x: p.x - now.x + was.x, y: p.y - now.y + was.y });
-  }
-  if (!all) {
+  const back = new Set<string>();
+  if (all) {
+    // Each unpacked group's frame is laid out inside first, innermost first,
+    // then placed as one block in the level round it, so frames never
+    // interleave or cover what they do not hold.
+    const frames = diagramView(next)
+      .frames.map((g) => g.id)
+      .sort((a, b) => ancestors(next, b).length - ancestors(next, a).length);
+    for (const f of frames) tidyLevel(next, f, back);
+    tidyLevel(next, undefined, back);
+  } else {
+    const links = linksOf(next, (id) => ownerKey(next, id));
+    const { at, feedback } = arrange(items, links);
+    keepCorner(items, at);
     // Clear of everything left where it was.
     const others = [...shapes.keys()].filter((k) => !scope.has(k));
     const boxes: Box[] = [
@@ -470,11 +594,9 @@ export function tidyLayout(m: StudioModel, opts: TidyOptions = {}): StudioModel 
     ];
     const cleared = removeOverlaps(boxes);
     items.forEach((it, i) => at.set(it.key, cleared[i]!));
+    for (const it of items) moveItem(next, it.key, at.get(it.key)!);
+    feedback.forEach((i) => back.add(next.edges[i]!.id));
   }
-  for (const it of items) moveItem(next, it.key, at.get(it.key)!);
-
-  const back = new Set<string>();
-  feedback.forEach((i) => back.add(next.edges[i]!.id));
   placeChevrons(next, all ? undefined : scope);
   routeFlows(next, all ? undefined : scope, back);
   if (all && holds.some((keys) => keys.length)) {
