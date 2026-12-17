@@ -32,7 +32,6 @@ import {
   transactionOf,
 } from '../../../model/transactions.ts';
 import {
-  childGroups,
   diagramView,
   findGroup,
   groupCentre,
@@ -112,6 +111,7 @@ import {
   type Shape,
 } from '../../../diagram/geometry.ts';
 import { OUTLINES, SYMBOL_DEFS } from '../../../diagram/symbols.ts';
+import { frameRect } from '../../../diagram/frames.ts';
 import { switchState } from '../../../model/switch.ts';
 import { builtinIcon, DEFAULT_ICON, ICON_DEFS } from '../../../diagram/icons.ts';
 import { iconsOf } from '../../../model/icons.ts';
@@ -1468,14 +1468,10 @@ export class DiagramCanvas extends BaseComponent {
 
   /** An unpacked group: a frame around what it holds, with its name and a pack button. */
   private renderFrame(m: StudioModel, grp: Group): void {
-    const depth = (id: string): number =>
-      Math.max(0, ...childGroups(m, id).map((c) => (c.collapsed ? 0 : 1 + depth(c.id))));
-    const ids = new Set(nodesIn(m, grp.id));
-    const pts = m.nodes.filter((n) => ids.has(n.id)).map((n) => n.visual);
-    if (pts.length === 0) return;
-    const pad = SIZE * 0.75 + 30 * depth(grp.id);
-    const b = bounds(pts, pad);
-    const top = b.y - 14;
+    // Round its labels and nested frames, as tidy lays frames out (FR-GRP-001).
+    const b = frameRect(m, grp.id);
+    if (!b) return;
+    const top = b.y;
     const selected = this._selection?.kind === 'group' && this._selection.id === grp.id;
     const g = svg('g', {
       class: `group-frame${selected ? ' selected' : ''}`,
@@ -1498,8 +1494,8 @@ export class DiagramCanvas extends BaseComponent {
       pt
     );
     g.append(
-      svg('rect', { class: 'grab', x: b.x, y: top, width: b.w, height: b.h + 14, rx: 12 }),
-      svg('rect', { class: 'frame', x: b.x, y: top, width: b.w, height: b.h + 14, rx: 12 }),
+      svg('rect', { class: 'grab', x: b.x, y: top, width: b.w, height: b.h, rx: 12 }),
+      svg('rect', { class: 'frame', x: b.x, y: top, width: b.w, height: b.h, rx: 12 }),
       tab,
       pack
     );
