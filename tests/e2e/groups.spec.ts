@@ -65,7 +65,7 @@ test('a packed group shows the worst problem inside it (FR-VAL-002)', async ({ p
   await openExample(page, 'budget');
   await expect(group(page, 'expenses')).not.toHaveClass(/invalid/);
   await group(page, 'expenses').dblclick();
-  await page.getByRole('button', { name: 'Heat sink: Rent' }).click();
+  await page.getByRole('button', { name: 'Storage: Landlord' }).click();
   const id = page.locator('inspector-panel input[name="id"]');
   await id.fill('my rent');
   await id.press('Enter');

@@ -709,7 +709,43 @@ function clearBoundaries(m: StudioModel, holds: string[][]): boolean {
     }
     const cx = bd.x + bd.w / 2;
     const cy = bd.y + bd.h / 2;
+    // What the system pays or sends out to and gets nothing back from: a
+    // payee (Odum's *Money*: money paid out is revenue for another system).
+    const paidOut = new Set<string>();
+    const sends = new Set<string>();
+    for (const e of m.edges) {
+      const ko = ownerKey(m, e.origin);
+      const kt = ownerKey(m, e.target);
+      if (ko === kt) continue;
+      sends.add(ko);
+      if (held.has(ko) && !held.has(kt)) paidOut.add(kt);
+    }
+    for (const k of sends) paidOut.delete(k);
+    // An outermost frame that holds nothing of the system and only takes
+    // what it pays out moves past the right edge as one block.
+    const asBlock = new Set<string>();
+    for (const g of diagramView(m).frames) {
+      if (g.parent && groupsOf(m).some((p) => p.id === g.parent)) continue;
+      const ids = new Set(nodesIn(m, g.id));
+      const own = new Set([...ids].map((id) => ownerKey(m, id)));
+      if ([...own].some((k) => held.has(k))) continue;
+      const fed = m.edges.some((e) => ids.has(e.target) && held.has(ownerKey(m, e.origin)));
+      const out = m.edges.some((e) => ids.has(e.origin) && !ids.has(e.target));
+      const into = m.edges.some(
+        (e) => ids.has(e.target) && !ids.has(e.origin) && !held.has(ownerKey(m, e.origin))
+      );
+      if (!fed || out || into) continue;
+      const r = frameRect(m, g.id);
+      if (!r) continue;
+      const dx = bd.x + bd.w - (r.x - BOUNDARY_CLEAR);
+      for (const k of own) asBlock.add(k);
+      if (dx <= 0.5) continue;
+      for (const n of m.nodes)
+        if (ids.has(n.id)) n.visual = { ...n.visual, x: Math.round(n.visual.x + dx) };
+      moved = true;
+    }
     for (const [k, s] of shapes) {
+      if (asBlock.has(k)) continue;
       if (k === raised || held.has(k) || holds.some((ks) => ks.includes(k) && ks !== keys))
         continue;
       const e = drawnExtent(m, k, s);
@@ -718,8 +754,14 @@ function clearBoundaries(m: StudioModel, holds: string[][]): boolean {
       const sink = s.type === 'sink';
       const up = e.b + BOUNDARY_CLEAR - bd.y;
       const down = bd.y + bd.h - (e.t - (sink ? SINK_CLEAR : BOUNDARY_CLEAR));
-      if (left <= 0.5 || right <= 0.5 || up <= 0.5 || down <= 0.5) continue;
       const { x, y } = s.visual;
+      if (paidOut.has(k) && s.type !== 'sink') {
+        // Only paid into, from inside: another system's takings, out past the
+        // right edge, where Odum draws what a system pays or sends out.
+        if (right > 0.5) go(k, s.visual, { x: x + right, y });
+        continue;
+      }
+      if (left <= 0.5 || right <= 0.5 || up <= 0.5 || down <= 0.5) continue;
       if (sink) {
         go(k, s.visual, { x, y: y + down });
         continue;
