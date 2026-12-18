@@ -1,8 +1,10 @@
 /**
  * <results-panel>: a run's time series, its provenance, and playback
- * (SPEC §8). The chart is in-house SVG (ADR 0001): one shared y-axis, series
- * coloured by entity, a crosshair with a tooltip, direct end labels when four
- * or fewer lines are drawn, and a table view of the same numbers.
+ * (SPEC §8). The chart is in-house SVG (ADR 0001): levels and totals on the
+ * left axis; heat sinks and sources that feed something as the amount moved in
+ * each period, pulses on a right axis of their own (FR-RES-007). Series are
+ * coloured by entity, with a crosshair and tooltip, direct end labels when
+ * four or fewer are drawn, and a table view of the same numbers.
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
 import { sampleAt, type RunResult } from '../../../sim/run.ts';
@@ -17,12 +19,27 @@ import type { ExchangeRate } from '../../../model/types.ts';
 import { resultCsv } from '../../../viz/csv.ts';
 import { seriesColor, SlotAssigner } from '../../../viz/colors.ts';
 import { decimate, extent, linear, niceTicks, tickLabel } from '../../../viz/scale.ts';
+import {
+  amountsPerPeriod,
+  chartRole,
+  defaultPeriod,
+  outflowTotal,
+  periodAt,
+  periodChoices,
+  type ChartRole,
+  type PeriodChoice,
+  type Pulses,
+} from '../../../viz/pulses.ts';
+import { timeUnitOf } from '../../../model/units.ts';
 import { downloadText, el, formatNumber, icon, iconButton, svg } from '../../ui.ts';
 import type { Playback } from '../diagram-canvas/diagram-canvas.ts';
 import style from './results-panel.css?raw';
 
 const M = { l: 56, r: 16, t: 14, b: 26 };
 const END_LABEL_W = 96;
+/** Room for the right-hand axis of amounts per period, and the axes' titles above them. */
+const RIGHT_AXIS_W = 52;
+const AXIS_TITLE_H = 12;
 
 /** One chartable line: a node's level, or the rate of a flow that carries a sensor. */
 interface Series {
@@ -31,17 +48,28 @@ interface Series {
   values: Float64Array;
   /** Charted when a run first arrives: storages, not heat sinks or sensed flows. */
   byDefault: boolean;
+  /** A level on the left axis, or pulses of what moved per period on the right (FR-RES-007). */
+  role: ChartRole;
+  /** For pulses: the running total they are read from. */
+  total?: Float64Array;
 }
 
 function seriesOf(r: RunResult): Series[] {
   return [
-    ...r.nodes.map((n) => ({
-      id: n.id,
-      label: n.label,
-      values: n.values,
-      // Heat sinks only accumulate and would flatten the axis.
-      byDefault: n.holdsState && n.type !== 'sink',
-    })),
+    ...r.nodes.map((n): Series => {
+      // A heat sink's level is its own running total; a source's is what its flows carried.
+      const supplied = n.type === 'source' ? outflowTotal(r.flows, n.id) : null;
+      const role = chartRole(n, supplied !== null);
+      return {
+        id: n.id,
+        label: n.label,
+        values: n.values,
+        // Heat sinks only accumulate and would flatten the axis.
+        byDefault: n.holdsState && n.type !== 'sink',
+        role,
+        ...(role === 'pulse' ? { total: supplied ?? n.values } : {}),
+      };
+    }),
     ...r.flows
       .filter((f) => f.sensed)
       .map((f) => ({
@@ -49,8 +77,20 @@ function seriesOf(r: RunResult): Series[] {
         label: `${f.id} (J)`,
         values: f.values,
         byDefault: false,
+        role: 'level' as const,
       })),
   ];
+}
+
+/** A charted series as drawn: converted to the reporting currency, and its pulses if it has them. */
+interface Visible {
+  id: string;
+  label: string;
+  slot: number;
+  values: Float64Array;
+  role: ChartRole;
+  pulses?: Pulses;
+  converted?: boolean;
 }
 
 export type RunStatus =
@@ -105,6 +145,10 @@ export class ResultsPanel extends BaseComponent {
   private reporting = '';
   private reportingEl!: HTMLSelectElement;
   private reportingLabel!: HTMLLabelElement;
+  /** The period pulses are summed over, in run time units; null picks one to suit the run. */
+  private pulsePeriod: number | null = null;
+  private periodEl!: HTMLSelectElement;
+  private periodLabel!: HTMLLabelElement;
 
   constructor() {
     super('', style);
@@ -153,6 +197,22 @@ export class ResultsPanel extends BaseComponent {
       'In ',
       this.reportingEl
     );
+    this.periodEl = el('select', { name: 'pulse-period' });
+    this.periodEl.onchange = () => {
+      this.pulsePeriod = Number(this.periodEl.value);
+      this.drawPlot();
+    };
+    this.periodLabel = el(
+      'label',
+      {
+        class: 'reporting period',
+        hidden: '',
+        title:
+          'Heat sinks and sources are drawn as what moved in each period: income and bills as pulses, on the right-hand axis',
+      },
+      'Pulses per ',
+      this.periodEl
+    );
     this.csvBtn = iconButton('download', 'Download results as CSV');
     this.csvBtn.onclick = () => {
       if (this.result) downloadText(`${this.fileName}.csv`, resultCsv(this.result), 'text/csv');
@@ -164,6 +224,7 @@ export class ResultsPanel extends BaseComponent {
         el('h2', { text: 'Results' }),
         this.statusEl,
         el('span', { class: 'spacer' }),
+        this.periodLabel,
         this.reportingLabel,
         this.baselineBtn,
         this.ensBtn,
@@ -565,9 +626,17 @@ export class ResultsPanel extends BaseComponent {
       const slot = this.slots.get(n.id);
       const sw = el('span', { class: 'sw' });
       if (slot) sw.style.background = seriesColor(slot);
+      if (n.role === 'pulse') sw.classList.add('pulse');
       const b = el(
         'button',
-        { type: 'button', 'aria-pressed': String(slot !== undefined), title: n.id },
+        {
+          type: 'button',
+          'aria-pressed': String(slot !== undefined),
+          title:
+            n.role === 'pulse'
+              ? `${n.id}: drawn as bars, what ${n.total === n.values ? 'it received' : 'it supplied'} in each period, on the right-hand axis`
+              : n.id,
+        },
         sw,
         el('span', { class: 'name', text: n.label })
       );
@@ -591,38 +660,67 @@ export class ResultsPanel extends BaseComponent {
     setTimeout(() => n.remove(), 3000);
   }
 
-  private visible(): {
-    id: string;
-    label: string;
-    slot: number;
-    values: Float64Array;
-    converted?: boolean;
-  }[] {
+  /** The "Pulses per" menu: shown while the chart draws pulses, listing this run's periods. */
+  private syncPeriodControl(r: RunResult, series: Visible[]): void {
+    if (!this.periodEl) return;
+    const { choices, current } = this.periods(r);
+    this.periodLabel.hidden = this.view !== 'chart' || !series.some((s) => s.pulses);
+    const key = choices.map((c) => `${c.value}:${c.label}`).join('|');
+    if (this.periodEl.dataset.key !== key) {
+      this.periodEl.dataset.key = key;
+      this.periodEl.replaceChildren(
+        ...choices.map((c) => el('option', { value: String(c.value), text: c.label }))
+      );
+    }
+    this.periodEl.value = String(current.value);
+  }
+
+  /** The periods pulses can be summed over for this run, and the one in use. */
+  private periods(r: RunResult): { choices: PeriodChoice[]; current: PeriodChoice } {
+    const model = (this.status.state === 'done' && this.status.model) || this.money;
+    const unit = model ? timeUnitOf(model) : undefined;
+    const span = (r.times[r.times.length - 1] ?? 0) - (r.times[0] ?? 0);
+    const choices = periodChoices(unit?.factor, span);
+    const picked = choices.find((c) => Math.abs(c.value - (this.pulsePeriod ?? NaN)) < 1e-9);
+    return { choices, current: picked ?? defaultPeriod(choices, span) };
+  }
+
+  private visible(): Visible[] {
     const r = this.result;
     if (!r) return [];
-    return seriesOf(r).flatMap((n) => {
+    const period = this.periods(r).current.value;
+    return seriesOf(r).flatMap((n): Visible[] => {
       const slot = this.slots.get(n.id);
       if (slot === undefined) return [];
+      const own = { id: n.id, slot, role: n.role };
+      let pulses =
+        n.role === 'pulse' && n.total ? amountsPerPeriod(r.times, n.total, period) : undefined;
       const m = this.money;
-      if (!m || !this.reporting) return [{ id: n.id, label: n.label, slot, values: n.values }];
+      if (!m || !this.reporting) return [{ ...own, label: n.label, values: n.values, pulses }];
       // Money in another currency is converted (issue #72); without a rate it is left and says so.
       const x = reportSeries(m, n.id, this.reporting, r.times, n.values);
       if (x.missing)
         return [
           {
-            id: n.id,
+            ...own,
             label: `${n.label} (${x.from}, no rate to ${this.reporting})`,
-            slot,
             values: n.values,
+            pulses,
           },
         ];
+      // A period's amount is converted at the rate at its end.
+      if (pulses && x.used.length)
+        pulses = {
+          ...pulses,
+          amounts: reportSeries(m, n.id, this.reporting, pulses.ends, pulses.amounts).values,
+        };
       return [
         {
-          id: n.id,
+          ...own,
           label: x.used.length ? `${n.label} (in ${this.reporting})` : n.label,
-          slot,
           values: x.values,
           converted: x.used.length > 0,
+          pulses,
         },
       ];
     });
@@ -659,37 +757,65 @@ export class ResultsPanel extends BaseComponent {
       return;
     }
     const series = this.visible();
+    this.syncPeriodControl(r, series);
     if (this.view === 'table') return this.drawTable(r, series);
     if (this.view === 'fit') return this.drawFit(r);
     if (this.view === 'sens') return this.drawSensitivity(r, series);
     const W = this.plot.clientWidth;
     const H = this.plot.clientHeight;
     if (W < 50 || H < 50) return;
+    // FR-RES-007: levels and totals on the left axis, amounts per period on the right.
+    const levels = series.filter((s) => !s.pulses);
+    const pulsed = series.filter((s) => s.pulses);
+    const period = this.periods(r).current;
     const endLabels = series.length > 0 && series.length <= 4;
     const right = endLabels ? END_LABEL_W : M.r;
+    const axR = pulsed.length ? RIGHT_AXIS_W : 0;
+    const plotR = W - right - axR;
+    const top = pulsed.length ? M.t + AXIS_TITLE_H : M.t;
     const t0 = r.times[0] ?? 0;
     const blowUp = r.diagnostics.blowUp;
     // A blown-up run's axis reaches the failure, so the gap after the last sample shows.
     const t1 = Math.max(r.times[r.times.length - 1] ?? 1, blowUp?.t ?? -Infinity);
-    const xt = niceTicks(t0, t1, Math.max(2, Math.floor((W - M.l - right) / 90)));
-    const x = linear([t0, t1], [M.l, W - right]);
+    const xt = niceTicks(t0, t1, Math.max(2, Math.floor((plotR - M.l) / 90)));
+    const x = linear([t0, t1], [M.l, plotR]);
     const base = this.baseline && this.baseline !== r ? this.baseline : null;
     const baseSeries = base ? seriesOf(base) : [];
     // A converted series' baseline, observations and band are in its own currency: not drawn.
     const conv = new Set(series.filter((s) => s.converted).map((s) => s.id));
     const baseOf = (id: string) => (conv.has(id) ? undefined : baseSeries.find((b) => b.id === id));
-    const obsFor = (id: string) => (conv.has(id) ? [] : this.obs.filter((o) => o.target === id));
+    // A baseline's pulses, over the same periods as the current run's.
+    const basePulses = (id: string): Pulses | undefined => {
+      const b = base ? baseOf(id) : undefined;
+      return base && b?.total ? amountsPerPeriod(base.times, b.total, period.value) : undefined;
+    };
+    // Observations measure a level: they are drawn over levels, not over pulses.
+    const obsFor = (id: string) =>
+      conv.has(id) || pulsed.some((s) => s.id === id)
+        ? []
+        : this.obs.filter((o) => o.target === id);
+    const ticksFor = (lo: number, hi: number) =>
+      niceTicks(Math.min(0, lo), hi, Math.max(2, Math.floor((H - M.b - top) / 40)));
     const [lo, hi] = extent([
-      ...series.map((s) => s.values),
-      ...series.flatMap((s) => obsFor(s.id).map((o) => o.values)),
-      ...series.flatMap((s) => (baseOf(s.id) ? [baseOf(s.id)!.values] : [])),
-      ...series.flatMap((s) => {
+      ...levels.map((s) => s.values),
+      ...levels.flatMap((s) => obsFor(s.id).map((o) => o.values)),
+      ...levels.flatMap((s) => (baseOf(s.id) ? [baseOf(s.id)!.values] : [])),
+      ...levels.flatMap((s) => {
         const b = s.converted ? undefined : this.bandFor(s.id);
         return b ? [b.min, b.max] : [];
       }),
     ]);
-    const yt = niceTicks(Math.min(0, lo), hi, Math.max(2, Math.floor((H - M.t - M.b) / 40)));
-    const y = linear(yt.domain, [H - M.b, M.t]);
+    const yt = ticksFor(lo, hi);
+    const y = linear(yt.domain, [H - M.b, top]);
+    const [plo, phi] = extent([
+      ...pulsed.map((s) => s.pulses!.amounts),
+      ...pulsed.flatMap((s) => {
+        const b = basePulses(s.id);
+        return b ? [b.amounts] : [];
+      }),
+    ]);
+    const pt = ticksFor(plo, Math.max(0, phi));
+    const yP = linear(pt.domain, [H - M.b, top]);
 
     const root = svg('svg', {
       role: 'img',
@@ -697,11 +823,44 @@ export class ResultsPanel extends BaseComponent {
     });
     const grid = svg('g', { class: 'grid' });
     const axis = svg('g', { class: 'axis' });
-    for (const v of yt.ticks) {
-      grid.append(svg('line', { x1: M.l, x2: W - right, y1: y(v), y2: y(v) }));
-      const t = svg('text', { x: M.l - 8, y: y(v) + 4, 'text-anchor': 'end' });
-      t.textContent = tickLabel(v);
-      axis.append(t);
+    // The grid follows the left axis, or the right one when only pulses are charted.
+    const gridTicks = levels.length || !pulsed.length ? yt.ticks : pt.ticks;
+    const gridY = levels.length || !pulsed.length ? y : yP;
+    for (const v of gridTicks)
+      grid.append(svg('line', { x1: M.l, x2: plotR, y1: gridY(v), y2: gridY(v) }));
+    if (levels.length || !pulsed.length)
+      for (const v of yt.ticks) {
+        const t = svg('text', { x: M.l - 8, y: y(v) + 4, 'text-anchor': 'end' });
+        t.textContent = tickLabel(v);
+        axis.append(t);
+      }
+    if (pulsed.length) {
+      const pAxis = svg('g', { class: 'axis-right' });
+      pAxis.append(svg('line', { class: 'axis-line', x1: plotR, x2: plotR, y1: top, y2: H - M.b }));
+      for (const v of pt.ticks) {
+        const t = svg('text', { x: plotR + 8, y: yP(v) + 4, 'text-anchor': 'start' });
+        t.textContent = tickLabel(v);
+        pAxis.append(t);
+      }
+      axis.append(pAxis);
+      const titleR = svg('text', {
+        class: 'axis-title',
+        x: plotR + axR,
+        y: M.t,
+        'text-anchor': 'end',
+      });
+      titleR.textContent = `Bars: per ${period.label}`;
+      axis.append(titleR);
+      if (levels.length) {
+        const titleL = svg('text', {
+          class: 'axis-title',
+          x: 8,
+          y: M.t,
+          'text-anchor': 'start',
+        });
+        titleL.textContent = 'Lines: level or total';
+        axis.append(titleL);
+      }
     }
     for (const v of xt.ticks) {
       if (v < t0 - 1e-9 || v > t1 + 1e-9) continue;
@@ -712,7 +871,7 @@ export class ResultsPanel extends BaseComponent {
     root.append(
       grid,
       axis,
-      svg('line', { class: 'baseline', x1: M.l, x2: W - right, y1: H - M.b, y2: H - M.b })
+      svg('line', { class: 'baseline', x1: M.l, x2: plotR, y1: H - M.b, y2: H - M.b })
     );
     // Issue #36: where auto fell back to RK4, a strip on the time axis.
     const spans = r.diagnostics.fallbackSpans;
@@ -739,25 +898,67 @@ export class ResultsPanel extends BaseComponent {
       const mark = svg('g', { class: 'blowup' });
       const title = svg('title');
       title.textContent = `The run blew up here (t = ${formatNumber(blowUp.t)}): a value became infinite or not a number.`;
-      const label = svg('text', { x: bx - 4, y: M.t + 12, 'text-anchor': 'end' });
+      const label = svg('text', { x: bx - 4, y: top + 12, 'text-anchor': 'end' });
       label.textContent = 'blew up';
-      mark.append(title, svg('line', { x1: bx, x2: bx, y1: M.t, y2: H - M.b }), label);
+      mark.append(title, svg('line', { x1: bx, x2: bx, y1: top, y2: H - M.b }), label);
       root.append(mark);
     }
 
-    const budget = Math.max(50, Math.floor((W - M.l - right) * 1.5));
+    // Pulses: one bar per period per series, side by side within the period.
+    const bar = (p: Pulses, k: number, j: number): { x0: number; w: number } => {
+      const xs = x(p.starts[k] ?? t0);
+      const xe = x(p.ends[k] ?? t1);
+      const slotW = (xe - xs) / pulsed.length;
+      const w = Math.max(1, Math.min(slotW * 0.8, 16));
+      return { x0: xs + slotW * j + (slotW - w) / 2, w };
+    };
+    const barsPath = (p: Pulses, j: number): string => {
+      let d = '';
+      const y0 = yP(0);
+      for (let k = 0; k < p.amounts.length; k++) {
+        const v = p.amounts[k] ?? NaN;
+        if (!Number.isFinite(v)) continue;
+        const { x0, w } = bar(p, k, j);
+        d += `M${x0.toFixed(1)},${y0.toFixed(1)}V${yP(v).toFixed(1)}h${w.toFixed(1)}V${y0.toFixed(1)}Z`;
+      }
+      return d;
+    };
+    const ends: { y: number; label: string; slot: number }[] = [];
+    pulsed.forEach((s, j) => {
+      const b = basePulses(s.id);
+      if (b)
+        root.append(
+          svg('path', {
+            class: 'series-line base pulse',
+            'data-series': s.id,
+            d: barsPath(b, j),
+            stroke: seriesColor(s.slot),
+          })
+        );
+      const bars = svg('path', {
+        class: 'series-line pulse',
+        'data-series': s.id,
+        d: barsPath(s.pulses!, j),
+      });
+      bars.style.fill = seriesColor(s.slot);
+      root.append(bars);
+      const last = s.pulses!.amounts[s.pulses!.amounts.length - 1] ?? NaN;
+      if (Number.isFinite(last)) ends.push({ y: yP(last), label: s.label, slot: s.slot });
+    });
+
+    const budget = Math.max(50, Math.floor((plotR - M.l) * 1.5));
     const ens = this.ens?.data && typeof this.ens.data !== 'string' ? this.ens.data : null;
-    for (const s of series) {
+    for (const s of levels) {
       const b = s.converted ? undefined : this.bandFor(s.id);
       if (!ens || !b) continue;
       const idx = decimate(b.max, budget);
-      const pt = (i: number, v: Float64Array) =>
+      const pt2 = (i: number, v: Float64Array) =>
         `${x(ens.times[i] ?? 0).toFixed(1)},${y(v[i] ?? 0).toFixed(1)}`;
       const ok = idx.filter((i) => Number.isFinite(b.min[i]) && Number.isFinite(b.max[i]));
       if (ok.length < 2) continue;
-      const d = `M${ok.map((i) => pt(i, b.max)).join('L')}L${[...ok]
+      const d = `M${ok.map((i) => pt2(i, b.max)).join('L')}L${[...ok]
         .reverse()
-        .map((i) => pt(i, b.min))
+        .map((i) => pt2(i, b.min))
         .join('L')}Z`;
       root.append(
         svg('path', { class: 'band', 'data-series': s.id, d, fill: seriesColor(s.slot) })
@@ -765,13 +966,12 @@ export class ResultsPanel extends BaseComponent {
       root.append(
         svg('path', {
           class: 'series-line mean',
-          d: `M${ok.map((i) => pt(i, b.mean)).join('L')}`,
+          d: `M${ok.map((i) => pt2(i, b.mean)).join('L')}`,
           stroke: seriesColor(s.slot),
         })
       );
     }
-    const ends: { y: number; label: string; slot: number }[] = [];
-    for (const s of series) {
+    for (const s of levels) {
       const idx = decimate(s.values, budget);
       let d = '';
       for (const i of idx) {
@@ -795,7 +995,7 @@ export class ResultsPanel extends BaseComponent {
       if (Number.isFinite(last)) ends.push({ y: y(last), label: s.label, slot: s.slot });
     }
     // Observations: hollow markers in the series' colour; hollow vs line is the second encoding.
-    for (const s of series) {
+    for (const s of levels) {
       for (const o of obsFor(s.id)) {
         o.times.forEach((t, i) => {
           const v = o.values[i] ?? NaN;
@@ -833,24 +1033,24 @@ export class ResultsPanel extends BaseComponent {
       }
     }
     const cursorX = x(r.times[this.sample] ?? t1);
-    root.append(svg('line', { class: 'cursor', x1: cursorX, x2: cursorX, y1: M.t, y2: H - M.b }));
+    root.append(svg('line', { class: 'cursor', x1: cursorX, x2: cursorX, y1: top, y2: H - M.b }));
 
     // Hover layer: crosshair, dots and a tooltip; a click moves playback there.
-    const hoverLine = svg('line', { class: 'hover', y1: M.t, y2: H - M.b, visibility: 'hidden' });
+    const hoverLine = svg('line', { class: 'hover', y1: top, y2: H - M.b, visibility: 'hidden' });
     const dots = svg('g');
     root.append(hoverLine, dots);
     const tip = el('div', { class: 'tip', hidden: '' });
     const hit = svg('rect', {
       x: M.l,
-      y: M.t,
-      width: Math.max(0, W - right - M.l),
-      height: Math.max(0, H - M.b - M.t),
+      y: top,
+      width: Math.max(0, plotR - M.l),
+      height: Math.max(0, H - M.b - top),
       fill: 'transparent',
     });
     root.append(hit);
     const nearest = (clientX: number) => {
       const bx = root.getBoundingClientRect().left;
-      const t = t0 + ((clientX - bx - M.l) / (W - right - M.l)) * (t1 - t0);
+      const t = t0 + ((clientX - bx - M.l) / (plotR - M.l)) * (t1 - t0);
       let lo2 = 0;
       let hi2 = r.times.length - 1;
       while (lo2 < hi2) {
@@ -869,10 +1069,18 @@ export class ResultsPanel extends BaseComponent {
       dots.replaceChildren();
       tip.replaceChildren(el('div', { class: 't', text: `t = ${formatNumber(r.times[i] ?? 0)}` }));
       for (const s of series) {
-        const v = s.values[i] ?? NaN;
+        // A pulse series reads the period the hovered time falls in.
+        const k = s.pulses ? periodAt(s.pulses, r.times[i] ?? NaN) : -1;
+        const v = s.pulses ? (s.pulses.amounts[k] ?? NaN) : (s.values[i] ?? NaN);
         if (Number.isFinite(v))
           dots.append(
-            svg('circle', { class: 'dot', cx: tx, cy: y(v), r: 4, fill: seriesColor(s.slot) })
+            svg('circle', {
+              class: 'dot',
+              cx: tx,
+              cy: s.pulses ? yP(v) : y(v),
+              r: 4,
+              fill: seriesColor(s.slot),
+            })
           );
         const sw = el('span', { class: 'sw' });
         sw.style.background = seriesColor(s.slot);
@@ -881,10 +1089,24 @@ export class ResultsPanel extends BaseComponent {
             'div',
             { class: 'r' },
             sw,
-            el('span', { text: s.label }),
+            el('span', { text: s.pulses ? `${s.label} per ${period.label}` : s.label }),
             el('b', { text: formatNumber(v) })
           )
         );
+        const bp = s.pulses ? basePulses(s.id) : undefined;
+        if (bp) {
+          const bk = periodAt(bp, r.times[i] ?? NaN);
+          tip.append(
+            el(
+              'div',
+              { class: 'r base' },
+              el('span', { class: 'sw' }),
+              el('span', { text: 'baseline' }),
+              el('b', { text: formatNumber(bp.amounts[bk] ?? NaN) })
+            )
+          );
+        }
+        if (s.pulses) continue;
         const band = s.converted ? undefined : this.bandFor(s.id);
         if (ens && band) {
           const j = sampleAt(ens.times, r.times[i] ?? 0);
