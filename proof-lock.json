@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "b92da85e38dca678891856222979ab67a3b52640d61e2a17be963103d0a5f044",
+  "rootSha256": "153110df841caf686163c1ba5c3663d98ac8e117780a481e6ee1b0786211a617",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -126,7 +126,7 @@
     {
       "path": "tests/e2e/groups.spec.ts",
       "zone": "tests",
-      "sha256": "d816aa42aaa79513a90f2f8dbe5e87177117367fe57bccdda8e92680764254be"
+      "sha256": "e6f40322db7297e7857ad73bd87f97c0ec6e5389919839128f069b7732e5c838"
     },
     {
       "path": "tests/e2e/helpers.ts",
@@ -497,6 +497,11 @@
       "path": "tests/unit/tidy-curves.test.ts",
       "zone": "tests",
       "sha256": "a73bed9e1219a3b473f0d484193e2b774b97cdeac81d140269e44e23d6af7bed"
+    },
+    {
+      "path": "tests/unit/tidy-frames.test.ts",
+      "zone": "tests",
+      "sha256": "769642e74288adf4d11ae08e8f3d70963e74c2297a6e662b295adb0a598b72b7"
     },
     {
       "path": "tests/unit/transactions.test.ts",

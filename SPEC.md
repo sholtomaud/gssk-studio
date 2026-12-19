@@ -442,7 +442,8 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   parents, symbols ordered within a rank to keep flows straight. Packed groups are laid out inside,
   then placed as one; so is each unpacked group's frame, innermost first, so frames never overlap
   or cover a symbol they do not hold, and a frame that only takes flows into heat sinks (a group of
-  bills) sits under what feeds it, its sinks in a row entered from above; each boundary is refitted round what it held, its sources outside. Flow bends
+  bills) sits under what feeds it, its sinks in a row entered from above; each boundary is refitted round what it held, its sources outside, and what it only pays or
+  sends out to (a payee, or a frame of them) past its right edge. Flow bends
   are reset: forward flows bow round any symbol in their way, feedback runs back over the top.
   With several symbols selected only they are tidied, clear of the rest. One undo step; layout
   only, so the model hash and runs are untouched. Symbols the assistant adds without a position

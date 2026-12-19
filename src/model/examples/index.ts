@@ -252,9 +252,9 @@ const renewal = (
 });
 
 const renewals = [
-  renewal('shoes', 'shoe_shop', 'Shoe shop, every 6 months', 150, 6, 1000, 250),
-  renewal('car_insurance', 'insurer', 'Insurer, yearly', 1200, 12, 640, 690),
-  renewal('computer', 'computer_shop', 'New computer, every 3 years', 2400, 36, 760, 690),
+  renewal('shoes', 'shoe_shop', 'Shoes due, every 6 months', 150, 6, 1000, 250),
+  renewal('car_insurance', 'insurer', 'Insurance due, yearly', 1200, 12, 640, 690),
+  renewal('computer', 'computer_shop', 'Computer due, every 3 years', 2400, 36, 760, 690),
 ];
 
 const budget: StudioModel = {
@@ -262,7 +262,7 @@ const budget: StudioModel = {
     schema_version: 4,
     name: 'Household budget',
     description:
-      'Pay into the bank; every bill and renewal is its own flow out, packed into nested groups (FR-GRP-001).',
+      'Pay into the bank; every bill and renewal is paid out across the household’s boundary to whoever is paid, packed into nested groups (FR-GRP-001).',
   },
   // Months.
   config: { t_start: 0, t_end: 36, dt: 0.05, method: 'rk4' },
@@ -270,17 +270,19 @@ const budget: StudioModel = {
     n('salary', 'source', 5200, 100, 300, 'Salary'),
     n('bank', 'storage', 2000, 340, 300, 'Bank account', 25000),
     n('savings', 'storage', 0, 340, 520, 'Savings', 50000),
-    n('rent', 'sink', 0, 640, 90, 'Rent'),
-    n('electricity', 'sink', 0, 760, 90, 'Electricity'),
-    n('water', 'sink', 0, 880, 90, 'Water'),
-    n('phone', 'sink', 0, 640, 250, 'Phone'),
-    n('internet', 'sink', 0, 760, 250, 'Internet'),
-    n('groceries', 'sink', 0, 640, 410, 'Groceries'),
-    n('eating_out', 'sink', 0, 760, 410, 'Eating out'),
-    n('clothes', 'sink', 0, 880, 410, 'Clothes'),
-    n('shoes', 'sink', 0, 1000, 410, 'Shoes'),
-    n('car_insurance', 'sink', 0, 640, 570, 'Car insurance'),
-    n('computer', 'sink', 0, 760, 570, 'Computer'),
+    // Money paid out is not lost to a heat sink: it is the takings of whoever is
+    // paid, another system outside the household's boundary (Odum's *Money*).
+    n('rent', 'storage', 0, 640, 90, 'Landlord'),
+    n('electricity', 'storage', 0, 760, 90, 'Power company'),
+    n('water', 'storage', 0, 880, 90, 'Water utility'),
+    n('phone', 'storage', 0, 640, 250, 'Phone company'),
+    n('internet', 'storage', 0, 760, 250, 'Internet provider'),
+    n('groceries', 'storage', 0, 640, 410, 'Supermarket'),
+    n('eating_out', 'storage', 0, 760, 410, 'Cafés'),
+    n('clothes', 'storage', 0, 880, 410, 'Clothes shop'),
+    n('shoes', 'storage', 0, 1000, 410, 'Shoe shop'),
+    n('car_insurance', 'storage', 0, 640, 570, 'Insurer'),
+    n('computer', 'storage', 0, 760, 570, 'Computer shop'),
     ...renewals.map((r) => r.node),
     // What a renewal is paid over: one month.
     n('month', 'constant', 1, 480, 690, 'Paid over one month'),
@@ -299,7 +301,7 @@ const budget: StudioModel = {
     ...renewals.map((r) => r.edge),
   ],
   _diagram: {
-    boundaries: [],
+    boundaries: [{ id: 'household', x: 220, y: 200, w: 260, h: 420, label: 'Household' }],
     groups: [
       { id: 'expenses', label: 'Expenses', nodes: [], collapsed: true },
       {

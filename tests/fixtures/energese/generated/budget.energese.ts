@@ -2,7 +2,7 @@ import * as ener from '../../../../src/sdk/energese/index.ts';
 
 const m = new ener.Model('Household budget', {
   description:
-    'Pay into the bank; every bill and renewal is its own flow out, packed into nested groups (FR-GRP-001).',
+    'Pay into the bank; every bill and renewal is paid out across the household’s boundary to whoever is paid, packed into nested groups (FR-GRP-001).',
   tStart: 0,
   tEnd: 36,
   dt: 0.05,
@@ -18,18 +18,30 @@ const bank = new ener.Storage(m, 'Bank account', {
   capacity: 25000,
 });
 const savings = new ener.Storage(m, 'Savings', { value: 0, at: [340, 520], capacity: 50000 });
-const rent = new ener.HeatSink(m, 'Rent', { value: 0, at: [640, 90] });
-const electricity = new ener.HeatSink(m, 'Electricity', { value: 0, at: [760, 90] });
-const water = new ener.HeatSink(m, 'Water', { value: 0, at: [880, 90] });
-const phone = new ener.HeatSink(m, 'Phone', { value: 0, at: [640, 250] });
-const internet = new ener.HeatSink(m, 'Internet', { value: 0, at: [760, 250] });
-const groceries = new ener.HeatSink(m, 'Groceries', { value: 0, at: [640, 410] });
-const eatingOut = new ener.HeatSink(m, 'Eating out', { value: 0, at: [760, 410] });
-const clothes = new ener.HeatSink(m, 'Clothes', { value: 0, at: [880, 410] });
-const shoes = new ener.HeatSink(m, 'Shoes', { value: 0, at: [1000, 410] });
-const carInsurance = new ener.HeatSink(m, 'Car insurance', { value: 0, at: [640, 570] });
-const computer = new ener.HeatSink(m, 'Computer', { value: 0, at: [760, 570] });
-const shoeShop = new ener.Source(m, 'Shoe shop, every 6 months', {
+const rent = new ener.Storage(m, 'Landlord', { id: 'rent', value: 0, at: [640, 90] });
+const electricity = new ener.Storage(m, 'Power company', {
+  id: 'electricity',
+  value: 0,
+  at: [760, 90],
+});
+const water = new ener.Storage(m, 'Water utility', { id: 'water', value: 0, at: [880, 90] });
+const phone = new ener.Storage(m, 'Phone company', { id: 'phone', value: 0, at: [640, 250] });
+const internet = new ener.Storage(m, 'Internet provider', {
+  id: 'internet',
+  value: 0,
+  at: [760, 250],
+});
+const groceries = new ener.Storage(m, 'Supermarket', { id: 'groceries', value: 0, at: [640, 410] });
+const eatingOut = new ener.Storage(m, 'Cafés', { id: 'eating_out', value: 0, at: [760, 410] });
+const clothes = new ener.Storage(m, 'Clothes shop', { id: 'clothes', value: 0, at: [880, 410] });
+const shoes = new ener.Storage(m, 'Shoe shop', { id: 'shoes', value: 0, at: [1000, 410] });
+const carInsurance = new ener.Storage(m, 'Insurer', {
+  id: 'car_insurance',
+  value: 0,
+  at: [640, 570],
+});
+const computer = new ener.Storage(m, 'Computer shop', { id: 'computer', value: 0, at: [760, 570] });
+const shoeShop = new ener.Source(m, 'Shoes due, every 6 months', {
   id: 'shoe_shop',
   value: 150,
   at: [1000, 250],
@@ -41,7 +53,7 @@ const shoeShop = new ener.Source(m, 'Shoe shop, every 6 months', {
     extrapolation: 'cycle',
   },
 });
-const insurer = new ener.Source(m, 'Insurer, yearly', {
+const insurer = new ener.Source(m, 'Insurance due, yearly', {
   id: 'insurer',
   value: 1200,
   at: [640, 690],
@@ -53,7 +65,7 @@ const insurer = new ener.Source(m, 'Insurer, yearly', {
     extrapolation: 'cycle',
   },
 });
-const computerShop = new ener.Source(m, 'New computer, every 3 years', {
+const computerShop = new ener.Source(m, 'Computer due, every 3 years', {
   id: 'computer_shop',
   value: 2400,
   at: [760, 690],
@@ -89,6 +101,9 @@ new ener.Flow(m, bank, carInsurance, ener.ratio(1, month, { numerator: insurer }
 new ener.Flow(m, bank, computer, ener.ratio(1, month, { numerator: computerShop }), {
   id: 'computer_bill',
 });
+
+// Boundaries
+new ener.Boundary(m, 'Household', { id: 'household', x: 220, y: 200, w: 260, h: 420 });
 
 // Groups
 const expenses = new ener.Group(m, 'Expenses', [], { id: 'expenses', collapsed: true });
