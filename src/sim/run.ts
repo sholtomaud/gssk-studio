@@ -4,6 +4,7 @@
  * samples, and the UI plays the result back (ADR 0004). Nothing here touches
  * the DOM, so it runs the same in a worker, in Node and in tests.
  */
+import { outsideBoundaries } from '../viz/pulses.ts';
 import { ceilingOf, refusedNodeId } from '../model/capacity.ts';
 import { symbolFor } from '../model/catalogue.ts';
 import { assumedCount } from '../model/provenance.ts';
@@ -29,6 +30,8 @@ export interface NodeSeries {
   label: string;
   type: NodeType;
   holdsState: boolean;
+  /** Drawn outside every boundary of a model that has one: another system (FR-RES-007). */
+  outside?: boolean;
   /** Kernel state column the series reads. */
   column: number;
   values: Float64Array;
@@ -209,6 +212,7 @@ export class RunSession {
           label: n.visual.label ?? n.id,
           type: n.type,
           holdsState: symbolFor(n.type).holdsState,
+          ...(outsideBoundaries(model._diagram.boundaries, n.visual) ? { outside: true } : {}),
           column,
           values: new Float64Array(samples),
         },
