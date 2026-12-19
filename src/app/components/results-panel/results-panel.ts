@@ -22,6 +22,7 @@ import { decimate, extent, linear, niceTicks, tickLabel } from '../../../viz/sca
 import {
   amountsPerPeriod,
   chartRole,
+  onlyFills,
   defaultPeriod,
   outflowTotal,
   periodAt,
@@ -59,13 +60,13 @@ function seriesOf(r: RunResult): Series[] {
     ...r.nodes.map((n): Series => {
       // A heat sink's level is its own running total; a source's is what its flows carried.
       const supplied = n.type === 'source' ? outflowTotal(r.flows, n.id) : null;
-      const role = chartRole(n, supplied !== null);
+      const role = chartRole(n, supplied !== null, !!n.outside && onlyFills(r.flows, n.id));
       return {
         id: n.id,
         label: n.label,
         values: n.values,
-        // Heat sinks only accumulate and would flatten the axis.
-        byDefault: n.holdsState && n.type !== 'sink',
+        // Running totals (heat sinks, payees' takings) only accumulate and would flatten the axis.
+        byDefault: n.holdsState && role === 'level',
         role,
         ...(role === 'pulse' ? { total: supplied ?? n.values } : {}),
       };

@@ -16,11 +16,37 @@ export type ChartRole = 'level' | 'pulse';
 export function chartRole(
   node: { type: NodeType; holdsState: boolean },
   /** A source that feeds at least one flow: what it supplies is a pulse. */
-  feeds = false
+  feeds = false,
+  /**
+   * A store outside the system's boundary that is only paid into (`onlyFills`,
+   * `outsideBoundaries`): a payee's takings. Like a heat sink, its level is a
+   * running total, so a pulse. Savings inside the system stay a level.
+   */
+  fills = false
 ): ChartRole {
   if (node.type === 'sink') return 'pulse';
   if (node.type === 'source' && feeds) return 'pulse';
+  if (node.holdsState && fills) return 'pulse';
   return 'level';
+}
+
+/** The model draws boundaries, and the point lies outside every one of them. */
+export function outsideBoundaries(
+  boundaries: readonly { x: number; y: number; w: number; h: number }[],
+  p: { x: number; y: number }
+): boolean {
+  return (
+    boundaries.length > 0 &&
+    boundaries.every((b) => p.x < b.x || p.x > b.x + b.w || p.y < b.y || p.y > b.y + b.h)
+  );
+}
+
+/** Something flows into `id` and nothing flows out of it: its level only ever adds up. */
+export function onlyFills(
+  flows: readonly { origin: string; target: string }[],
+  id: string
+): boolean {
+  return flows.some((f) => f.target === id) && !flows.some((f) => f.origin === id);
 }
 
 export interface Pulses {

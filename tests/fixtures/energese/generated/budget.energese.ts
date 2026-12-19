@@ -18,29 +18,49 @@ const bank = new ener.Storage(m, 'Bank account', {
   capacity: 25000,
 });
 const savings = new ener.Storage(m, 'Savings', { value: 0, at: [340, 520], capacity: 50000 });
-const rent = new ener.Storage(m, 'Landlord', { id: 'rent', value: 0, at: [640, 90] });
-const electricity = new ener.Storage(m, 'Power company', {
+const rent = new ener.Storage(m, 'Landlord: Rent', { id: 'rent', value: 0, at: [640, 90] });
+const electricity = new ener.Storage(m, 'Power company: Electricity', {
   id: 'electricity',
   value: 0,
   at: [760, 90],
 });
-const water = new ener.Storage(m, 'Water utility', { id: 'water', value: 0, at: [880, 90] });
-const phone = new ener.Storage(m, 'Phone company', { id: 'phone', value: 0, at: [640, 250] });
-const internet = new ener.Storage(m, 'Internet provider', {
+const water = new ener.Storage(m, 'Water utility: Water', { id: 'water', value: 0, at: [880, 90] });
+const phone = new ener.Storage(m, 'Phone company: Phone', {
+  id: 'phone',
+  value: 0,
+  at: [640, 250],
+});
+const internet = new ener.Storage(m, 'Internet provider: Internet', {
   id: 'internet',
   value: 0,
   at: [760, 250],
 });
-const groceries = new ener.Storage(m, 'Supermarket', { id: 'groceries', value: 0, at: [640, 410] });
-const eatingOut = new ener.Storage(m, 'Cafés', { id: 'eating_out', value: 0, at: [760, 410] });
-const clothes = new ener.Storage(m, 'Clothes shop', { id: 'clothes', value: 0, at: [880, 410] });
-const shoes = new ener.Storage(m, 'Shoe shop', { id: 'shoes', value: 0, at: [1000, 410] });
-const carInsurance = new ener.Storage(m, 'Insurer', {
+const groceries = new ener.Storage(m, 'Supermarket: Groceries', {
+  id: 'groceries',
+  value: 0,
+  at: [640, 410],
+});
+const eatingOut = new ener.Storage(m, 'Cafés: Eating out', {
+  id: 'eating_out',
+  value: 0,
+  at: [760, 410],
+});
+const clothes = new ener.Storage(m, 'Clothes shop: Clothes', {
+  id: 'clothes',
+  value: 0,
+  at: [880, 410],
+});
+const shoes = new ener.Storage(m, 'Shoe shop: Shoes', { id: 'shoes', value: 0, at: [1000, 410] });
+const carInsurance = new ener.Storage(m, 'Insurer: Car insurance', {
   id: 'car_insurance',
   value: 0,
   at: [640, 570],
 });
-const computer = new ener.Storage(m, 'Computer shop', { id: 'computer', value: 0, at: [760, 570] });
+const computer = new ener.Storage(m, 'Computer shop: Computer', {
+  id: 'computer',
+  value: 0,
+  at: [760, 570],
+});
 const shoeShop = new ener.Source(m, 'Shoes due, every 6 months', {
   id: 'shoe_shop',
   value: 150,

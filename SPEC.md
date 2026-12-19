@@ -616,9 +616,10 @@ boundaries and layout are not in it.
 - **FR-RES-006** Compare: keep a run as a baseline; later runs draw it dashed in each series'
   colour (dash as the second encoding), over the current run's time range, and the tooltip
   gives the baseline value beside the current one. The baseline lasts for the session.
-- **FR-RES-007** Pulses (ADR 0030): a heat sink, and a source that feeds a flow, are charted as
-  bars of what moved in each period (what was paid, what was earned), on the right-hand axis,
-  not as a running total. "Pulses per" picks the period: calendar periods (day, week,
+- **FR-RES-007** Pulses (ADR 0030): a heat sink, a source that feeds a flow, and a store outside
+  every boundary that is only paid into (a payee's takings, another system) are charted as bars
+  of what moved in each period (what was paid, what was earned), on the right-hand axis, not as
+  a running total. "Pulses per" picks the period: calendar periods (day, week,
   fortnight, month, quarter, year) when the run has a time unit, else whole time units; it
   starts on the shortest giving at most 60 pulses. The tooltip gives the hovered period's
   amount. Every flow's running total is kept per run for this, integrated over every step.
