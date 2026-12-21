@@ -12,3 +12,4 @@ vite.config.ts.timestamp-*
 # Local scratch: real observation data and private models stay out of the repo (NFR-PRIV-002).
 /data/
 /private/
+verification-report/

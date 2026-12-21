@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "153110df841caf686163c1ba5c3663d98ac8e117780a481e6ee1b0786211a617",
+  "rootSha256": "66987aa9d9336c6c6ffedd8da2f8ab73d107a8bd15acff8caaa6489a3cc17630",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -16,7 +16,7 @@
     {
       "path": ".github/workflows/ci.yml",
       "zone": "harness",
-      "sha256": "d40b06ed7d50657ad0e3bfd290999de37f1232c7376daecd2adf0f0fd224fd18"
+      "sha256": "5372d9bf619ac06347b65b1ee61174ba11990a9dd4e41559617648a6ffa6f311"
     },
     {
       "path": ".github/workflows/uplift.yml",
@@ -159,6 +159,11 @@
       "sha256": "14058b41a77d9b9f87a8b74dc5e0911dbf17c8ed56542318ccfea1b3af4cde95"
     },
     {
+      "path": "tests/e2e/pulses.spec.ts",
+      "zone": "tests",
+      "sha256": "0d21c083caedf96a9bbd9708bec4b706cbbd471a30827f282fc8e6f9dbbbb501"
+    },
+    {
       "path": "tests/e2e/sdmx.spec.ts",
       "zone": "tests",
       "sha256": "18495c7433098d588c96fecffc7683e64e240f6ad765c7984312c04800e28044"
@@ -254,6 +259,11 @@
       "sha256": "76f52b216320ef1d9c813be41828e2a15315e082d8716b45dfa96698c5838e01"
     },
     {
+      "path": "tests/kernel/flow-totals.test.ts",
+      "zone": "tests",
+      "sha256": "6392bdfe93be2a1c0ec9493e44bc90fc58daa9669fc5f16e823ebe644cc36666"
+    },
+    {
       "path": "tests/kernel/forcing.test.ts",
       "zone": "tests",
       "sha256": "a2bc7701e9d7edc58bd07f6c1968cc148f495cda2d3e601239675d224d5683f0"
@@ -296,7 +306,7 @@
     {
       "path": "tests/kernel/verification.test.ts",
       "zone": "tests",
-      "sha256": "5aa29353c58c9dd18ab86262112bf95361ee906f6df431bb392805aef81ea648"
+      "sha256": "6fe6de96bddf32da5c2c63eba82fb217d7a48100c35f28a1c4987e5df7b3e4ea"
     },
     {
       "path": "tests/unit/assistant-tools.test.ts",
@@ -464,6 +474,16 @@
       "sha256": "cb77d1500367dc74c6e360276b32dc20109bbb3a4bd521b2409c8225c3cbd0de"
     },
     {
+      "path": "tests/unit/pulses-payees.test.ts",
+      "zone": "tests",
+      "sha256": "86c7fe7819d316a616f80771a77d521f75e33f1b412bef47bf2b1c0813c641e8"
+    },
+    {
+      "path": "tests/unit/pulses.test.ts",
+      "zone": "tests",
+      "sha256": "83750ea41206187d77c187d2398a3d0a07d719cd95e14b640c94610debd8c6f4"
+    },
+    {
       "path": "tests/unit/routes.test.ts",
       "zone": "tests",
       "sha256": "55c9788472ddc82569d7f9412ed4e34b00a856b6d54bad10c18e301c1eedda9c"
@@ -517,6 +537,11 @@
       "path": "tests/unit/validate.test.ts",
       "zone": "tests",
       "sha256": "ef9f8c81aecdf3e0fd6998edce6768ef7e88e1014eeaf5b978059a96a61e98bb"
+    },
+    {
+      "path": "tests/unit/verify-report.test.ts",
+      "zone": "tests",
+      "sha256": "9505b8dc69a3c27f626d21a42c57ef21f743f5d4aea05177753711c5bc917483"
     },
     {
       "path": "tests/unit/viz.test.ts",

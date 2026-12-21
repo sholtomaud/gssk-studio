@@ -65,6 +65,42 @@ jobs:
       - name: Vitest (unit, real kernel)
         run: npm test
 
+  kernel-report:
+    name: kernel report
+    # The verification suite's results as a LaTeX report a paper can cite (issue #102):
+    # report.json, report.tex, report.csv and report.pdf, on every run.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Verification suite, recording every check
+        run: npx vitest run tests/kernel/verification.test.ts
+        env:
+          VERIFY_REPORT: verification-report/report.json
+      - name: pdflatex (booktabs, longtable, pgfplots)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-pictures
+      - name: report.tex and report.pdf
+        run: node scripts/report.ts verification-report/report.json verification-report --pdf
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: kernel-verification-report
+          path: |
+            verification-report/report.json
+            verification-report/report.tex
+            verification-report/report.csv
+            verification-report/report.pdf
+          if-no-files-found: warn
+          retention-days: 90
+
   e2e:
     name: e2e
     # Tests exactly the site `build` produced, served as GitHub Pages serves it.

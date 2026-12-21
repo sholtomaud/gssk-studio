@@ -970,6 +970,12 @@ and builds or changes the model with the person.
   independent solver (SciPy DOP853) on a network using seven of the eight edge logics. Each
   method's observed order of accuracy is asserted (Euler 1, RK4 4, expm 6 on linear systems).
   Where the kernel falls short, the test pins today's behaviour and names a K- request.
+- **NFR-VER-002** Every CI run writes the verification results as a report a paper can cite
+  (issue #102): one row per check (id, requirement or K-number, method, dt, quantity, expected
+  value and its source, observed value, tolerance, pass or fail), a header (kernel version,
+  repository, commit and SHA-256, studio commit, date, Node.js), and a figure per analytic
+  case. The `kernel report` job uploads `report.json`, `report.tex` (`article`, `booktabs`,
+  `pgfplots`), `report.csv` (for a capsule's `tables/`) and `report.pdf`.
 - **NFR-PERF-001** First-load JS ≤ 400 kB gzipped, excluding wasm (`npm run bundle-size`).
 - **NFR-PERF-003** The code view's JS ≤ 1,100 kB gzipped, excluding `tsrs.wasm`; loaded on
   demand from `assets/code/`, never precached (ADR 0013).
