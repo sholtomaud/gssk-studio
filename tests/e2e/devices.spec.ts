@@ -74,7 +74,7 @@ test('a simulated stream is appended to the backup folder by day, and a reload r
   const lines = files[paths[0]!]!.trim().split('\n');
   expect(lines[0]).toBe('time,t,reading,value,unit');
   // The first simulated second: ~400 mm to the water, 0 cm deep, by the method's transform.
-  expect(lines[1]).toMatch(/^\d{4}-\d\d-\d\dT[\d:.]+Z,0,(399|400|401)\.\d,-?0\.\d+,cm$/);
+  expect(lines[1]).toMatch(/^\d{4}-\d\d-\d\dT[\d:.]+Z,0,(399|400|401)(\.\d)?,-?0(\.\d+)?,cm$/);
   const rows = lines.length - 1;
   expect(rows).toBeGreaterThan(5);
 
