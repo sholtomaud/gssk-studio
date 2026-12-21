@@ -10,10 +10,15 @@ import { simulatedLines } from './simulated.ts';
 export interface Transport {
   /** "Simulated", "USB", "Bluetooth", "Wi-Fi". */
   readonly kind: string;
-  /** Start delivering chunks. Resolves once connected; rejects if it cannot connect. */
+  /**
+   * Start delivering chunks. Resolves once connected; rejects if it cannot
+   * connect. `onNote` reports a passing state ("Reconnecting…"), null when it
+   * clears.
+   */
   open(
     onChunk: (chunk: Uint8Array | string) => void,
-    onEnd: (error?: Error) => void
+    onEnd: (error?: Error) => void,
+    onNote?: (note: string | null) => void
   ): Promise<void>;
   close(): Promise<void>;
 }

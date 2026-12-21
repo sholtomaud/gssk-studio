@@ -14,6 +14,7 @@ import {
   serialTransport,
   webSerial,
 } from '../devices/serial.ts';
+import { BLE_UNSUPPORTED, bleTransport, webBluetooth } from '../devices/ble.ts';
 import { el } from './ui.ts';
 
 export interface TransportOption {
@@ -59,6 +60,19 @@ export const TRANSPORTS: TransportOption[] = [
         if (serial) connect(serialTransport(serial, Number(baud.value)));
       };
       row.append(baud, b);
+    },
+  },
+  {
+    kind: 'Bluetooth',
+    supported: () => webBluetooth() !== null,
+    unsupported: BLE_UNSUPPORTED,
+    build(_device, row, connect) {
+      const b = el('button', { type: 'button', text: 'Pair over Bluetooth…' });
+      b.onclick = () => {
+        const bt = webBluetooth();
+        if (bt) connect(bleTransport(bt));
+      };
+      row.append(b);
     },
   },
 ];

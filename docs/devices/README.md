@@ -24,6 +24,22 @@ Chrome or Edge on a computer. On the Devices page pick the baud rate (the refere
 the Arduino IDE's serial monitor first: a port opens in one place at a time. Other browsers say
 so and offer the SD card import instead.
 
+## Bluetooth LE (Web Bluetooth)
+
+Chrome or Edge, on a computer or Android. Click "Pair over Bluetooth…" and choose the device;
+only devices advertising the GSSK service are listed. GATT profile (ADR 0032):
+
+| What                     | UUID                                   | Properties |
+| ------------------------ | -------------------------------------- | ---------- |
+| GSSK service             | `a7f3e2c0-5b1d-4c8e-9f2a-6d0b3e1c4a50` |            |
+| Readings (line protocol) | `a7f3e2c1-5b1d-4c8e-9f2a-6d0b3e1c4a50` | notify     |
+| Device info (JSON)       | `a7f3e2c2-5b1d-4c8e-9f2a-6d0b3e1c4a50` | read       |
+
+Send each line, newline included, in notifications of at most MTU − 3 bytes (20 at the default
+MTU); the studio joins them. If the link drops, the studio reconnects (after 1, 2 and 4
+seconds) before giving up. Reference sketch:
+[`esp32-gauge-ble/esp32-gauge-ble.ino`](esp32-gauge-ble/esp32-gauge-ble.ino).
+
 ## SD card
 
 Write the same lines to a CSV with a heading row (`t,value,unit`). Import it on the Devices

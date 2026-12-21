@@ -6,6 +6,7 @@
  * click and the browser's own permission (NFR-PRIV-003).
  */
 import { createLineFramer, toReadings, type Reading } from '../devices/protocol.ts';
+import { measuredRate } from '../devices/rate.ts';
 import { appendReadings, type StreamDir } from '../devices/stream-files.ts';
 import type { DeviceRecord } from '../devices/record.ts';
 import type { Transport } from '../devices/transport.ts';
@@ -28,6 +29,10 @@ export interface LiveStatus {
   /** Why the folder has not been written, if it has not. */
   folderNote: string | null;
   error: string | null;
+  /** A passing state from the transport: "Reconnecting…". */
+  note: string | null;
+  /** Readings per second actually arriving, by the device's own clock. */
+  rateHz: number | null;
 }
 
 interface Live {
@@ -115,17 +120,22 @@ export async function connect(device: DeviceRecord, transport: Transport): Promi
       filed: 0,
       folderNote: null,
       error: null,
+      note: null,
+      rateHz: null,
     },
   };
   live.set(device.id, l);
   set(l, {});
   const framer = createLineFramer();
+  let recentT: number[] = [];
   let chain = Promise.resolve();
   const take = (lines: string[]) => {
     if (!lines.length) return;
     const { readings, errors } = toReadings(device, lines, new Date());
     l.pending.push(...readings);
+    recentT = [...recentT, ...readings.map((r) => r.t)].slice(-200);
     set(l, {
+      rateHz: measuredRate(recentT),
       received: l.status.received + readings.length,
       errors: l.status.errors + errors.length,
       last: readings.at(-1) ?? l.status.last,
@@ -139,7 +149,8 @@ export async function connect(device: DeviceRecord, transport: Transport): Promi
         take(framer.flush());
         set(l, err ? { state: 'failed', error: message(err) } : { state: 'ended' });
         void chain.then(fileReadings);
-      }
+      },
+      (note) => set(l, { note })
     );
   } catch (err) {
     set(l, { state: 'failed', error: message(err) });

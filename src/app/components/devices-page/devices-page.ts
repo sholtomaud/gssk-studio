@@ -248,7 +248,9 @@ export class DevicesPage extends BaseComponent {
     if (s.state === 'live') parts.push(`Live over ${s.kind}`);
     if (s.state === 'ended') parts.push('Disconnected');
     if (s.state === 'failed') parts.push(`Connection lost: ${s.error ?? 'unknown error'}`);
+    if (s.note) parts.push(s.note);
     if (s.received) parts.push(`${s.received} readings this session`);
+    if (s.rateHz !== null) parts.push(`arriving at ${formatNumber(s.rateHz)} per second`);
     if (s.last)
       parts.push(
         `latest ${formatNumber(s.last.value)} ${s.last.unit} at t = ${formatNumber(s.last.t)} s`
