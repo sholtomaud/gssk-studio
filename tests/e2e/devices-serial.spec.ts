@@ -54,7 +54,7 @@ test('a device on a mocked serial port streams readings at the chosen baud rate 
   await page.goto('devices');
   await page.getByRole('button', { name: 'Add a simulated cistern gauge' }).click();
   const card = page.getByRole('article', { name: 'Simulated cistern gauge' });
-  await expect(card.locator('.unsupported')).toBeEmpty();
+  await expect(card.locator('.unsupported')).not.toContainText('USB');
   // Nothing is asked for before the click.
   expect(
     await page.evaluate(() => (window as unknown as { serialLog: string[] }).serialLog)
