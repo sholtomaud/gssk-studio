@@ -57,6 +57,8 @@ import '../inspector-panel/inspector-panel.ts';
 import '../results-panel/results-panel.ts';
 import '../calibrate-dialog/calibrate-dialog.ts';
 import type { CalibrateDialog } from '../calibrate-dialog/calibrate-dialog.ts';
+import type { AcceptanceDialog } from '../acceptance-dialog/acceptance-dialog.ts';
+import type { CalibrationResult } from '../../../fit/calibrate.ts';
 import type { CodeView } from '../code-view/code-view.ts';
 import '../assistant-panel/assistant-panel.ts';
 import type { AssistantPanel, PreviewDetail } from '../assistant-panel/assistant-panel.ts';
@@ -122,6 +124,8 @@ export class StudioPage extends BaseComponent {
   private dirty = false;
   private result: RunResult | null = null;
   private resultModel: StudioModel | null = null;
+  /** The last applied calibration and the model it produced (#58). */
+  private calibration: { model: StudioModel; result: CalibrationResult } | null = null;
   /** The run in progress: its worker token (0 while starting) and whether Cancel was pressed. */
   private running: { token: number; cancelled: boolean } | null = null;
 
@@ -408,6 +412,7 @@ export class StudioPage extends BaseComponent {
     };
     this.centre = el('div', { class: 'centre' }, this.canvas, frames.results);
     this.assistant.runModel = (m) => this.runSummary(m);
+    this.assistant.runSeries = (m) => this.runFull(m);
     this.assistant.calibrate = (m, ids, iterations) => this.calibrateFor(m, ids, iterations);
     // The compiler and script worker load only when the assistant first writes a script.
     this.assistant.runEnergese = async (source, previous) =>
@@ -447,6 +452,7 @@ export class StudioPage extends BaseComponent {
       );
     }
     this.addEventListener('calibrate-request', () => this.openCalibration());
+    this.addEventListener('acceptance-request', () => void this.openAcceptance());
     // A fix offered by the results' solver note (issue #36): an undoable edit, then a run.
     this.results.addEventListener('run-fix', (e) => {
       const m = this.model;
@@ -599,13 +605,55 @@ export class StudioPage extends BaseComponent {
       dlg = document.createElement('calibrate-dialog') as CalibrateDialog;
       this.append(dlg);
     }
-    dlg.onApply = (model, onlyRates) => {
+    dlg.onApply = (model, onlyRates, result) => {
       this.commit({ model, label: 'Calibrate', by: 'calibration' });
+      // Kept for the acceptance criteria on identifiability and parsimony (#58).
+      this.calibration = result ? { model, result } : null;
       toast(
         `Calibrated ${onlyRates ? 'rates' : 'values'} applied. Run to see the new fit; undo to go back.`
       );
     };
     dlg.open(m);
+  }
+
+  /**
+   * The acceptance criteria (#58, ADR 0037), evaluated against the current run
+   * and the last applied calibration while that is still the model's.
+   */
+  private async openAcceptance(): Promise<void> {
+    const m = this.model;
+    if (!m) return;
+    await import('../acceptance-dialog/acceptance-dialog.ts');
+    let dlg = this.querySelector<AcceptanceDialog>('acceptance-dialog');
+    if (!dlg) {
+      dlg = document.createElement('acceptance-dialog') as AcceptanceDialog;
+      this.append(dlg);
+    }
+    dlg.onChange = (model, label) => this.commit({ model, label });
+    dlg.open(m, this.acceptanceRun(), this.acceptanceCalibration());
+  }
+
+  /** The run the criteria are judged on: only one made from the current model. */
+  private acceptanceRun(): RunResult | null {
+    const m = this.model;
+    const r = this.result;
+    if (!m || !r || !this.resultModel) return null;
+    return this.changedSinceRun(m) ? null : r;
+  }
+
+  private acceptanceCalibration(): CalibrationResult | null {
+    const c = this.calibration;
+    if (!c || !this.model) return null;
+    const same =
+      c.model === this.model ||
+      canonicalJson(toKernelModel(c.model)) === canonicalJson(toKernelModel(this.model));
+    return same ? c.result : null;
+  }
+
+  private refreshAcceptance(): void {
+    const dlg = this.querySelector<AcceptanceDialog>('acceptance-dialog');
+    if (dlg?.isOpen && this.model)
+      dlg.update(this.model, this.acceptanceRun(), this.acceptanceCalibration());
   }
 
   // ---- panels (issue #27) ---------------------------------------------------
@@ -830,14 +878,18 @@ export class StudioPage extends BaseComponent {
    * A whole run for the assistant (ADR 0016): the same worker and kernel as
    * the Run button, reported by its model hash so a reply can cite it.
    */
-  private async runSummary(m: StudioModel): Promise<RunSummary> {
+  private async runFull(m: StudioModel): Promise<RunResult> {
     const worker = simWorker();
     const { token } = await worker.begin(m);
     for (;;) {
       const p = await worker.advance(token, 120);
       if (p.done) break;
     }
-    const r = await worker.finish(token);
+    return worker.finish(token);
+  }
+
+  private async runSummary(m: StudioModel): Promise<RunSummary> {
+    const r = await this.runFull(m);
     return {
       runId: r.manifest.modelHash.slice(0, 12),
       steps: r.manifest.steps,
@@ -1004,6 +1056,7 @@ export class StudioPage extends BaseComponent {
           : { state: 'idle' },
       fileNameFor(m).replace(/\.gssk\.json$/, '')
     );
+    this.refreshAcceptance();
   }
 
   /** Has the model the kernel sees changed since the run? Layout and packing do not count. */

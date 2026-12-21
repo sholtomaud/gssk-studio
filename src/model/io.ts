@@ -4,6 +4,7 @@
  * returns a normalised studio model plus notes on anything it changed or
  * dropped — an import never silently rewrites a model (ADR 0006).
  */
+import { parseAcceptance } from './acceptance.ts';
 import { isNodeType } from './catalogue.ts';
 import { parseForcing } from './forcing.ts';
 import { tidyGroups } from './groups.ts';
@@ -466,6 +467,7 @@ export function normaliseModel(raw: unknown): ParseResult {
 
   const carriers = parseCarriers(raw.carriers, notes);
   const rates = parseRates(raw._rates, notes);
+  const acceptance = parseAcceptance(raw._acceptance, notes);
   const model: StudioModel = {
     metadata: {
       schema_version: 4,
@@ -488,6 +490,7 @@ export function normaliseModel(raw: unknown): ParseResult {
     ...(script && scriptHash ? { _energese: { source: script, modelHash: scriptHash } } : {}),
     ...(Object.keys(provenance).length ? { _provenance: provenance } : {}),
     ...(rates.length ? { _rates: rates } : {}),
+    ...(acceptance.length ? { _acceptance: acceptance } : {}),
   };
   tidyGroups(model);
   tidyProcesses(model);

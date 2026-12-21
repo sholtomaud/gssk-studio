@@ -831,6 +831,22 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   refused in words. It is one kernel call in the worker, without progress (ADR 0009).
 - Every run manifest now records the kernel RNG seed, since jitter forcing draws from it.
 
+### 12.8 Acceptance criteria (FR-ACC-001, issue #58, ADR 0037)
+
+- A model carries acceptance criteria: a fit statistic (NSE, KGE, r², RMSE, MAE, PBIAS or
+  |PBIAS|) against an observation series, optionally from a hold-out time; validation on
+  held-out observations; bounds on a series; storage balance; a steady state from a time; a
+  peak inside a window; an oscillation period inside a range; at most N fitted values; and
+  identifiable fitted values (largest |correlation|, largest relative standard error).
+- **Acceptance…** in the fit view of Results opens the criteria with pass, fail or n/a against
+  the current run, the figure and where it comes from. The model is accepted when every active
+  criterion passes. Criteria are saved with the model and undo like any edit.
+- **Suggest from the data** adds NSE ≥ 0.5 and |PBIAS| ≤ 25 % for each compared series (Moriasi
+  et al. 2007), inactive until approved. A criterion the assistant proposes is inactive and
+  marked as its own until the person approves it; only approved and user-set criteria count.
+- The assistant reads (`get_acceptance`), evaluates (`evaluate_acceptance`) and proposes
+  (`propose_acceptance`) criteria.
+
 ## 13. External services (M6, opt-in, planned)
 
 - **NFR-PRIV-003** No silent network. Nothing leaves the app's origin unless the person turns the

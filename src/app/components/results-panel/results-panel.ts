@@ -1275,7 +1275,15 @@ export class ResultsPanel extends BaseComponent {
     );
     calibrate.onclick = () =>
       this.dispatchEvent(new CustomEvent('calibrate-request', { bubbles: true }));
-    this.plot.append(el('div', { class: 'fit-actions' }, calibrate));
+    const acceptance = el(
+      'button',
+      { type: 'button', class: 'acceptance' },
+      icon('check'),
+      'Acceptance…'
+    );
+    acceptance.onclick = () =>
+      this.dispatchEvent(new CustomEvent('acceptance-request', { bubbles: true }));
+    this.plot.append(el('div', { class: 'fit-actions' }, calibrate, acceptance));
     this.plot.append(
       el(
         'div',

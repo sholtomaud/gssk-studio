@@ -41,7 +41,8 @@ export class CalibrateDialog extends BaseComponent {
   private token = 0;
   private cancelled = false;
   /** Called with the calibrated model when the user applies it. */
-  onApply: ((model: StudioModel, onlyRates: boolean) => void) | null = null;
+  onApply: ((model: StudioModel, onlyRates: boolean, result?: CalibrationResult) => void) | null =
+    null;
 
   constructor() {
     super('', style);
@@ -553,7 +554,7 @@ export class CalibrateDialog extends BaseComponent {
       onlyRates ? 'Apply rates' : 'Apply values'
     );
     apply.onclick = () => {
-      this.onApply?.(r.model, onlyRates);
+      this.onApply?.(r.model, onlyRates, r);
       this.dialog.close();
     };
     const discard = el('button', { type: 'button', text: 'Discard' });

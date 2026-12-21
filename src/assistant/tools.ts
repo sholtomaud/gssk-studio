@@ -53,6 +53,9 @@ import {
   type InputField,
 } from '../model/provenance.ts';
 import type { CalibrationResult } from '../fit/calibrate.ts';
+import { evaluateAcceptance, type RunLike } from '../fit/acceptance.ts';
+import { addCriteria } from '../model/acceptance.ts';
+import type { AcceptanceCriterion, AcceptanceStatistic } from '../model/types.ts';
 import {
   addCounterFlow,
   partnerOf,
@@ -122,6 +125,10 @@ export interface ToolContext {
   ) => Promise<CalibrationResult>;
   /** Check and run an Energese script in the script sandbox (ADR 0013), building on `previous`. */
   runEnergese?: (source: string, previous: StudioModel) => Promise<EnergeseOutcome>;
+  /** Run a model and return its series, for the acceptance criteria (#58). */
+  runSeries?: (m: StudioModel) => Promise<RunLike>;
+  /** The last calibration this turn, and the draft it produced (#58: identifiability, parsimony). */
+  lastCalibration?: { model: StudioModel; result: CalibrationResult };
   now?: () => string;
   /** Symbols added this turn without a position: placed by rank when the turn ends (issue #31). */
   unplaced?: Set<string>;
@@ -466,6 +473,64 @@ export const TOOLS: readonly ToolSpec[] = [
     name: 'get_run_summary',
     description: 'The last run in this conversation: its id and final levels.',
     parameters: schema({}),
+  },
+  {
+    name: 'get_acceptance',
+    description:
+      'The model’s acceptance criteria: when the person says it is good enough (fit statistics, hold-out validation, bounds, balance, steady state, peak timing, oscillation period, parsimony, identifiability), each with who set it and whether it is active.',
+    parameters: schema({}),
+  },
+  {
+    name: 'evaluate_acceptance',
+    description:
+      'Run the draft on the kernel and judge it against its active acceptance criteria: pass, fail or n/a, each with the figure and where it comes from. Inactive criteria (including any you proposed and the person has not approved) are listed apart and do not count. The only acceptance verdicts you may report.',
+    parameters: schema({}),
+  },
+  {
+    name: 'propose_acceptance',
+    description:
+      'Propose acceptance criteria. They are added inactive, marked as yours, and count only after the person approves them in the Acceptance dialog: never say the model is accepted on criteria you proposed. Give each kind only its own fields and null for the rest. fit/validation: obs, statistic, op, threshold, holdout_from (validation needs it). bounds: target, min and/or max. balance: tolerance. steady: target, from, tolerance. peak: target, from, to (the window). period: target, from, to (the range). parsimony: max_params. identifiability: max_correlation and/or max_rel_se.',
+    parameters: schema({
+      criteria: {
+        type: 'array',
+        items: schema({
+          kind: oneOf(
+            [
+              'fit',
+              'validation',
+              'bounds',
+              'balance',
+              'steady',
+              'peak',
+              'period',
+              'parsimony',
+              'identifiability',
+            ],
+            'What is tested'
+          ),
+          name: str('A short name the person will recognise'),
+          obs: optStr('Observation series id (fit, validation)'),
+          statistic: {
+            type: ['string', 'null'],
+            enum: ['nse', 'kge', 'r2', 'rmse', 'mae', 'pbias', 'abs-pbias', null],
+            description: 'Fit statistic (fit, validation)',
+          },
+          op: { type: ['string', 'null'], enum: ['>=', '<=', null], description: 'Comparison' },
+          threshold: optNum('Threshold for the statistic'),
+          holdout_from: optNum('Judge only observations from this time on'),
+          target: optStr('Symbol id, or flow:<id> for a flow (bounds, steady, peak, period)'),
+          min: optNum('Lowest allowed value (bounds)'),
+          max: optNum('Highest allowed value (bounds)'),
+          tolerance: optNum('Relative tolerance (balance, steady)'),
+          from: optNum('Start time (steady), window or range start (peak, period)'),
+          to: optNum('Window or range end (peak, period)'),
+          max_params: optNum('Most fitted values allowed (parsimony)'),
+          max_correlation: optNum('Largest |correlation| between fitted values (identifiability)'),
+          max_rel_se: optNum('Largest relative standard error (identifiability)'),
+        }),
+      },
+      why: optStr('Why these criteria, with a source if you have one'),
+    }),
   },
 ];
 
@@ -1185,6 +1250,7 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
         ctx.draft = next;
         ctx.steps.push(`Calibrate ${ids.join(', ')} to ${names}`);
       }
+      ctx.lastCalibration = { model: next, result: r };
       return {
         rates: r.rates.map((x) => ({
           flow: x.edgeId,
@@ -1259,8 +1325,171 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
     case 'get_run_summary':
       return ctx.lastRun ?? { note: 'No run yet in this conversation: use run_model.' };
 
+    case 'get_acceptance':
+      return {
+        criteria: (m._acceptance ?? []).map((c) => ({
+          ...c,
+          by: c.by.by,
+          ...(c.by.why ? { why: c.by.why } : {}),
+        })),
+      };
+
+    case 'evaluate_acceptance': {
+      if (!ctx.runSeries) refuse('Running is not available here.');
+      const list = m._acceptance ?? [];
+      if (!list.length) refuse('The model has no acceptance criteria yet.');
+      const checks = checksOf(m);
+      if (!checks.runs) refuse(`Fix these first: ${checks.errors.join(' · ')}`);
+      const run = await ctx.runSeries(m);
+      const cal = ctx.lastCalibration?.model === m ? ctx.lastCalibration.result : null;
+      const report = evaluateAcceptance(m, run, cal);
+      const brief = (r: (typeof report.results)[number]) => ({
+        id: r.id,
+        name: r.name,
+        verdict: r.verdict,
+        ...(r.value !== undefined ? { value: r.value } : {}),
+        ...(r.margin !== undefined ? { margin: r.margin } : {}),
+        from: r.from,
+        message: r.message,
+      });
+      return {
+        accepted: report.accepted,
+        passed: report.passed,
+        failed: report.failed,
+        notApplicable: report.notApplicable,
+        results: report.results.filter((r) => r.active).map(brief),
+        inactive: report.results
+          .filter((r) => !r.active)
+          .map((r) => ({ id: r.id, name: r.name, note: 'inactive: does not count' })),
+      };
+    }
+
+    case 'propose_acceptance': {
+      const raw = Array.isArray(a.criteria) ? a.criteria : [];
+      if (!raw.length) refuse('Propose at least one criterion.');
+      const by = {
+        by: 'assistant' as const,
+        at,
+        ...ctx.author,
+        ...(s(a, 'why') ? { why: s(a, 'why')! } : {}),
+      };
+      const out = raw.map((r, i) => criterionFrom(m, r, i, by));
+      const next = addCriteria(m, out);
+      ctx.draft = next;
+      ctx.steps.push(
+        `Propose acceptance criteria (inactive until approved): ${out.map((c) => c.name).join('; ')}`
+      );
+      return {
+        added: next._acceptance!.slice(-out.length).map((c) => ({ id: c.id, name: c.name })),
+        note: 'Inactive until the person approves them in the Acceptance dialog.',
+      };
+    }
+
     default:
       refuse(`There is no tool “${name}”.`);
+  }
+}
+
+/** One proposed criterion from the tool's flat arguments, or a refusal saying what is wrong. */
+function criterionFrom(
+  m: StudioModel,
+  raw: unknown,
+  i: number,
+  by: AcceptanceCriterion['by']
+): AcceptanceCriterion {
+  if (!raw || typeof raw !== 'object') refuse(`Criterion ${i + 1} is not an object.`);
+  const r = raw as Args;
+  const name = s(r, 'name')?.trim() || `Criterion ${i + 1}`;
+  const kind = s(r, 'kind');
+  const head = { id: `${kind ?? 'criterion'}-${i + 1}`, name, active: false, by };
+  const need = (k: string): number => {
+    const v = n(r, k);
+    if (v === undefined) refuse(`“${name}” needs ${k}.`);
+    return v;
+  };
+  const series = (): string => {
+    const t = s(r, 'target');
+    if (!t) refuse(`“${name}” needs a target.`);
+    const ok = t.startsWith('flow:') ? findEdge(m, t.slice(5)) : findNode(m, t);
+    if (!ok) refuse(`“${name}”: there is no symbol or flow “${t}”.`);
+    return t;
+  };
+  switch (kind) {
+    case 'fit':
+    case 'validation': {
+      const obsId = s(r, 'obs');
+      if (!obsId || !(m._observations ?? []).some((o) => o.id === obsId))
+        refuse(`“${name}”: there are no observations “${obsId ?? ''}”.`);
+      const statistic = s(r, 'statistic') as AcceptanceStatistic | undefined;
+      const stats: readonly string[] = ['nse', 'kge', 'r2', 'rmse', 'mae', 'pbias', 'abs-pbias'];
+      if (!statistic || !stats.includes(statistic)) refuse(`“${name}” needs a statistic.`);
+      const op = s(r, 'op');
+      if (op !== '>=' && op !== '<=') refuse(`“${name}” needs op >= or <=.`);
+      const threshold = need('threshold');
+      const h = n(r, 'holdout_from');
+      if (kind === 'validation')
+        return {
+          ...head,
+          kind,
+          obsId,
+          statistic,
+          op,
+          threshold,
+          holdoutFrom: need('holdout_from'),
+        };
+      return {
+        ...head,
+        kind,
+        obsId,
+        statistic,
+        op,
+        threshold,
+        ...(h !== undefined ? { holdoutFrom: h } : {}),
+      };
+    }
+    case 'bounds': {
+      const target = series();
+      const min = n(r, 'min');
+      const max = n(r, 'max');
+      if (min === undefined && max === undefined) refuse(`“${name}” needs min, max or both.`);
+      return {
+        ...head,
+        kind,
+        target,
+        ...(min !== undefined ? { min } : {}),
+        ...(max !== undefined ? { max } : {}),
+      };
+    }
+    case 'balance':
+      return { ...head, kind, tolerance: n(r, 'tolerance') ?? 1e-3 };
+    case 'steady':
+      return {
+        ...head,
+        kind,
+        target: series(),
+        from: need('from'),
+        tolerance: n(r, 'tolerance') ?? 0.05,
+      };
+    case 'peak':
+      return { ...head, kind, target: series(), window: [need('from'), need('to')] };
+    case 'period':
+      return { ...head, kind, target: series(), range: [need('from'), need('to')] };
+    case 'parsimony':
+      return { ...head, kind, maxParams: need('max_params') };
+    case 'identifiability': {
+      const c = n(r, 'max_correlation');
+      const se = n(r, 'max_rel_se');
+      if (c === undefined && se === undefined)
+        refuse(`“${name}” needs max_correlation, max_rel_se or both.`);
+      return {
+        ...head,
+        kind,
+        ...(c !== undefined ? { maxCorrelation: c } : {}),
+        ...(se !== undefined ? { maxRelSe: se } : {}),
+      };
+    }
+    default:
+      refuse(`“${name}”: unknown kind “${kind ?? ''}”.`);
   }
 }
 

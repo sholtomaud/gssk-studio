@@ -424,7 +424,51 @@ export interface StudioModel {
   _provenance?: Record<string, Provenance>;
   /** Editor-only: exchange rates between currencies and coins (issue #72, ADR 0021). */
   _rates?: ExchangeRate[];
+  /** Editor-only: when the model is good enough (#58, ADR 0037). */
+  _acceptance?: AcceptanceCriterion[];
 }
+
+/** A fit statistic a criterion can test (FR-FIT-001; PBIAS in %, Moriasi et al. 2007). */
+export type AcceptanceStatistic = 'nse' | 'kge' | 'r2' | 'rmse' | 'mae' | 'pbias' | 'abs-pbias';
+
+/**
+ * When a model is good enough (#58, ADR 0037), written down by the person as
+ * part of the model. Only an active criterion counts: one the assistant
+ * proposes stays inactive until the person approves it (NFR-HON-002).
+ */
+export type AcceptanceCriterion = {
+  id: string;
+  name: string;
+  active: boolean;
+  /** Who set it, and for a suggested default, the citation (`source`). */
+  by: Provenance;
+} & (
+  | {
+      /** A statistic on the observations before `holdoutFrom` (all, without one). */
+      kind: 'fit';
+      obsId: string;
+      statistic: AcceptanceStatistic;
+      op: '>=' | '<=';
+      threshold: number;
+      holdoutFrom?: number;
+    }
+  | {
+      /** The same on the held-out observations, at or after `holdoutFrom`. */
+      kind: 'validation';
+      obsId: string;
+      statistic: AcceptanceStatistic;
+      op: '>=' | '<=';
+      threshold: number;
+      holdoutFrom: number;
+    }
+  | { kind: 'bounds'; target: string; min?: number; max?: number }
+  | { kind: 'balance'; tolerance: number }
+  | { kind: 'steady'; target: string; from: number; tolerance: number }
+  | { kind: 'peak'; target: string; window: [number, number] }
+  | { kind: 'period'; target: string; range: [number, number] }
+  | { kind: 'parsimony'; maxParams: number }
+  | { kind: 'identifiability'; maxCorrelation?: number; maxRelSe?: number }
+);
 
 /**
  * A hand-written script that built the model (FR-SDK-007). It travels with the

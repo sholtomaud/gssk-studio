@@ -58,6 +58,8 @@ export class AssistantPanel extends BaseComponent {
   calibrate: ToolContext['calibrate'] | null = null;
   /** Checks and runs an Energese script in the sandbox; set by the studio. */
   runEnergese: ToolContext['runEnergese'] | null = null;
+  /** Runs a model and returns its series, for the acceptance criteria (#58); set by the studio. */
+  runSeries: ToolContext['runSeries'] | null = null;
 
   constructor() {
     super('', style);
@@ -168,6 +170,7 @@ export class AssistantPanel extends BaseComponent {
       ...(this.runModel ? { run: this.runModel } : {}),
       ...(this.calibrate ? { calibrate: this.calibrate } : {}),
       ...(this.runEnergese ? { runEnergese: this.runEnergese } : {}),
+      ...(this.runSeries ? { runSeries: this.runSeries } : {}),
       ...(this.lastRun ? { lastRun: this.lastRun } : {}),
     };
     this.input.value = '';
