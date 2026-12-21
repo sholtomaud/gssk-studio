@@ -9,7 +9,9 @@
  */
 import { runTurn } from './conversation.ts';
 import { createGate } from './egress.ts';
-import type { ProviderConfig, Turn } from './providers.ts';
+import { usageOf, type ProviderConfig, type Tokens, type Turn } from './providers.ts';
+
+export { usageOf, type Tokens };
 import { losslessStorages, unpaidTransactions, type ToolContext } from './tools.ts';
 import { hasErrors, validate } from '../model/validate.ts';
 import type { StudioModel } from '../model/types.ts';
@@ -38,6 +40,8 @@ export interface CriterionResult {
   criterion: Criterion;
   pass: boolean;
   detail: string;
+  /** The figure it was judged on, where there is one (a fit's NSE). */
+  value?: number;
 }
 
 const norm = (s: string | undefined) => (s ?? '').trim().toLowerCase();
@@ -120,7 +124,10 @@ export function evaluateCriteria(
       case 'fit': {
         const v = nse?.(m, criterion.observation);
         if (v === undefined) return r(false, 'No fit available.');
-        return r(Number.isFinite(v) && v >= criterion.minNse, `NSE ${v.toFixed(3)}.`);
+        return {
+          ...r(Number.isFinite(v) && v >= criterion.minNse, `NSE ${v.toFixed(3)}.`),
+          value: v,
+        };
       }
     }
   });
@@ -204,11 +211,6 @@ export interface BenchTask {
   replay: unknown[];
 }
 
-export interface Tokens {
-  input: number;
-  output: number;
-}
-
 export interface TaskScore {
   id: string;
   title: string;
@@ -236,19 +238,6 @@ export interface BenchReport {
   at: string;
   tasks: TaskScore[];
   totals: ReturnType<typeof totalsOf>;
-}
-
-/** Token counts in a reply: Anthropic's or OpenAI's names. */
-export function usageOf(json: unknown): Tokens {
-  const u = ((json ?? {}) as { usage?: Record<string, unknown> }).usage ?? {};
-  const n = (...keys: string[]) => {
-    for (const k of keys) if (typeof u[k] === 'number') return u[k] as number;
-    return 0;
-  };
-  return {
-    input: n('input_tokens', 'prompt_tokens'),
-    output: n('output_tokens', 'completion_tokens'),
-  };
 }
 
 const PLAIN = {

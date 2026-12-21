@@ -74,6 +74,8 @@ export interface TurnOutcome {
   /** Every tool result of the turn, as sent back: the figures a reply may quote. */
   toolText: string[];
   model: string;
+  /** Tokens the provider counted over the turn's rounds. */
+  tokens: { input: number; output: number };
 }
 
 /**
@@ -103,6 +105,7 @@ export async function runTurn(opts: {
     text: `[The model now]\n${modelBrief(ctx.draft)}\n\n${opts.userText}`,
   });
   const toolText: string[] = [];
+  const tokens = { input: 0, output: 0 };
   const said: string[] = [];
   let model = cfg.model;
   const stream = !!opts.onText;
@@ -142,13 +145,15 @@ export async function runTurn(opts: {
     }
     if (reply.text.trim()) said.push(reply.text.trim());
     model = reply.model;
+    tokens.input += reply.usage.input;
+    tokens.output += reply.usage.output;
     history.push({ role: 'assistant', text: reply.text, calls: reply.calls, raw: reply.raw });
     const text = said.join('\n\n');
-    if (reply.stop === 'refusal') return { text, stop: 'refusal', toolText, model };
+    if (reply.stop === 'refusal') return { text, stop: 'refusal', toolText, model, tokens };
     if (reply.calls.length === 0) {
       const stop = reply.stop === 'tool' ? 'other' : reply.stop;
       settle(ctx, opts);
-      return { text, stop, toolText, model };
+      return { text, stop, toolText, model, tokens };
     }
     // Calls the stream did not complete early (or a reply that did not stream) run now.
     for (const call of reply.calls.slice(ran.length)) start(call);
@@ -170,6 +175,7 @@ export async function runTurn(opts: {
     stop: 'rounds',
     toolText,
     model,
+    tokens,
   };
 }
 

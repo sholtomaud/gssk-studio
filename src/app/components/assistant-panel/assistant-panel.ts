@@ -14,6 +14,13 @@
 import { BaseComponent, define } from '../../core/base-component.ts';
 import { runTurn, type Activity } from '../../../assistant/conversation.ts';
 import { EgressRefused } from '../../../assistant/egress.ts';
+import type { Criterion } from '../../../assistant/bench.ts';
+import {
+  runLoop,
+  type Checkpoint,
+  type LoopGoal,
+  type LoopOutcome,
+} from '../../../assistant/iterate.ts';
 import { checkFigures } from '../../../assistant/figures.ts';
 import type { Turn } from '../../../assistant/providers.ts';
 import type { RunSummary, ToolContext } from '../../../assistant/tools.ts';
@@ -78,6 +85,9 @@ export class AssistantPanel extends BaseComponent {
   calibrate: ToolContext['calibrate'] | null = null;
   /** Checks and runs an Energese script in the sandbox; set by the studio. */
   runEnergese: ToolContext['runEnergese'] | null = null;
+  /** Runs a model and gives its NSE against each observation series, by id; set by the studio. */
+  fitModel: ((m: StudioModel) => Promise<Map<string, number>>) | null = null;
+  private iterateBtn!: HTMLButtonElement;
 
   constructor() {
     super('', style);
@@ -107,6 +117,14 @@ export class AssistantPanel extends BaseComponent {
     });
     this.sendBtn = el('button', { type: 'button', class: 'primary', text: 'Send' });
     this.sendBtn.onclick = () => void this.send();
+    this.iterateBtn = el('button', {
+      type: 'button',
+      class: 'ghost',
+      name: 'iterate',
+      text: 'Iterate…',
+      title: 'Let the assistant work on the model until it meets acceptance criteria you set',
+    });
+    this.iterateBtn.onclick = () => this.openLoopSetup();
     const settings = el(
       'a',
       {
@@ -130,7 +148,12 @@ export class AssistantPanel extends BaseComponent {
       this.using,
       this.log,
       this.status,
-      el('div', { class: 'compose' }, this.input, this.sendBtn)
+      el(
+        'div',
+        { class: 'compose' },
+        this.input,
+        el('div', { class: 'compose-actions' }, this.sendBtn, this.iterateBtn)
+      )
     );
     this.renderUsing();
     this.log.append(
@@ -375,6 +398,386 @@ export class AssistantPanel extends BaseComponent {
     if (!body.isConnected) this.log.append(body);
     if (card) this.log.append(this.renderCard(card));
     this.log.scrollTop = this.log.scrollHeight;
+  }
+
+  // ---- iterate until it passes (issue #60, ADR 0044) ------------------------
+
+  /**
+   * The loop's setup: the goal (the message box), the acceptance criteria and
+   * the budget, approved once. Nothing is sent before Approve.
+   */
+  private openLoopSetup(): void {
+    const m = this._model;
+    const request = this.input.value.trim();
+    if (!m || this.busy) return;
+    const ready = assistantReady();
+    if (!ready.ok) {
+      this.status.textContent = ready.why;
+      return;
+    }
+    if (!request) {
+      this.status.textContent = 'Say what to work towards in the message box first.';
+      this.input.focus();
+      return;
+    }
+    this.log.querySelector('.loop-setup')?.remove();
+    this.log.querySelector('.intro')?.remove();
+    const check = (name: string, label: string, on: boolean) => {
+      const box = el('input', { type: 'checkbox', name });
+      box.checked = on;
+      return { box, row: el('label', { class: 'check' }, box, ` ${label}`) };
+    };
+    const noErrors = check('no-errors', 'The app’s checks report no errors', true);
+    const lose = check('storages-lose', 'Every storage drains to a heat sink', true);
+    const paid = check(
+      'paid',
+      'Every transaction has its money flow',
+      m.edges.some((e) => e.visual?.transaction)
+    );
+    const fits = (m._observations ?? [])
+      .filter((o) => o.target)
+      .map((o) => {
+        const c = check(`fit-${o.id}`, `Fits ${o.name} with NSE ≥`, true);
+        const min = el('input', {
+          type: 'number',
+          name: `nse-${o.id}`,
+          value: '0.7',
+          step: '0.05',
+          min: '-1',
+          max: '1',
+          'aria-label': `Lowest NSE for ${o.name}`,
+        });
+        c.row.append(' ', min);
+        return { id: o.id, ...c, min };
+      });
+    const num = (name: string, label: string, value: string, extra = {}) => {
+      const input = el('input', { type: 'number', name, value, min: '1', ...extra });
+      return { input, row: el('label', { class: 'budget' }, `${label} `, input) };
+    };
+    const iterations = num('max-iterations', 'At most', '5', { max: '50' });
+    const patience = num('patience', 'Stop after', '2', { max: '50' });
+    const maxTokens = num('max-tokens', 'Token limit', '', { placeholder: 'none', step: '1000' });
+    const origin = new URL(ready.cfg.endpoint).origin;
+    const start = el('button', {
+      type: 'button',
+      class: 'primary',
+      name: 'start-loop',
+      text: 'Approve and start',
+    });
+    const cancel = el('button', { type: 'button', name: 'cancel-loop', text: 'Cancel' });
+    const box = el(
+      'div',
+      { class: 'card loop-setup', role: 'group', 'aria-label': 'Iterate until it passes' },
+      el('strong', { text: 'Iterate until it passes' }),
+      el('p', { class: 'goal', text: request }),
+      el('p', { class: 'hint', text: 'Acceptance criteria (only you can change them):' }),
+      noErrors.row,
+      lose.row,
+      paid.row,
+      ...fits.map((f) => f.row),
+      el(
+        'div',
+        { class: 'budgets' },
+        iterations.row,
+        el('span', { text: 'iterations;' }),
+        patience.row,
+        el('span', { text: 'without improvement;' }),
+        maxTokens.row
+      ),
+      el('p', {
+        class: 'hint',
+        text: `Approving sends this loop’s requests to ${origin} without asking before each one, until it ends. It uses the assistant’s own tools (edit, run, calibrate), and its changes stay a proposal you apply or discard. You can stop it at any time.`,
+      }),
+      el('div', { class: 'actions' }, start, cancel)
+    );
+    cancel.onclick = () => box.remove();
+    start.onclick = () => {
+      const criteria: Criterion[] = [
+        ...(noErrors.box.checked ? [{ kind: 'no-errors' as const }] : []),
+        ...(lose.box.checked ? [{ kind: 'storages-lose' as const }] : []),
+        ...(paid.box.checked ? [{ kind: 'paid' as const }] : []),
+        ...fits
+          .filter((f) => f.box.checked)
+          .map((f) => ({
+            kind: 'fit' as const,
+            observation: f.id,
+            minNse: Number(f.min.value) || 0,
+          })),
+      ];
+      if (criteria.length === 0) {
+        this.status.textContent = 'Choose at least one criterion.';
+        return;
+      }
+      const tokens = Number(maxTokens.input.value);
+      const goal: LoopGoal = Object.freeze({
+        request,
+        criteria: Object.freeze(criteria.map((c) => Object.freeze(c))),
+        budget: Object.freeze({
+          maxIterations: Math.max(1, Math.min(50, Number(iterations.input.value) || 5)),
+          patience: Math.max(1, Number(patience.input.value) || 2),
+          ...(tokens > 0 ? { maxTokens: tokens } : {}),
+        }),
+      });
+      box.remove();
+      this.input.value = '';
+      void this.runLoopNow(goal);
+    };
+    this.log.append(box);
+    this.log.scrollTop = this.log.scrollHeight;
+  }
+
+  private async runLoopNow(goal: LoopGoal): Promise<void> {
+    const m = this._model;
+    const ready = assistantReady();
+    if (!m || !ready.ok || this.busy) return;
+    const base = assistantGate();
+    const origin = new URL(ready.cfg.endpoint).origin;
+    const scoped = base.scope?.(origin, 'Iterate until it passes (approved once)');
+    if (!scoped) return;
+    const prev = this.cards.at(-1);
+    if (prev?.state === 'pending') {
+      prev.state = 'discarded';
+      prev.redraw?.();
+    }
+    // The canvas follows the loop as one growing proposal (issue #57).
+    const live: Card = {
+      base: m,
+      draft: m,
+      steps: [],
+      state: 'pending',
+      activity: [],
+      owner: [],
+      picked: null,
+      at: null,
+    };
+    const signal = { stopped: false };
+    this.busy = true;
+    this.sendBtn.disabled = true;
+    this.iterateBtn.disabled = true;
+    this.addMessage('user', `Iterate until it passes: ${goal.request}`);
+    const meter = el('p', { class: 'meter', role: 'status' });
+    const list = el('ol', { class: 'checkpoints' });
+    const stop = el('button', { type: 'button', name: 'stop-loop', text: 'Stop' });
+    stop.onclick = () => {
+      signal.stopped = true;
+      stop.disabled = true;
+      stop.textContent = 'Stopping after this iteration…';
+    };
+    const box = el(
+      'div',
+      { class: 'card loop', role: 'group', 'aria-label': 'Iterating' },
+      el('strong', { text: 'Iterating until it passes' }),
+      meter,
+      list,
+      el('div', { class: 'actions' }, stop)
+    );
+    this.log.append(box);
+    const checkpoints: Checkpoint[] = [];
+    let tokens = 0;
+    const show = (i: number) => {
+      meter.textContent = `Iteration ${i} of ${goal.budget.maxIterations}${checkpoints.length ? ` · last: ${checkpoints.at(-1)!.passed}/${checkpoints.at(-1)!.total} criteria pass` : ''}${tokens ? ` · ${tokens} tokens` : ''}`;
+    };
+    show(1);
+    const ctx: ToolContext = {
+      draft: m,
+      steps: [],
+      author: { provider: ready.cfg.kind, model: ready.cfg.model },
+      ...(this.runModel ? { run: this.runModel } : {}),
+      ...(this.calibrate ? { calibrate: this.calibrate } : {}),
+      ...(this.runEnergese ? { runEnergese: this.runEnergese } : {}),
+    };
+    const fit = this.fitModel;
+    let out: LoopOutcome;
+    try {
+      out = await runLoop({
+        cfg: ready.cfg,
+        key: ready.key,
+        gate: scoped.gate,
+        goal,
+        ctx,
+        history: this.history,
+        signal,
+        ...(fit
+          ? {
+              nse: async (d: StudioModel) => {
+                const fits = await fit(d).catch(() => new Map<string, number>());
+                return (_: StudioModel, id: string) => fits.get(id);
+              },
+            }
+          : {}),
+        onStep: (name) => (this.status.textContent = `Working: ${name.replace(/_/g, ' ')}…`),
+        onDraft: (d) => (live.draft = d),
+        onActivity: (a) => {
+          const i = live.activity.push(a) - 1;
+          live.steps.push(...a.lines);
+          for (const _ of a.lines) live.owner.push(i);
+          this.showPreview(live);
+        },
+        onCheckpoint: (c) => {
+          checkpoints.push(c);
+          tokens += c.tokens.input + c.tokens.output;
+          list.append(this.checkpointItem(c, checkpoints));
+          show(c.iteration + 1);
+        },
+      });
+    } finally {
+      scoped.end();
+      this.busy = false;
+      this.sendBtn.disabled = false;
+      this.iterateBtn.disabled = false;
+      this.status.textContent = '';
+    }
+    stop.remove();
+    meter.textContent = out.summary;
+    box.dataset.stop = out.stop;
+    box.querySelector('strong')!.textContent =
+      out.stop === 'passed' ? 'Passed its criteria' : 'Stopped before passing';
+    if (this.previewed === live) this.endPreview();
+    if (!checkpoints.some((c) => c.steps.length)) {
+      this.addNote(out.summary);
+      return;
+    }
+    // The proposal is the last checkpoint; Roll back picks an earlier one.
+    const card = this.cardUpTo(m, checkpoints, checkpoints.length - 1);
+    this.cards.push(card);
+    this.loopCard = { card, base: m, checkpoints };
+    for (const li of list.querySelectorAll<HTMLElement>('li')) li.dataset.ended = 'true';
+    for (const b of list.querySelectorAll<HTMLButtonElement>('button[name="roll-back"]'))
+      b.disabled = false;
+    this.addReply(
+      el('div', { class: 'msg assistant' }),
+      out.summary,
+      [
+        out.summary,
+        ...checkpoints.map((c) => c.text),
+        serialiseModel(m),
+        serialiseModel(card.draft),
+      ],
+      card
+    );
+  }
+
+  /** The loop that ended last, so Roll back can rebuild its proposal from a checkpoint. */
+  private loopCard: { card: Card; base: StudioModel; checkpoints: Checkpoint[] } | null = null;
+
+  /** A proposal of every step up to and including checkpoint `i`. */
+  private cardUpTo(base: StudioModel, checkpoints: Checkpoint[], i: number): Card {
+    const upTo = checkpoints.slice(0, i + 1);
+    const activity = upTo.flatMap((c) => c.activity);
+    const owner: number[] = [];
+    activity.forEach((a, k) => a.lines.forEach(() => owner.push(k)));
+    return {
+      base,
+      draft: checkpoints[i]!.draft,
+      steps: activity.flatMap((a) => a.lines),
+      state: 'pending',
+      activity,
+      owner,
+      picked: null,
+      at: null,
+    };
+  }
+
+  /**
+   * One iteration in the loop's history: how many criteria pass, what it did,
+   * and buttons to show it on the canvas, compare it with the one before, and
+   * roll the proposal back to it.
+   */
+  private checkpointItem(c: Checkpoint, all: Checkpoint[]): HTMLElement {
+    const prev = all[c.iteration - 2];
+    const showBtn = el('button', {
+      type: 'button',
+      class: 'ghost',
+      name: 'show-checkpoint',
+      text: 'Show',
+      'aria-label': `Show iteration ${c.iteration}`,
+    });
+    showBtn.onclick = () => {
+      const base = this.loopCard?.base ?? this._model;
+      if (!base) return;
+      this.showPreview({
+        base,
+        draft: c.draft,
+        steps: [],
+        state: 'pending',
+        activity: c.activity,
+        owner: [],
+        picked: null,
+        at: null,
+      });
+    };
+    const compare = el('button', {
+      type: 'button',
+      class: 'ghost',
+      name: 'compare-checkpoint',
+      text: 'Compare',
+      'aria-label': `Compare iteration ${c.iteration} with the one before`,
+      'aria-expanded': 'false',
+    });
+    const detail = el(
+      'div',
+      { class: 'compare', hidden: '' },
+      el(
+        'ul',
+        {},
+        ...c.results.map((r, k) => {
+          const was = prev?.results[k];
+          const change = !was
+            ? ''
+            : was.pass === r.pass
+              ? ''
+              : r.pass
+                ? ' (now passes)'
+                : ' (now fails)';
+          return el('li', {
+            class: r.pass ? 'pass' : 'fail',
+            text: `${r.pass ? '✓' : '✗'} ${r.detail}${change}`,
+          });
+        })
+      ),
+      c.steps.length
+        ? el('ol', {}, ...c.steps.map((t) => el('li', { text: t })))
+        : el('p', { class: 'hint', text: 'No changes in this iteration.' })
+    );
+    compare.onclick = () => {
+      detail.hidden = !detail.hidden;
+      compare.setAttribute('aria-expanded', String(!detail.hidden));
+    };
+    const rollBack = el('button', {
+      type: 'button',
+      class: 'ghost',
+      name: 'roll-back',
+      text: 'Roll back here',
+      'aria-label': `Roll the proposal back to iteration ${c.iteration}`,
+      title: 'Make this iteration the proposal to apply; the later ones are dropped from it',
+    });
+    rollBack.disabled = true;
+    rollBack.onclick = () => {
+      const lc = this.loopCard;
+      if (!lc || lc.card.state !== 'pending') return;
+      const next = this.cardUpTo(lc.base, lc.checkpoints, c.iteration - 1);
+      Object.assign(lc.card, {
+        draft: next.draft,
+        steps: next.steps,
+        activity: next.activity,
+        owner: next.owner,
+        picked: null,
+        at: null,
+      });
+      lc.card.redraw?.();
+      if (this.previewed === lc.card) this.showPreview(lc.card);
+      this.status.textContent = `Rolled back to iteration ${c.iteration}.`;
+    };
+    return el(
+      'li',
+      { 'data-iteration': String(c.iteration), class: c.passed === c.total ? 'passed' : '' },
+      el('span', {
+        class: 'what',
+        text: `Iteration ${c.iteration}: ${c.passed}/${c.total} criteria pass, ${c.steps.length} change${c.steps.length === 1 ? '' : 's'}`,
+      }),
+      el('span', { class: 'actions' }, showBtn, compare, rollBack),
+      detail
+    );
   }
 
   /**

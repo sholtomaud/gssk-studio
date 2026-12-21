@@ -60,6 +60,7 @@ import type { CalibrateDialog } from '../calibrate-dialog/calibrate-dialog.ts';
 import type { CodeView } from '../code-view/code-view.ts';
 import '../assistant-panel/assistant-panel.ts';
 import type { AssistantPanel, PreviewDetail } from '../assistant-panel/assistant-panel.ts';
+import { nseFromRun } from '../../../assistant/iterate.ts';
 import { proposedChanges } from '../../../model/diff.ts';
 import type { RunSummary } from '../../../assistant/tools.ts';
 import {
@@ -409,6 +410,8 @@ export class StudioPage extends BaseComponent {
     this.centre = el('div', { class: 'centre' }, this.canvas, frames.results);
     this.assistant.runModel = (m) => this.runSummary(m);
     this.assistant.calibrate = (m, ids, iterations) => this.calibrateFor(m, ids, iterations);
+    // The iterate loop's fit criteria (issue #60): the kernel's run against each observation series.
+    this.assistant.fitModel = async (m) => nseFromRun(m, await this.runFor(m));
     // The compiler and script worker load only when the assistant first writes a script.
     this.assistant.runEnergese = async (source, previous) =>
       (await this.lazy(() => import('../../energese-runner.ts'))).runEnergese(source, previous);
@@ -830,14 +833,19 @@ export class StudioPage extends BaseComponent {
    * A whole run for the assistant (ADR 0016): the same worker and kernel as
    * the Run button, reported by its model hash so a reply can cite it.
    */
-  private async runSummary(m: StudioModel): Promise<RunSummary> {
+  /** A whole run on the worker, for the assistant. */
+  private async runFor(m: StudioModel) {
     const worker = simWorker();
     const { token } = await worker.begin(m);
     for (;;) {
       const p = await worker.advance(token, 120);
       if (p.done) break;
     }
-    const r = await worker.finish(token);
+    return worker.finish(token);
+  }
+
+  private async runSummary(m: StudioModel): Promise<RunSummary> {
+    const r = await this.runFor(m);
     return {
       runId: r.manifest.modelHash.slice(0, 12),
       steps: r.manifest.steps,

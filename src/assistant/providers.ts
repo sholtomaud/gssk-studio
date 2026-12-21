@@ -102,6 +102,26 @@ export interface Reply {
   raw: unknown;
   stop: 'end' | 'tool' | 'max_tokens' | 'refusal' | 'other';
   model: string;
+  /** Tokens the provider counted, when it said (0 when not). */
+  usage: Tokens;
+}
+
+export interface Tokens {
+  input: number;
+  output: number;
+}
+
+/** Token counts in a reply or stream event: Anthropic's or OpenAI's names. */
+export function usageOf(json: unknown): Tokens {
+  const u = ((json ?? {}) as { usage?: Record<string, unknown> }).usage ?? {};
+  const n = (...keys: string[]) => {
+    for (const k of keys) if (typeof u[k] === 'number') return u[k] as number;
+    return 0;
+  };
+  return {
+    input: n('input_tokens', 'prompt_tokens'),
+    output: n('output_tokens', 'completion_tokens'),
+  };
 }
 
 const ANTHROPIC_VERSION = '2023-06-01';
@@ -243,7 +263,7 @@ export function parseReply(cfg: ProviderConfig, json: unknown): Reply {
             : r.stop_reason === 'refusal'
               ? 'refusal'
               : 'other';
-    return { text, calls, raw: r.content, stop, model: r.model ?? cfg.model };
+    return { text, calls, raw: r.content, stop, model: r.model ?? cfg.model, usage: usageOf(r) };
   }
   const r = json as {
     choices?: {
@@ -291,7 +311,14 @@ export function parseReply(cfg: ProviderConfig, json: unknown): Reply {
         }
       : {}),
   };
-  return { text: msg.content ?? '', calls, raw, stop, model: r.model ?? cfg.model };
+  return {
+    text: msg.content ?? '',
+    calls,
+    raw,
+    stop,
+    model: r.model ?? cfg.model,
+    usage: usageOf(r),
+  };
 }
 
 /**
@@ -332,6 +359,7 @@ function openaiStream(cfg: ProviderConfig): StreamReader {
   let text = '';
   let model = cfg.model;
   let finish: string | undefined;
+  let usage: unknown;
   const calls: Json[] = [];
   const message = (upTo: number): Json => {
     const m: Json = { role: 'assistant', content: text || null };
@@ -345,6 +373,7 @@ function openaiStream(cfg: ProviderConfig): StreamReader {
       if (e.error)
         throw new Error(`The provider sent an error: ${JSON.stringify(e.error).slice(0, 300)}`);
       if (typeof e.model === 'string') model = e.model;
+      if (e.usage) usage = e.usage;
       const choice = (e.choices as Json[] | undefined)?.[0];
       if (!choice) return '';
       if (typeof choice.finish_reason === 'string') finish = choice.finish_reason;
@@ -368,6 +397,7 @@ function openaiStream(cfg: ProviderConfig): StreamReader {
       return parseReply(cfg, {
         model,
         choices: [{ message: message(calls.length), finish_reason: finish }],
+        ...(usage ? { usage } : {}),
       });
     },
     completed() {
@@ -386,6 +416,12 @@ function anthropicStream(cfg: ProviderConfig): StreamReader {
   const stopped = new Set<number>();
   let stop: string | undefined;
   let model = cfg.model;
+  const usage = { input_tokens: 0, output_tokens: 0 };
+  const count = (u: unknown) => {
+    const t = usageOf({ usage: u });
+    if (t.input) usage.input_tokens = t.input;
+    if (t.output) usage.output_tokens = t.output;
+  };
   return {
     push(data) {
       const e = parseEvent(data);
@@ -395,6 +431,7 @@ function anthropicStream(cfg: ProviderConfig): StreamReader {
         case 'message_start': {
           const m = (e.message ?? {}) as Json;
           if (typeof m.model === 'string') model = m.model;
+          count(m.usage);
           return '';
         }
         case 'content_block_start': {
@@ -435,6 +472,7 @@ function anthropicStream(cfg: ProviderConfig): StreamReader {
         case 'message_delta': {
           const d = (e.delta ?? {}) as Json;
           if (typeof d.stop_reason === 'string') stop = d.stop_reason;
+          count(e.usage);
           return '';
         }
         default:
@@ -442,7 +480,12 @@ function anthropicStream(cfg: ProviderConfig): StreamReader {
       }
     },
     reply() {
-      return parseReply(cfg, { content: blocks.filter(Boolean), stop_reason: stop, model });
+      return parseReply(cfg, {
+        content: blocks.filter(Boolean),
+        stop_reason: stop,
+        model,
+        usage,
+      });
     },
     completed() {
       // Only the calls before the first one still open, so they stay in order.
