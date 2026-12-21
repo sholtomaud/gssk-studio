@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "d0ed9437ec2f83cf92b276a06bec29325cfb9375da11532743001f7af8a1ac11",
+  "rootSha256": "66795505aa4d0a5912dd5524a000b2652da35c3f7e8865e4b8a393970d5e0237",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -87,6 +87,11 @@
       "path": "tests/e2e/capsule.spec.ts",
       "zone": "tests",
       "sha256": "6b597866f79e336c741dc577ff2f546deb819aa0e6c58b63c9042a8bdbe27e0a"
+    },
+    {
+      "path": "tests/e2e/card.spec.ts",
+      "zone": "tests",
+      "sha256": "3c97e6fa5494ef66d80dd4cc79ca083ababce3c51264fe4fef0d45f8bb196fd1"
     },
     {
       "path": "tests/e2e/cistern.spec.ts",
@@ -347,6 +352,11 @@
       "path": "tests/unit/capsule.test.ts",
       "zone": "tests",
       "sha256": "a33fb6155446854baa0d3143f34897ea73e87cc0bd5751eb01fd4f8030d0f9d0"
+    },
+    {
+      "path": "tests/unit/card.test.ts",
+      "zone": "tests",
+      "sha256": "f0c8945db8b713395010696325b660c6ba4d1edac3e4b172d2aab33a2d307635"
     },
     {
       "path": "tests/unit/code.test.ts",
