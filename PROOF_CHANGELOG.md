@@ -201,3 +201,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Household budget pays its bills to payees outside the household boundary (not heat sinks), so the e2e test that unpacks it clicks the Landlord storage instead of the Rent heat sink.
 - **Previous Attestation:** `0369d71c241fcb7467af2a47ef5933cbdbf06d29ef7da1990d3657f7eca7232b`
 - **Attestation SHA-256:** `098f13df7a718f4205b541f9a66f9af51b26a4d05bced71d9c510213b8af8e81`
+
+## 2026-12-21T12:29:28Z — `4e82058` (PASS)
+
+- **Commit:** `4e82058`
+- **Timestamp:** `2026-12-21T12:29:28Z`
+- **Proof Lock Root SHA-256:** `d0ed9437ec2f83cf92b276a06bec29325cfb9375da11532743001f7af8a1ac11`
+- **Verdict:** `PASS`
+- **Summary:** Seal the capsule tests (#95): tests/unit/capsule.test.ts, tests/kernel/capsule.test.ts, tests/e2e/capsule.spec.ts; also seals pulses.spec.ts and flow-totals.test.ts, added on main by #120 without a re-seal
+- **Previous Attestation:** `098f13df7a718f4205b541f9a66f9af51b26a4d05bced71d9c510213b8af8e81`
+- **Attestation SHA-256:** `1044da9d5d298d357065dba796de94e06ad73583965002bf4cafc10a9e00a078`
