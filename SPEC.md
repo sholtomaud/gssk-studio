@@ -664,6 +664,9 @@ boundaries and layout are not in it.
   series carrying the device record; marks may be `by: "device"`; every run manifest lists the
   device streams. Nothing connects without a click and the browser's permission
   (NFR-PRIV-003). A seeded simulated device needs no hardware.
+- **FR-DEV-002** USB with Web Serial (issue #106): a baud-rate picker and "Connect over USB…",
+  which opens the browser's port chooser; Chrome and Edge on desktop only, with a message and
+  the SD-card import elsewhere. No CSP change.
 
 ### 9.1 Code: the Energese SDK (FR-SDK, M8)
 

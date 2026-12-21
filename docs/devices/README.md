@@ -18,6 +18,12 @@ The value is the **raw** reading: the device record's measurement method turns i
 measured quantity (`value = gain × reading + offset`) in the studio, so a recalibration never
 needs new firmware.
 
+## USB (Web Serial)
+
+Chrome or Edge on a computer. On the Devices page pick the baud rate (the reference sketch uses 115200) and click "Connect over USB…"; the browser lists the serial ports to choose from. Close
+the Arduino IDE's serial monitor first: a port opens in one place at a time. Other browsers say
+so and offer the SD card import instead.
+
 ## SD card
 
 Write the same lines to a CSV with a heading row (`t,value,unit`). Import it on the Devices

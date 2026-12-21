@@ -7,6 +7,13 @@
  */
 import type { DeviceRecord } from '../devices/record.ts';
 import { simulatedTransport, type Transport } from '../devices/transport.ts';
+import {
+  BAUD_RATES,
+  DEFAULT_BAUD,
+  SERIAL_UNSUPPORTED,
+  serialTransport,
+  webSerial,
+} from '../devices/serial.ts';
 import { el } from './ui.ts';
 
 export interface TransportOption {
@@ -35,6 +42,23 @@ export const TRANSPORTS: TransportOption[] = [
       const b = el('button', { type: 'button', text: 'Simulate a stream' });
       b.onclick = () => connect(simulatedTransport(seedOf(device.id)));
       row.append(b);
+    },
+  },
+  {
+    kind: 'USB',
+    supported: () => webSerial() !== null,
+    unsupported: SERIAL_UNSUPPORTED,
+    build(_device, row, connect) {
+      const baud = el('select', { class: 'baud', 'aria-label': 'Baud rate' });
+      for (const r of BAUD_RATES)
+        baud.append(el('option', { value: String(r), text: `${r} baud` }));
+      baud.value = String(DEFAULT_BAUD);
+      const b = el('button', { type: 'button', text: 'Connect over USB…' });
+      b.onclick = () => {
+        const serial = webSerial();
+        if (serial) connect(serialTransport(serial, Number(baud.value)));
+      };
+      row.append(baud, b);
     },
   },
 ];
