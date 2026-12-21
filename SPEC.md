@@ -722,6 +722,19 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   person downloaded: nothing is fetched (NFR-PRIV-003), and real data stays out of the
   repository (the fixture is synthetic, shaped like the ABS Monthly Household Spending
   Indicator).
+- **FR-OBS-004** **Measurement methods** (issue #100, ADR 0033). A catalogue of methods turns
+  raw readings into model quantities: **ruler and clock** (depth at clock times → volume
+  through the tank's cross-section or a depth-to-volume table), **stopwatch** (flush to the
+  float valve shutting → the full volume at that moment), **jug or bucket** (litres over a timed
+  interval → mean inflow at its middle), **ultrasonic level** (mount height − calibrated
+  distance → depth → volume) and **flow meter** (pulses × the meter constant over an interval
+  → inflow rate). Each lists its reading columns and constants with UCUM units; readings in
+  another unit of the same kind convert, others are refused. Constants are grouped as site,
+  **sensor calibration** (raw → quantity, kept with the observations) and reading uncertainty,
+  apart from model calibration (§12.1). Every value carries its standard uncertainty
+  (`sigma`, and `timeSigma` for a stopwatch). An import records the method's id, version,
+  constants, geometry and reading units on the series as provenance, writes values in the
+  target's unit and times in the run's time unit.
 - **FR-OBS-002** Observations are drawn over the series they measure as hollow markers in its
   colour (hollow vs line as the second encoding), with a "○ observed" key.
 - **FR-FIT-001** Fit view in Results: for each compared series, the run is linearly interpolated

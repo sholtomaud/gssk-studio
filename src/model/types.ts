@@ -397,6 +397,40 @@ export interface ObservationSeries {
   unit?: string;
   /** The file it was imported from. */
   source?: string;
+  /** Each value's standard uncertainty, in `unit` (issue #100); fits may weight by it. */
+  sigma?: number[];
+  /** Each time's standard uncertainty, in model time (a stopwatch's reaction time). */
+  timeSigma?: number[];
+  /** The measurement method that turned raw readings into these values (issue #100, ADR 0031). */
+  method?: MethodProvenance;
+}
+
+/** A number with its UCUM unit. */
+export interface Quantity {
+  value: number;
+  unit: string;
+}
+
+/**
+ * How depth becomes volume: a straight-sided tank's cross-section, or a
+ * depth-to-volume table for an odd shape (rising depths, linear between).
+ */
+export type TankGeometry =
+  | { kind: 'prism'; area: Quantity }
+  | { kind: 'table'; depthUnit: string; volumeUnit: string; depths: number[]; volumes: number[] };
+
+/**
+ * The method, its version and every constant an import used: enough to redo
+ * the transform from the raw readings. Sensor calibration (raw → quantity)
+ * lives here, never in the model's own calibration (ADR 0026).
+ */
+export interface MethodProvenance {
+  id: string;
+  version: number;
+  constants: Record<string, Quantity>;
+  geometry?: TankGeometry;
+  /** The units the raw readings were entered in, by column. */
+  units?: Record<string, string>;
 }
 
 export interface StudioModel {

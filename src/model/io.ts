@@ -36,7 +36,10 @@ import {
   type ModelEdge,
   type ModelNode,
   type NodeType,
+  type MethodProvenance,
   type ObservationSeries,
+  type Quantity,
+  type TankGeometry,
   type StudioModel,
 } from './types.ts';
 
@@ -68,6 +71,85 @@ const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && 
 const num = (v: unknown): number | undefined =>
   typeof v === 'number' && Number.isFinite(v) ? v : undefined;
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
+
+/** A list of finite numbers as long as the values, or undefined. */
+function numbers(v: unknown, n: number): number[] | undefined {
+  if (!Array.isArray(v) || v.length !== n) return undefined;
+  const out = v.map((x) => num(x));
+  return out.every((x): x is number => x !== undefined && x >= 0) ? out : undefined;
+}
+
+function quantity(v: unknown): Quantity | undefined {
+  if (!isObj(v) || num(v.value) === undefined || !str(v.unit)) return undefined;
+  return { value: num(v.value)!, unit: str(v.unit)! };
+}
+
+function geometryOf(v: unknown): TankGeometry | undefined {
+  if (!isObj(v)) return undefined;
+  if (v.kind === 'prism') {
+    const area = quantity(v.area);
+    return area ? { kind: 'prism', area } : undefined;
+  }
+  if (v.kind === 'table' && str(v.depthUnit) && str(v.volumeUnit) && Array.isArray(v.depths)) {
+    const depths = numbers(v.depths, v.depths.length);
+    const volumes = numbers(v.volumes, v.depths.length);
+    if (depths && volumes)
+      return {
+        kind: 'table',
+        depthUnit: str(v.depthUnit)!,
+        volumeUnit: str(v.volumeUnit)!,
+        depths,
+        volumes,
+      };
+  }
+  return undefined;
+}
+
+/** A measurement method's provenance (issue #100), as written, or undefined if malformed. */
+function methodOf(v: unknown): MethodProvenance | undefined {
+  if (!isObj(v) || !str(v.id) || num(v.version) === undefined || !isObj(v.constants))
+    return undefined;
+  const constants: Record<string, Quantity> = {};
+  for (const [k, q] of Object.entries(v.constants)) {
+    const x = quantity(q);
+    if (!x) return undefined;
+    constants[k] = x;
+  }
+  const geometry = v.geometry === undefined ? undefined : geometryOf(v.geometry);
+  if (v.geometry !== undefined && !geometry) return undefined;
+  const units: Record<string, string> = {};
+  if (isObj(v.units)) for (const [k, u] of Object.entries(v.units)) if (str(u)) units[k] = str(u)!;
+  return {
+    id: str(v.id)!,
+    version: num(v.version)!,
+    constants,
+    ...(geometry ? { geometry } : {}),
+    ...(Object.keys(units).length ? { units } : {}),
+  };
+}
+
+/** An observed series' uncertainties and method, each kept only when well-formed. */
+function observationUncertainty(
+  ro: Json,
+  n: number,
+  notes: string[]
+): Pick<ObservationSeries, 'sigma' | 'timeSigma' | 'method'> {
+  const label = String(ro.name ?? ro.id);
+  const out: Pick<ObservationSeries, 'sigma' | 'timeSigma' | 'method'> = {};
+  for (const k of ['sigma', 'timeSigma'] as const) {
+    if (ro[k] === undefined) continue;
+    const xs = numbers(ro[k], n);
+    if (xs) out[k] = xs;
+    else notes.push(`Observations “${label}”: their uncertainties were malformed and left out.`);
+  }
+  if (ro.method !== undefined) {
+    const m = methodOf(ro.method);
+    if (m) out.method = m;
+    else
+      notes.push(`Observations “${label}”: their measurement method was malformed and left out.`);
+  }
+  return out;
+}
 
 export function parseModel(text: string): ParseResult {
   let raw: unknown;
@@ -434,6 +516,7 @@ export function normaliseModel(raw: unknown): ParseResult {
       values,
       ...(str(ro.unit) ? { unit: str(ro.unit) } : {}),
       ...(str(ro.source) ? { source: str(ro.source) } : {}),
+      ...observationUncertainty(ro, values.length, notes),
     });
   }
 
