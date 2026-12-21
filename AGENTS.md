@@ -42,6 +42,7 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
 | `tests/kernel`        | Vitest against the real pinned kernel.                                                                                                          |
 | `tests/e2e`           | Playwright against the production build, served the way GitHub Pages serves it.                                                                 |
 | `tests/fixtures`      | Synthetic model files.                                                                                                                          |
+| `blocks/`             | Building block files (ADR 0017), each folder with the script that builds it; checked by `scripts/check-block.ts`.                               |
 | `scripts/`            | GSSK verify and update, bundle size, the Pages-like static server.                                                                              |
 | `docs/adr/`           | Architecture decisions.                                                                                                                         |
 | `docs/kernel/`        | Kernel feature specs (SPEC §17) for the GSSK kernel to implement.                                                                               |
