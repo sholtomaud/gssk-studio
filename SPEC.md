@@ -27,7 +27,7 @@ Studio makes it dependable.
 | Symbols      | 12 drawn, folded onto 4 kernel primitives before running, so a producer ran as a plain storage | Each of the 12 symbols is a native kernel type (§5.2); producers and consumers run as the kernel's composites                            |
 | Code         | One 2,100-line inline module plus a 1,400-line JS component                                    | TypeScript (strict), one folder per component, DOM-free logic in plain modules with unit tests                                           |
 | Kernel       | `github:sholtomaud/GSSK#dist`, unpinned, on the UI thread                                      | Vendored, SHA-256 pinned, verified before instantiation, run in a worker (§15)                                                           |
-| Dependencies | `@google/genai`, `ajv`, `zod`, `jspdf`                                                         | None at runtime, except Monaco and tsrs for the code view and latex-emulator for the Write pane, loaded on demand (ADR 0001, 0013, 0031) |
+| Dependencies | `@google/genai`, `ajv`, `zod`, `jspdf`                                                         | None at runtime, except Monaco and tsrs for the code view and latex-emulator for the Write pane, loaded on demand (ADR 0001, 0013, 0035) |
 | Network      | API key in `localStorage`, Gemini calls, live data polling                                     | No egress at all in v1; any future service is opt-in, per call, behind a CSP allow-list (§13)                                            |
 | Undo         | None                                                                                           | Full undo/redo history (FR-EDIT-007)                                                                                                     |
 | Validation   | A boolean "invalid" banner                                                                     | Named, located problems with fixes, and the kernel's own refusal shown verbatim (§10)                                                    |
@@ -946,7 +946,7 @@ and builds or changes the model with the person.
 - TypeScript 7 strict, erasable syntax only, explicit `.ts` imports; Vite 8; Vitest; Playwright.
 - Runtime dependencies: `monaco-editor` and `@tsrs/wasm`, for the code view only, at exact
   versions and loaded on demand (ADR 0013); latex-emulator's components, for the Write pane,
-  pinned by commit and SHA-256 and loaded on demand (ADR 0031). Nothing else at runtime
+  pinned by commit and SHA-256 and loaded on demand (ADR 0035). Nothing else at runtime
   (ADR 0001).
 - **NFR-KER-001** GSSK is vendored in `vendor/gssk/` from
   `energese-project/GSSK-Giannantoni@dist`, pinned by commit and SHA-256 in `GSSK_PIN.json` (the
@@ -1097,7 +1097,7 @@ See [AGENTS.md](AGENTS.md#layout).
 | M8  | Energese SDK: builder, constructs, code generation, round trip (§9.1); code view (ADR 0013)                                                        | done                                             |
 | M9  | Repeatability index and an embeddable model viewer (docs/architecture.md)                                                                          | planned                                          |
 | M10 | Publishing: GitHub and Zenodo through a token proxy (ADR 0014)                                                                                     | planned                                          |
-| M11 | Article editing: latex-emulator embedded as web components, figures and tables bound to runs, pdflatex in CI (ADR 0031)                            | planned                                          |
+| M11 | Article editing: latex-emulator embedded as web components, figures and tables bound to runs, pdflatex in CI (ADR 0035)                            | planned                                          |
 | M12 | Assistant: chat that edits through the app's operations as cards to apply; local model first; inputs it sets are marked (ADR 0016)                 | done; a live model and a hosted API still to try |
 | M13 | Energetic types (§5.5) and transactions (§5.6); priced counter-flows when the kernel has K-9                                                       | done; pricing waits on K-9                       |
 

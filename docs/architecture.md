@@ -172,7 +172,7 @@ whether the numbers are sound, which is a different question from whether they c
 The viewer computes R3 on every page load: it re-runs the capsule and compares. That is the
 demonstration for a publisher. The figure on the page re-runs itself and shows it matches.
 
-## 7. Article editing (M11, ADR 0031)
+## 7. Article editing (M11, ADR 0035)
 
 Journals want their own classes (`elsarticle` for Elsevier), so the article is LaTeX. The
 engine is [latex-emulator](https://github.com/sholtomaud/latex-emulator): it parses a documented

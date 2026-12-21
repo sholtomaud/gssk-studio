@@ -1,4 +1,4 @@
-# ADR 0031 — latex-emulator is the article engine, embedded as web components
+# ADR 0035 — latex-emulator is the article engine, embedded as web components
 
 **Status**: accepted (M11). Deviates from ADR 0001 (no third-party runtime code), as ADR 0013 did.
 Replaces the wasm TeX plan in `docs/architecture.md` §7.
@@ -43,8 +43,9 @@ warning, and its text is still shown.
 4. **Loaded on demand** like the code view (ADR 0013): the Write pane and the emulator build into
    their own chunk, fetched the first time someone opens the pane and cached by the service
    worker then. They are not precached and not part of the first-load budget (NFR-PERF-001). They
-   get a budget of their own when the pane lands (#96). Both apps pin Monaco 0.57.0, so the
-   studio's copy serves both.
+   get a budget of their own when the pane lands (#96). The emulator's build bundles its own
+   copy of its curated Monaco 0.57.0; sharing the code view's copy is a later optimisation
+   (emulator ADR 0032).
 5. **The preview keeps the emulator's isolated iframe and its print path**, so the studio's CSS
    never reaches a document, and Download PDF prints the same pages the preview shows.
 6. **pdflatex stays the submission check.** A document is saved as a project folder that
