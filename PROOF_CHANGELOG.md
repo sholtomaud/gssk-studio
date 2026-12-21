@@ -211,3 +211,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Seal the capsule tests (#95): tests/unit/capsule.test.ts, tests/kernel/capsule.test.ts, tests/e2e/capsule.spec.ts; also seals pulses.spec.ts and flow-totals.test.ts, added on main by #120 without a re-seal
 - **Previous Attestation:** `098f13df7a718f4205b541f9a66f9af51b26a4d05bced71d9c510213b8af8e81`
 - **Attestation SHA-256:** `1044da9d5d298d357065dba796de94e06ad73583965002bf4cafc10a9e00a078`
+
+## 2026-12-21T17:31:16Z — `5de726b` (PASS)
+
+- **Commit:** `5de726b`
+- **Timestamp:** `2026-12-21T17:31:16Z`
+- **Proof Lock Root SHA-256:** `66795505aa4d0a5912dd5524a000b2652da35c3f7e8865e4b8a393970d5e0237`
+- **Verdict:** `PASS`
+- **Summary:** Seal the model card tests (#65): tests/unit/card.test.ts and tests/e2e/card.spec.ts
+- **Previous Attestation:** `1044da9d5d298d357065dba796de94e06ad73583965002bf4cafc10a9e00a078`
+- **Attestation SHA-256:** `a9adc4d2aeb2b671d7fe3f1d9eca88d51965fa0eeed8d17e18a2ebbe218270f8`
