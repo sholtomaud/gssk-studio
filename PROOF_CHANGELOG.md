@@ -201,3 +201,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Household budget pays its bills to payees outside the household boundary (not heat sinks), so the e2e test that unpacks it clicks the Landlord storage instead of the Rent heat sink.
 - **Previous Attestation:** `0369d71c241fcb7467af2a47ef5933cbdbf06d29ef7da1990d3657f7eca7232b`
 - **Attestation SHA-256:** `098f13df7a718f4205b541f9a66f9af51b26a4d05bced71d9c510213b8af8e81`
+
+## 2026-12-21T22:29:58Z — `a72e015` (PASS)
+
+- **Commit:** `a72e015`
+- **Timestamp:** `2026-12-21T22:29:58Z`
+- **Proof Lock Root SHA-256:** `ddaafaa8d7d8d177274ec7d0a2c55fe7f1c5dd181cd1ede5e3896a8bdd7f2ef1`
+- **Verdict:** `PASS`
+- **Summary:** Re-seal for #67, #79, #80: new example adds a run snapshot entry and the example count in shell.spec.ts goes to 15; new test files added
+- **Previous Attestation:** `098f13df7a718f4205b541f9a66f9af51b26a4d05bced71d9c510213b8af8e81`
+- **Attestation SHA-256:** `10da466bc9173f4fd33775523f94bbd4c855fa24d4537bcb23ddb97023ecf24b`

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "153110df841caf686163c1ba5c3663d98ac8e117780a481e6ee1b0786211a617",
+  "rootSha256": "ddaafaa8d7d8d177274ec7d0a2c55fe7f1c5dd181cd1ede5e3896a8bdd7f2ef1",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -57,6 +57,16 @@
       "path": "tests/e2e/backup.spec.ts",
       "zone": "tests",
       "sha256": "e19e4844b3afc1f462e17c8423bf6f7c81c8bf731a0e3b1ff19faa5975522cde"
+    },
+    {
+      "path": "tests/e2e/bill-forecasts.spec.ts",
+      "zone": "tests",
+      "sha256": "01f347dd6796c0246e626380449e270d7c866c06e4bb0bdc60f0a5834c19048b"
+    },
+    {
+      "path": "tests/e2e/billing.spec.ts",
+      "zone": "tests",
+      "sha256": "aa6e449e62e5ffbfbb144a142eb70a342cac92a4855b6054757dedec0f18d08e"
     },
     {
       "path": "tests/e2e/bills.spec.ts",
@@ -139,6 +149,11 @@
       "sha256": "22e6ec0c652102cfc85b9534c7aef60d9ecc38180a607490884ef01c2762a8ce"
     },
     {
+      "path": "tests/e2e/metrics.spec.ts",
+      "zone": "tests",
+      "sha256": "a27ad47abae4429317b74bc76b78b429de084aa05cce91438a33a04c9dc5d5f7"
+    },
+    {
       "path": "tests/e2e/money.spec.ts",
       "zone": "tests",
       "sha256": "31462828d10a82432d2153c676f0e25018b3bda1297a546db6f8aef85d1022a6"
@@ -159,6 +174,11 @@
       "sha256": "14058b41a77d9b9f87a8b74dc5e0911dbf17c8ed56542318ccfea1b3af4cde95"
     },
     {
+      "path": "tests/e2e/pulses.spec.ts",
+      "zone": "tests",
+      "sha256": "0d21c083caedf96a9bbd9708bec4b706cbbd471a30827f282fc8e6f9dbbbb501"
+    },
+    {
       "path": "tests/e2e/sdmx.spec.ts",
       "zone": "tests",
       "sha256": "18495c7433098d588c96fecffc7683e64e240f6ad765c7984312c04800e28044"
@@ -171,7 +191,7 @@
     {
       "path": "tests/e2e/shell.spec.ts",
       "zone": "tests",
-      "sha256": "470eff014635f324e15593d9b887defbd8a86cd290a250d7e75bd35eaf0e9ca8"
+      "sha256": "313eb48aab19b434088c8d43b26c34ef199eeccc6a1a155317389c0c5f8eadad"
     },
     {
       "path": "tests/e2e/solver.spec.ts",
@@ -211,7 +231,12 @@
     {
       "path": "tests/kernel/__snapshots__/run.test.ts.snap",
       "zone": "harness",
-      "sha256": "4a5bbc26198872c5cd009ac2966df83d57a1f4c73778c920d8cd6a4e7750fc7b"
+      "sha256": "8aa94d26a26d97eaeceb12c38587c9f469ef72961fe167d47b68a8cacd2e2b63"
+    },
+    {
+      "path": "tests/kernel/billing.test.ts",
+      "zone": "tests",
+      "sha256": "158b38627f0193dfa4146a9e33001fa585db73baeedbce4b86977d1c89b5301a"
     },
     {
       "path": "tests/kernel/bills.test.ts",
@@ -252,6 +277,11 @@
       "path": "tests/kernel/flow-forcing.test.ts",
       "zone": "tests",
       "sha256": "76f52b216320ef1d9c813be41828e2a15315e082d8716b45dfa96698c5838e01"
+    },
+    {
+      "path": "tests/kernel/flow-totals.test.ts",
+      "zone": "tests",
+      "sha256": "6392bdfe93be2a1c0ec9493e44bc90fc58daa9669fc5f16e823ebe644cc36666"
     },
     {
       "path": "tests/kernel/forcing.test.ts",
@@ -299,6 +329,11 @@
       "sha256": "5aa29353c58c9dd18ab86262112bf95361ee906f6df431bb392805aef81ea648"
     },
     {
+      "path": "tests/unit/assistant-metrics.test.ts",
+      "zone": "tests",
+      "sha256": "4b94ea2b9341280be59629e5a8b9ebf87fa38f1f91375598384130783d326378"
+    },
+    {
       "path": "tests/unit/assistant-tools.test.ts",
       "zone": "tests",
       "sha256": "d96ad41b56ecd1a2b8878780c8e08bb2e55c06002b10ebb247a8be19a3d3c570"
@@ -317,6 +352,16 @@
       "path": "tests/unit/backup.test.ts",
       "zone": "tests",
       "sha256": "3fd1495723a207faeb57fd132e1fd6fb8d7756f5ac148f8b6be3c9c8789456e5"
+    },
+    {
+      "path": "tests/unit/billing.test.ts",
+      "zone": "tests",
+      "sha256": "479cc5e690aa32ebbfdd4afb5485a9076b31e97d6e03243eef288174d93c8cef"
+    },
+    {
+      "path": "tests/unit/bills.test.ts",
+      "zone": "tests",
+      "sha256": "2c1a3b3e62216415bbd875046383db5ce2ea1f83c95250a6fee492fe738a82d9"
     },
     {
       "path": "tests/unit/capacity.test.ts",
@@ -424,6 +469,11 @@
       "sha256": "71816a640fe7fb4b1a1210e67bb1897650ba4747f45f03d313482bc28b2af808"
     },
     {
+      "path": "tests/unit/metrics.test.ts",
+      "zone": "tests",
+      "sha256": "ba73281c1599aa1d8d2d92cd064de2c33fdcc3defef3bab9f034456500d30ab6"
+    },
+    {
       "path": "tests/unit/money.test.ts",
       "zone": "tests",
       "sha256": "b8af39dc23477efbba1b58ca667498665f0e941773aa98e79dd7993cffc4bc75"
@@ -462,6 +512,16 @@
       "path": "tests/unit/provenance.test.ts",
       "zone": "tests",
       "sha256": "cb77d1500367dc74c6e360276b32dc20109bbb3a4bd521b2409c8225c3cbd0de"
+    },
+    {
+      "path": "tests/unit/pulses-payees.test.ts",
+      "zone": "tests",
+      "sha256": "86c7fe7819d316a616f80771a77d521f75e33f1b412bef47bf2b1c0813c641e8"
+    },
+    {
+      "path": "tests/unit/pulses.test.ts",
+      "zone": "tests",
+      "sha256": "83750ea41206187d77c187d2398a3d0a07d719cd95e14b640c94610debd8c6f4"
     },
     {
       "path": "tests/unit/routes.test.ts",
