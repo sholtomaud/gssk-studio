@@ -831,6 +831,28 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   refused in words. It is one kernel call in the worker, without progress (ADR 0009).
 - Every run manifest now records the kernel RNG seed, since jitter forcing draws from it.
 
+### 12.7 Bayesian workflow (FR-BAY-001, #66, ADR 0036)
+
+- In a calibration's result, **Bayesian posterior** sets a **prior** per fitted value:
+  log-normal (median, ×÷ at about 95 %), normal (mean, sd) or uniform (lowest, highest). The
+  default is weakly informative: log-normal within ×10 of the starting value for a positive value,
+  normal ± 2·max(|x|, 1) otherwise. The residual scale σ (in each series' spread) is sampled too,
+  log-normal around 0.2. **Likelihood**: Gaussian, or Student-t (ν = 4) for outlier-heavy series.
+- **Prior predictive** runs 100 draws from the priors on the kernel and draws the band against
+  the data, to catch absurd priors before sampling.
+- **Sample posterior**: adaptive Metropolis (Haario et al. 2001), **Chains** (2–8) each seeded
+  from (seed, chain), **Warm-up** steps adapting the proposal then frozen, **Draws** kept. Chains
+  start near the least-squares fit, dispersed by twice its linearised standard errors. Every step
+  is a kernel run, in the sim worker with progress and Cancel.
+- **Diagnostics**: split-R̂ and effective sample size per value and for σ, and trace plots. A
+  posterior is **refused** unless every R̂ < 1.01 and ESS ≥ 100; the result then names what
+  failed and shows no posterior figures. Otherwise it shows medians and 90 % credible intervals,
+  the **posterior predictive** band (150 draws with observation noise) against the fitted and
+  held-out data with their coverage, and **WAIC** beside least squares' AIC.
+- On synthetic reservoir data the posterior's 90 % intervals contain the true rates with R̂ < 1.01
+  (`tests/kernel/posterior.test.ts`). The posterior is not yet applied to the model, nor fed to
+  forecasts (#64); both are follow-ups.
+
 ## 13. External services (M6, opt-in, planned)
 
 - **NFR-PRIV-003** No silent network. Nothing leaves the app's origin unless the person turns the

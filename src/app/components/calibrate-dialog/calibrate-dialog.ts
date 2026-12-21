@@ -24,6 +24,7 @@ import { describeForcing } from '../../../model/forcing.ts';
 import type { StudioModel } from '../../../model/types.ts';
 import { unitIssues } from '../../../model/unit-checks.ts';
 import { simWorker } from '../../sim-client.ts';
+import { bayesSection } from '../../bayes-view.ts';
 import { el, formatNumber, icon, iconButton } from '../../ui.ts';
 import style from './calibrate-dialog.css?raw';
 
@@ -583,6 +584,7 @@ export class CalibrateDialog extends BaseComponent {
         el('tbody', {}, ...fitRows)
       ),
       ...this.holdout(r),
+      ...(this.model ? bayesSection(this.model, r) : []),
       el('p', {
         class: 'note',
         text: 'Standard errors are linearised at the optimum (σ²(JᵀJ)⁻¹, on the log scale for rates and other positive values, the value’s own scale otherwise) and assume independent errors; read them as indicative. A dash means they cannot be estimated: too few observations, or a value the data do not inform.',

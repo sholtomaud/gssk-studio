@@ -15,6 +15,14 @@ import {
 import type { FitParamSpec } from '../fit/parameters.ts';
 import { ShapeSession, type ShapeComparison, type ShapeOptions } from '../fit/shapes.ts';
 import { elasticities, type Elasticity } from '../fit/sensitivity.ts';
+import {
+  PosteriorSession,
+  priorPredictive,
+  type BandSeries,
+  type PosteriorOptions,
+  type PosteriorResult,
+} from '../fit/posterior.ts';
+import type { Prior } from '../fit/bayes.ts';
 import { ensembleModel, type EnsembleOptions, type EnsembleResult } from '../sim/ensemble.ts';
 import { expose, type Endpoint } from './rpc.ts';
 
@@ -51,6 +59,15 @@ function currentCalibration(token: number): CalibrationSession {
   if (!calibration || calibration.token !== token)
     throw new Error('That calibration was cancelled or replaced.');
   return calibration.cal;
+}
+
+/** The posterior sampling in progress (#66); one at a time. */
+let posterior: { token: number; s: PosteriorSession } | null = null;
+
+function currentPosterior(token: number): PosteriorSession {
+  if (!posterior || posterior.token !== token)
+    throw new Error('That sampling was cancelled or replaced.');
+  return posterior.s;
 }
 
 /** The shape comparison in progress (issue #32); one at a time. */
@@ -125,6 +142,39 @@ const api = {
     const result = currentCalibration(token).result();
     calibration = null;
     return result;
+  },
+  /** Prior predictive check (#66): runs from the priors, banded against the data. */
+  async priorPredictive(
+    model: StudioModel,
+    specs: FitParamSpec[],
+    options: PosteriorOptions & { samples?: number }
+  ): Promise<{ bands: BandSeries[]; samples: number; failed: number; priors: Prior[] }> {
+    return priorPredictive(await getKernel(), model, specs, options);
+  },
+  async posteriorBegin(
+    model: StudioModel,
+    specs: FitParamSpec[],
+    options: PosteriorOptions
+  ): Promise<number> {
+    const s = new PosteriorSession(await getKernel(), model, specs, options);
+    posterior = { token: nextToken++, s };
+    return posterior.token;
+  },
+  posteriorAdvance(
+    token: number,
+    budgetMs: number
+  ): { step: number; total: number; done: boolean } {
+    const s = currentPosterior(token);
+    s.advance(budgetMs);
+    return { ...s.progress, done: s.done };
+  },
+  posteriorFinish(token: number): PosteriorResult {
+    const r = currentPosterior(token).result();
+    posterior = null;
+    return r;
+  },
+  posteriorCancel(token: number): void {
+    if (posterior?.token === token) posterior = null;
   },
   calibrateCancel(token: number): void {
     if (calibration?.token === token) calibration = null;
