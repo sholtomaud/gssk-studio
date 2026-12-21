@@ -201,3 +201,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Household budget pays its bills to payees outside the household boundary (not heat sinks), so the e2e test that unpacks it clicks the Landlord storage instead of the Rent heat sink.
 - **Previous Attestation:** `0369d71c241fcb7467af2a47ef5933cbdbf06d29ef7da1990d3657f7eca7232b`
 - **Attestation SHA-256:** `098f13df7a718f4205b541f9a66f9af51b26a4d05bced71d9c510213b8af8e81`
+
+## 2026-12-21T22:26:51Z — `1e1b1c4` (PASS)
+
+- **Commit:** `1e1b1c4`
+- **Timestamp:** `2026-12-21T22:26:51Z`
+- **Proof Lock Root SHA-256:** `66987aa9d9336c6c6ffedd8da2f8ab73d107a8bd15acff8caaa6489a3cc17630`
+- **Verdict:** `PASS`
+- **Summary:** Kernel verification report (#102): verification.test.ts records a row per check (its assertions unchanged), ci.yml gains the kernel report job; adds tests/unit/verify-report.test.ts. Needs allow-test-change and allow-harness-change
+- **Previous Attestation:** `098f13df7a718f4205b541f9a66f9af51b26a4d05bced71d9c510213b8af8e81`
+- **Attestation SHA-256:** `f9502a1cf3496e5a911c29b909f52e1fa8185674faecb50300f720f4b2a4aa73`
