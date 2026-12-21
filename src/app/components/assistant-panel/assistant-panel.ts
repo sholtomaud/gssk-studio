@@ -56,6 +56,7 @@ export class AssistantPanel extends BaseComponent {
   runModel: ((m: StudioModel) => Promise<RunSummary>) | null = null;
   /** Calibrates rates on the kernel through the app's worker; set by the studio. */
   calibrate: ToolContext['calibrate'] | null = null;
+  forecast: ToolContext['forecast'] | null = null;
   /** Checks and runs an Energese script in the sandbox; set by the studio. */
   runEnergese: ToolContext['runEnergese'] | null = null;
 
@@ -167,6 +168,7 @@ export class AssistantPanel extends BaseComponent {
       author: { provider: ready.cfg.kind, model: ready.cfg.model },
       ...(this.runModel ? { run: this.runModel } : {}),
       ...(this.calibrate ? { calibrate: this.calibrate } : {}),
+      ...(this.forecast ? { forecast: this.forecast } : {}),
       ...(this.runEnergese ? { runEnergese: this.runEnergese } : {}),
       ...(this.lastRun ? { lastRun: this.lastRun } : {}),
     };

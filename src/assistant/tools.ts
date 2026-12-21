@@ -52,7 +52,8 @@ import {
   marksFor,
   type InputField,
 } from '../model/provenance.ts';
-import type { CalibrationResult } from '../fit/calibrate.ts';
+import type { CalibrationOptions, CalibrationResult } from '../fit/calibrate.ts';
+import type { ForecastOptions, ForecastResult } from '../fit/forecast.ts';
 import {
   addCounterFlow,
   partnerOf,
@@ -120,6 +121,16 @@ export interface ToolContext {
     edgeIds: string[],
     maxIterations: number
   ) => Promise<CalibrationResult>;
+  /**
+   * Calibrate the rates, then forecast with bands on the kernel (#64), without
+   * changing the draft.
+   */
+  forecast?: (
+    m: StudioModel,
+    edgeIds: string[],
+    calibration: CalibrationOptions,
+    options: ForecastOptions
+  ) => Promise<ForecastResult>;
   /** Check and run an Energese script in the script sandbox (ADR 0013), building on `previous`. */
   runEnergese?: (source: string, previous: StudioModel) => Promise<EnergeseOutcome>;
   now?: () => string;
@@ -451,6 +462,24 @@ export const TOOLS: readonly ToolSpec[] = [
         description: 'Ids of the flows whose rates to fit; fewer fit faster and more reliably',
       },
       max_iterations: optNum('At most this many iterations (default 40, at most 500)'),
+    }),
+  },
+  {
+    name: 'forecast',
+    description:
+      'Forecast the model past its data with uncertainty bands, on the GSSK kernel (the app’s own forecast): fits the named flow rates to the observations (optionally holding out the observations from a time on, to back-test), then runs parameter sets drawn from the fit’s uncertainty, plus observation noise, to the horizon. Does not change the model. Returns, per observed series, the median and the 50 % and 90 % prediction intervals at the data end and at the horizon, the held-out coverage when there is a hold-out, and what the bands include and leave out: the only forecast figures you may quote, always with what they include.',
+    parameters: schema({
+      flows: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Ids of the flows whose rates to fit before forecasting',
+      },
+      horizon: optNum('Forecast to this model time (default: the run’s end)'),
+      holdout_from: optNum(
+        'Leave observations from this time on out of the fit, and score the bands on them'
+      ),
+      samples: optNum('Parameter sets (default 200, 20 to 1000)'),
+      seed: optStr('Seed, a whole number (default "1")'),
     }),
   },
   {
@@ -1225,6 +1254,63 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
               },
             }
           : {}),
+      };
+    }
+
+    case 'forecast': {
+      const ids = Array.isArray(a.flows)
+        ? [...new Set(a.flows.filter((x): x is string => typeof x === 'string'))]
+        : [];
+      if (ids.length === 0) refuse('Name at least one flow whose rate to fit.');
+      for (const id of ids) if (!findEdge(m, id)) refuse(`There is no flow “${id}”.`);
+      if (!ctx.forecast) refuse('Forecasting is not available here.');
+      const checks = checksOf(m);
+      if (checks.errors.length)
+        refuse(
+          `${checks.runs ? 'Fix the units before forecasting' : 'Fix these first'}: ${checks.errors.join(' · ')}`
+        );
+      const horizon = n(a, 'horizon');
+      const holdout = n(a, 'holdout_from');
+      const samples = n(a, 'samples');
+      let f: ForecastResult;
+      try {
+        f = await ctx.forecast(m, ids, holdout === undefined ? {} : { holdoutFrom: holdout }, {
+          seed: s(a, 'seed') ?? '1',
+          ...(horizon !== undefined ? { horizon } : {}),
+          ...(samples !== undefined ? { samples } : {}),
+        });
+      } catch (err) {
+        refuse(err instanceof Error ? err.message : String(err));
+      }
+      const at = (b: ForecastResult['series'][number]['prediction'], t: number) => {
+        const i = f.times.reduce(
+          (best, x, j) => (Math.abs(x - t) < Math.abs(f.times[best]! - t) ? j : best),
+          0
+        );
+        const r = (v: number) => Number(v.toPrecision(6));
+        return {
+          t: r(f.times[i]!),
+          median: r(b.median[i]!),
+          interval50: [r(b.p25[i]!), r(b.p75[i]!)],
+          interval90: [r(b.p05[i]!), r(b.p95[i]!)],
+        };
+      };
+      return {
+        dataEnd: f.dataEnd,
+        horizon: f.horizon,
+        series: f.series.map((x) => ({
+          series: x.name,
+          target: x.target,
+          atDataEnd: at(x.prediction, f.dataEnd),
+          atHorizon: at(x.prediction, f.horizon),
+          ...(x.coverage ? { heldOutCoverage: x.coverage } : {}),
+        })),
+        includes: f.manifest.sources,
+        notIncluded: f.manifest.notIncluded,
+        samples: f.manifest.samples,
+        used: f.manifest.used,
+        seed: f.manifest.seed,
+        modelHash: f.manifest.modelHash,
       };
     }
 

@@ -13,6 +13,9 @@
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
 import type { CalibrationOptions, CalibrationResult } from '../../../fit/calibrate.ts';
+import type { ForecastResult } from '../../../fit/forecast.ts';
+import { forecastChart } from '../../../viz/forecast-chart.ts';
+import { tickLabel } from '../../../viz/scale.ts';
 import {
   candidateParams,
   getParam,
@@ -24,7 +27,7 @@ import { describeForcing } from '../../../model/forcing.ts';
 import type { StudioModel } from '../../../model/types.ts';
 import { unitIssues } from '../../../model/unit-checks.ts';
 import { simWorker } from '../../sim-client.ts';
-import { el, formatNumber, icon, iconButton } from '../../ui.ts';
+import { el, formatNumber, icon, iconButton, svg } from '../../ui.ts';
 import style from './calibrate-dialog.css?raw';
 
 const STOP: Record<string, string> = {
@@ -440,6 +443,157 @@ export class CalibrateDialog extends BaseComponent {
     }
   }
 
+  /** Forecast past the data with bands (#64), from this result before it is applied. */
+  private forecastSection(r: CalibrationResult): HTMLElement[] {
+    const m = r.model;
+    const horizon = el('input', {
+      type: 'number',
+      step: 'any',
+      name: 'horizon',
+      value: String(m.config.t_end),
+      'aria-label': 'Forecast to time',
+    });
+    const samples = el('input', {
+      type: 'number',
+      min: '20',
+      max: '1000',
+      value: '200',
+      name: 'forecast-samples',
+      'aria-label': 'Forecast samples',
+    });
+    const seed = el('input', {
+      type: 'text',
+      inputmode: 'numeric',
+      value: '1',
+      size: '8',
+      name: 'forecast-seed',
+      'aria-label': 'Forecast seed',
+    });
+    const out = el('div', { class: 'forecast', 'aria-live': 'polite' });
+    const go = el('button', { type: 'button', name: 'forecast', text: 'Forecast' });
+    go.onclick = async () => {
+      go.disabled = true;
+      out.replaceChildren(
+        el('p', { class: 'note', text: 'Forecasting: one kernel run per parameter set…' })
+      );
+      try {
+        const f = await simWorker().forecast(r, {
+          horizon: Number(horizon.value) || m.config.t_end,
+          samples: Math.round(Number(samples.value) || 200),
+          seed: seed.value.trim() || '1',
+        });
+        out.replaceChildren(...this.forecastView(f));
+      } catch (err) {
+        out.replaceChildren(
+          el('p', { class: 'flag', text: err instanceof Error ? err.message : String(err) })
+        );
+      } finally {
+        go.disabled = false;
+      }
+    };
+    return [
+      el('h3', { text: 'Forecast' }),
+      el(
+        'div',
+        { class: 'row' },
+        el('label', { class: 'field' }, 'To t =', horizon),
+        el('label', { class: 'field' }, 'Samples', samples),
+        el('label', { class: 'field' }, 'Seed', seed),
+        el('span', { class: 'spacer' }),
+        go
+      ),
+      out,
+    ];
+  }
+
+  /** A chart per series: 90 % and 50 % prediction bands, the median, the data and the cut-off. */
+  private forecastView(f: ForecastResult): HTMLElement[] {
+    const charts = f.series.map((s, i) => {
+      const g = forecastChart({
+        times: f.times,
+        lo90: s.prediction.p05,
+        hi90: s.prediction.p95,
+        lo50: s.prediction.p25,
+        hi50: s.prediction.p75,
+        median: s.prediction.median,
+        observed: s.observed,
+        dataEnd: f.dataEnd,
+      });
+      const colour = `var(--series-${(i % 8) + 1})`;
+      const root = svg('svg', {
+        class: 'forecast-chart',
+        viewBox: `0 0 ${g.width} ${g.height}`,
+        role: 'img',
+        'aria-label': `Forecast of ${s.name} to t = ${tickLabel(f.horizon)}`,
+      });
+      for (const t of g.yTicks) {
+        root.append(
+          svg('line', { class: 'grid', x1: g.x.range[0], x2: g.x.range[1], y1: g.y(t), y2: g.y(t) })
+        );
+        const label = svg('text', {
+          class: 'tick',
+          x: g.x.range[0] - 6,
+          y: g.y(t) + 4,
+          'text-anchor': 'end',
+        });
+        label.textContent = tickLabel(t);
+        root.append(label);
+      }
+      for (const t of g.xTicks) {
+        const label = svg('text', {
+          class: 'tick',
+          x: g.x(t),
+          y: g.height - 6,
+          'text-anchor': 'middle',
+        });
+        label.textContent = tickLabel(t);
+        root.append(label);
+      }
+      root.append(
+        svg('path', { class: 'band band90', d: g.band90, fill: colour }),
+        svg('path', { class: 'band band50', d: g.band50, fill: colour }),
+        svg('path', { class: 'median', d: g.median, stroke: colour }),
+        svg('line', {
+          class: 'cutoff',
+          'data-cutoff': String(f.dataEnd),
+          x1: g.cutoff,
+          x2: g.cutoff,
+          y1: g.y.range[1],
+          y2: g.y.range[0],
+        })
+      );
+      const cut = svg('text', {
+        class: 'tick cutoff-label',
+        x: g.cutoff + 4,
+        y: g.y.range[1] + 10,
+      });
+      cut.textContent = 'data end';
+      root.append(cut);
+      for (const p of g.points)
+        root.append(
+          svg('circle', { class: p.after ? 'obs held' : 'obs', cx: p.cx, cy: p.cy, r: 2.5 })
+        );
+      const c = s.coverage;
+      return el(
+        'figure',
+        { class: 'forecast-series', 'data-target': s.target },
+        root,
+        el('figcaption', {
+          text: `${s.name}: median with 50 % and 90 % prediction bands; the line marks where the fitted data end (t = ${formatNumber(f.dataEnd)}).${c ? ` Back-test on ${c.n} held-out points: ${c.inside90} inside the 90 % band (${Math.round(c.fraction90 * 100)} %), ${c.inside50} inside the 50 % band.` : ''}`,
+        })
+      );
+    });
+    const mf = f.manifest;
+    return [
+      ...charts,
+      el('p', {
+        class: 'note',
+        'data-sources': '',
+        text: `Includes: ${mf.sources.join('; ')}. Not included: ${mf.notIncluded.join('; ')}. ${mf.used} of ${mf.samples} parameter sets ran (seed ${mf.seed}); model ${mf.modelHash.slice(0, 12)}, GSSK ${mf.kernelVersion}.`,
+      }),
+    ];
+  }
+
   /** Model comparison and the assumptions behind the numbers (#45, ADR 0020). */
   private comparison(r: CalibrationResult): HTMLElement[] {
     const out: HTMLElement[] = [];
@@ -583,6 +737,7 @@ export class CalibrateDialog extends BaseComponent {
         el('tbody', {}, ...fitRows)
       ),
       ...this.holdout(r),
+      ...this.forecastSection(r),
       el('p', {
         class: 'note',
         text: 'Standard errors are linearised at the optimum (σ²(JᵀJ)⁻¹, on the log scale for rates and other positive values, the value’s own scale otherwise) and assume independent errors; read them as indicative. A dash means they cannot be estimated: too few observations, or a value the data do not inform.',

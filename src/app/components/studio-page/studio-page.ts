@@ -55,6 +55,7 @@ import type { ResultsPanel } from '../results-panel/results-panel.ts';
 import '../diagram-canvas/diagram-canvas.ts';
 import '../inspector-panel/inspector-panel.ts';
 import '../results-panel/results-panel.ts';
+import type { CalibrationOptions } from '../../../fit/calibrate.ts';
 import '../calibrate-dialog/calibrate-dialog.ts';
 import type { CalibrateDialog } from '../calibrate-dialog/calibrate-dialog.ts';
 import type { CodeView } from '../code-view/code-view.ts';
@@ -409,6 +410,8 @@ export class StudioPage extends BaseComponent {
     this.centre = el('div', { class: 'centre' }, this.canvas, frames.results);
     this.assistant.runModel = (m) => this.runSummary(m);
     this.assistant.calibrate = (m, ids, iterations) => this.calibrateFor(m, ids, iterations);
+    this.assistant.forecast = async (m, ids, calibration, options) =>
+      simWorker().forecast(await this.calibrateFor(m, ids, 40, calibration), options);
     // The compiler and script worker load only when the assistant first writes a script.
     this.assistant.runEnergese = async (source, previous) =>
       (await this.lazy(() => import('../../energese-runner.ts'))).runEnergese(source, previous);
@@ -852,9 +855,14 @@ export class StudioPage extends BaseComponent {
   }
 
   /** Calibration for the assistant (ADR 0016): the same worker and fit as the Calibrate dialog. */
-  private async calibrateFor(m: StudioModel, edgeIds: string[], maxIterations: number) {
+  private async calibrateFor(
+    m: StudioModel,
+    edgeIds: string[],
+    maxIterations: number,
+    options: CalibrationOptions = {}
+  ) {
     const w = simWorker();
-    const token = await w.calibrateBegin(m, edgeIds, maxIterations);
+    const token = await w.calibrateBegin(m, edgeIds, maxIterations, options);
     try {
       for (;;) {
         const p = await w.calibrateAdvance(token, 150);

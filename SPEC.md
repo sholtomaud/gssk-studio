@@ -831,6 +831,26 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   refused in words. It is one kernel call in the worker, without progress (ADR 0009).
 - Every run manifest now records the kernel RNG seed, since jitter forcing draws from it.
 
+### 12.6 Forecasts with uncertainty bands (FR-FCST-001, #64, ADR 0035)
+
+- In a calibration's result, **Forecast** runs the calibrated model to a horizon (**To t =**,
+  default the run's end) and draws, per observed series, the median with **50 % and 90 %
+  prediction bands**, the observations (held-out ones hollow) and a dashed line where the fitted
+  data end (the hold-out time, or the last fitted observation).
+- **Parameter uncertainty**: **Samples** (20–1000, default 200) parameter sets from the fit's
+  linearised normal distribution (#45), on ln x for log-scale values and x otherwise, clamped to
+  their bounds, each a real kernel run. **Observation noise**: each run plus Gaussian noise with
+  the series' residual σ̂ = RMSE·√(N/(N − p)). Both seeded from **Seed** (NFR-DET-001).
+- Bands say what they include and leave out: future inputs continue as the model's forcings (no
+  input scenarios are sampled) and the model structure is taken as right. A parameter set the
+  kernel cannot run is counted, not drawn.
+- **Back-test**: with a hold-out, the caption scores how many held-out points fall in the 90 %
+  and 50 % bands. On synthetic reservoir data the 90 % band holds 92 % of 204 held-out points
+  over twelve noise realisations (`tests/kernel/forecast.test.ts`).
+- The assistant's `forecast` tool fits the named rates, forecasts without changing the draft,
+  and returns the median and intervals at the data end and the horizon, the coverage, and what
+  the bands include: the only forecast figures it may quote.
+
 ## 13. External services (M6, opt-in, planned)
 
 - **NFR-PRIV-003** No silent network. Nothing leaves the app's origin unless the person turns the

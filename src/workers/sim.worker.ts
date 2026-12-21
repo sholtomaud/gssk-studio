@@ -15,6 +15,7 @@ import {
 import type { FitParamSpec } from '../fit/parameters.ts';
 import { ShapeSession, type ShapeComparison, type ShapeOptions } from '../fit/shapes.ts';
 import { elasticities, type Elasticity } from '../fit/sensitivity.ts';
+import { forecastModel, type ForecastOptions, type ForecastResult } from '../fit/forecast.ts';
 import { ensembleModel, type EnsembleOptions, type EnsembleResult } from '../sim/ensemble.ts';
 import { expose, type Endpoint } from './rpc.ts';
 
@@ -125,6 +126,16 @@ const api = {
     const result = currentCalibration(token).result();
     calibration = null;
     return result;
+  },
+  /** A forecast with bands from a calibration's result (#64). */
+  async forecast(
+    calibration: Pick<
+      CalibrationResult,
+      'params' | 'uncertainty' | 'fits' | 'holdoutFrom' | 'model'
+    >,
+    options: ForecastOptions
+  ): Promise<ForecastResult> {
+    return forecastModel(await getKernel(), calibration, options);
   },
   calibrateCancel(token: number): void {
     if (calibration?.token === token) calibration = null;
