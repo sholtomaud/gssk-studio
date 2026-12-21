@@ -609,3 +609,13 @@
   stroke: var(--good);
   stroke-width: 1.5;
 }
+:host .edge .bill-mark rect {
+  fill: var(--surface-1);
+  stroke: var(--text-secondary);
+  stroke-width: 1;
+}
+:host .edge .bill-mark path {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 1;
+}

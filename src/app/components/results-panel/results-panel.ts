@@ -81,6 +81,23 @@ function seriesOf(r: RunResult): Series[] {
         byDefault: false,
         role: 'level' as const,
       })),
+    // Billed transactions (issue #79): the amount owed fills between bills, the bill until paid.
+    ...(r.bills ?? []).flatMap((b) => [
+      {
+        id: `owed:${b.id}`,
+        label: `${b.id}: owed`,
+        values: b.owed,
+        byDefault: true,
+        role: 'level' as const,
+      },
+      {
+        id: `due:${b.id}`,
+        label: `${b.id}: bill due`,
+        values: b.due,
+        byDefault: false,
+        role: 'level' as const,
+      },
+    ]),
   ];
 }
 

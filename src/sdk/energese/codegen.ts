@@ -134,6 +134,7 @@ export function toEnergese(m: StudioModel, options: CodegenOptions = {}): string
 
   const cfg: [string, string][] = [];
   if (m.metadata.description) cfg.push(['description', str(m.metadata.description)]);
+  if (m.metadata._time_unit) cfg.push(['timeUnit', str(m.metadata._time_unit)]);
   cfg.push(
     ['tStart', num(m.config.t_start)],
     ['tEnd', num(m.config.t_end)],
@@ -251,8 +252,58 @@ export function toEnergese(m: StudioModel, options: CodegenOptions = {}): string
     if (p) props.push(['counter', flowVars.get(p.id)!]);
     if (t.purpose !== undefined) props.push(['purpose', str(t.purpose)]);
     if (t.tags?.length) props.push(['tags', { arr: t.tags.map(str) }]);
+    if (t.billing) {
+      const b: [string, Lit][] = [
+        ['period', num(t.billing.period)],
+        ['first', num(t.billing.first)],
+      ];
+      if (t.billing.terms !== undefined) b.push(['terms', num(t.billing.terms)]);
+      if (t.billing.tariff !== undefined) b.push(['tariff', str(t.billing.tariff)]);
+      props.push(['billing', { obj: b }]);
+    }
     const lead = `new ener.Transaction(m, ${flowVars.get(e.id)!}`;
     out.push(props.length ? `${lead}, ${obj(props, '', LINE - lead.length - 4)});` : `${lead});`);
+  }
+
+  // Tariffs (issue #79): what sellers charge billed transactions.
+  const tariffs = m._tariffs ?? [];
+  if (tariffs.length) out.push('', '// Tariffs');
+  const blocksLit = (u: readonly { up_to?: number; price: number }[]): Lit =>
+    u.length === 1 && u[0]!.up_to === undefined
+      ? num(u[0]!.price)
+      : {
+          arr: u.map((b) => ({
+            obj: [
+              ...(b.up_to !== undefined ? ([['up_to', num(b.up_to)]] as [string, Lit][]) : []),
+              ['price', num(b.price)] as [string, Lit],
+            ],
+          })),
+        };
+  for (const t of tariffs) {
+    const props: [string, Lit][] = [];
+    if (uniqueId(t.label, new Set()) !== t.id) props.push(['id', str(t.id)]);
+    if (t.seller !== undefined) props.push(['seller', str(t.seller)]);
+    props.push(['usage', blocksLit(t.usage)]);
+    if (t.fixed !== undefined) props.push(['fixed', num(t.fixed)]);
+    if (t.fixed_per !== undefined) props.push(['fixedPer', str(t.fixed_per)]);
+    if (t.currency !== undefined) props.push(['currency', str(t.currency)]);
+    if (t.changes?.length)
+      props.push([
+        'changes',
+        {
+          arr: t.changes.map((c) => ({
+            obj: [
+              ['from', num(c.from)] as [string, Lit],
+              ['usage', blocksLit(c.usage)] as [string, Lit],
+              ...(c.fixed !== undefined ? ([['fixed', num(c.fixed)]] as [string, Lit][]) : []),
+            ],
+          })),
+        },
+      ]);
+    if (t.source !== undefined) props.push(['source', str(t.source)]);
+    if (t.example) props.push(['example', 'true']);
+    const lead = `new ener.Tariff(m, ${str(t.label)}`;
+    out.push(`${lead}, ${obj(props, '', LINE - lead.length - 4)});`);
   }
 
   if (m._diagram.boundaries.length) out.push('', '// Boundaries');

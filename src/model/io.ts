@@ -4,6 +4,7 @@
  * returns a normalised studio model plus notes on anything it changed or
  * dropped — an import never silently rewrites a model (ADR 0006).
  */
+import { parseBilling, parseTariffs } from './billing-io.ts';
 import { parseMetrics } from '../metrics/evaluate.ts';
 import { isNodeType } from './catalogue.ts';
 import { parseForcing } from './forcing.ts';
@@ -468,6 +469,7 @@ export function normaliseModel(raw: unknown): ParseResult {
   const carriers = parseCarriers(raw.carriers, notes);
   const rates = parseRates(raw._rates, notes);
   const metrics = parseMetrics(raw._metrics, notes);
+  const tariffs = parseTariffs(raw._tariffs, notes);
   const model: StudioModel = {
     metadata: {
       schema_version: 4,
@@ -491,6 +493,7 @@ export function normaliseModel(raw: unknown): ParseResult {
     ...(Object.keys(provenance).length ? { _provenance: provenance } : {}),
     ...(rates.length ? { _rates: rates } : {}),
     ...(metrics.length ? { _metrics: metrics } : {}),
+    ...(tariffs.length ? { _tariffs: tariffs } : {}),
   };
   tidyGroups(model);
   tidyProcesses(model);
@@ -508,6 +511,8 @@ function parseTransaction(raw: unknown): Transaction | undefined {
     const tags = raw.tags.filter((x): x is string => typeof x === 'string' && x.trim() !== '');
     if (tags.length) t.tags = tags;
   }
+  const billing = parseBilling(raw.billing);
+  if (billing) t.billing = billing;
   return t;
 }
 

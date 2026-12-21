@@ -6,6 +6,7 @@
  */
 import { outsideBoundaries } from '../viz/pulses.ts';
 import { ceilingOf, refusedNodeId } from '../model/capacity.ts';
+import { billedTransactions, dueNodeId, owedNodeId } from '../model/billing.ts';
 import { symbolFor } from '../model/catalogue.ts';
 import { assumedCount } from '../model/provenance.ts';
 import { canonicalJson, toKernelModel } from '../model/kernel-json.ts';
@@ -121,6 +122,11 @@ export interface RunResult {
    * the level of its hidden refusal sink. Empty when no storage has a hard cap.
    */
   refused?: { id: string; values: Float64Array }[];
+  /**
+   * For each billed transaction (issue #79), by its money flow: the amount
+   * owed and not yet billed, and the bill due and not yet paid, at each sample.
+   */
+  bills?: { id: string; owed: Float64Array; due: Float64Array }[];
   diagnostics: RunDiagnostics;
   elapsedMs: number;
 }
@@ -173,6 +179,13 @@ export class RunSession {
   private readonly flows: FlowSeries[];
   private readonly flowCols: number[];
   private readonly refused: { id: string; column: number; values: Float64Array }[];
+  private readonly bills: {
+    id: string;
+    owedCol: number;
+    dueCol: number;
+    owed: Float64Array;
+    due: Float64Array;
+  }[];
   private readonly times: Float64Array;
   private readonly state: Float64Array;
   private readonly flowBuf: Float64Array;
@@ -241,6 +254,20 @@ export class RunSession {
       const column = inst.nodeIds.indexOf(refusedNodeId(n.id));
       return column < 0 ? [] : [{ id: n.id, column, values: new Float64Array(samples) }];
     });
+    this.bills = billedTransactions(model).flatMap((b) => {
+      const owedCol = inst.nodeIds.indexOf(owedNodeId(b.money.id));
+      const dueCol = inst.nodeIds.indexOf(dueNodeId(b.money.id));
+      if (owedCol < 0 || dueCol < 0) return [];
+      return [
+        {
+          id: b.money.id,
+          owedCol,
+          dueCol,
+          owed: new Float64Array(samples),
+          due: new Float64Array(samples),
+        },
+      ];
+    });
     this.times = new Float64Array(samples);
     this.state = new Float64Array(inst.nodeIds.length);
     this.flowBuf = new Float64Array(inst.edgeIds.length);
@@ -276,6 +303,10 @@ export class RunSession {
     this.times[this.sample] = t;
     for (const s of this.nodes) s.values[this.sample] = this.state[s.column] ?? NaN;
     for (const s of this.refused) s.values[this.sample] = this.state[s.column] ?? NaN;
+    for (const b of this.bills) {
+      b.owed[this.sample] = this.state[b.owedCol] ?? NaN;
+      b.due[this.sample] = this.state[b.dueCol] ?? NaN;
+    }
     this.flows.forEach((f, i) => {
       const c = this.flowCols[i] ?? -1;
       f.values[this.sample] = this.flowBuf[c] ?? NaN;
@@ -416,6 +447,15 @@ export class RunSession {
       })),
       final,
       refused: this.refused.map((x) => ({ id: x.id, values: x.values.subarray(0, n) })),
+      ...(this.bills.length
+        ? {
+            bills: this.bills.map((b) => ({
+              id: b.id,
+              owed: b.owed.subarray(0, n),
+              due: b.due.subarray(0, n),
+            })),
+          }
+        : {}),
       diagnostics: {
         solverConfident: this.confident && this.fallbackSteps === 0,
         fallbackSteps: this.fallbackSteps,

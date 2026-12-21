@@ -444,6 +444,60 @@ const water: StudioModel = {
   },
 };
 
+/**
+ * The same home, billed quarterly (issue #79): water builds up an amount owed
+ * at the utility's tariff, paid from the bank half a month after each bill.
+ * The tariff is synthetic (NFR-PRIV-002): a usage price, a daily supply charge
+ * and a price rise after a year, like a utility's new prices each July.
+ */
+const waterBill: StudioModel = {
+  ...structuredClone(water),
+  metadata: {
+    schema_version: 4,
+    name: 'Water billed quarterly',
+    description:
+      'The home buys water continuously but is billed each quarter at the utility’s tariff (synthetic): what it owes builds up between bills and the bank pays each one half a month later (issue #79).',
+    // Months, so the tariff's daily charge can be charged per month.
+    _time_unit: 'mo',
+  },
+  config: { t_start: 0, t_end: 24, dt: 0.01, method: 'rk4' },
+  edges: water.edges.map((e) =>
+    e.id === 'supply'
+      ? {
+          ...structuredClone(e),
+          visual: {
+            transaction: {
+              purpose: '04',
+              tags: ['utilities'],
+              billing: { period: 3, first: 3, terms: 0.5 },
+            },
+          },
+        }
+      : structuredClone(e)
+  ),
+  // Unpacked, so the billed flow and its bill mark show.
+  _diagram: {
+    boundaries: [],
+    groups: [
+      { id: 'home', label: 'Home', nodes: ['tank', 'use', 'bank'], collapsed: false },
+      { id: 'utility', label: 'Water utility', nodes: ['dam', 'revenue'], collapsed: false },
+    ],
+  },
+  _tariffs: [
+    {
+      id: 'water_tariff',
+      label: 'Water tariff (example)',
+      seller: 'utility',
+      currency: 'AUD',
+      usage: [{ price: 2.8 }],
+      fixed: 0.4,
+      changes: [{ from: 12, usage: [{ price: 3 }], fixed: 0.42 }],
+      source: 'Synthetic example prices, not a real utility’s tariff',
+      example: true,
+    },
+  ],
+};
+
 /** A switch driven by one of the example on/off patterns (ADR 0023). */
 const patterned = (node: ModelNode, example: string): ModelNode => ({
   ...node,
@@ -753,6 +807,12 @@ export const EXAMPLES: readonly Example[] = [
     title: water.metadata.name,
     summary: water.metadata.description ?? '',
     model: water,
+  },
+  {
+    id: 'water-bill',
+    title: waterBill.metadata.name,
+    summary: waterBill.metadata.description ?? '',
+    model: waterBill,
   },
   {
     id: 'fridge',

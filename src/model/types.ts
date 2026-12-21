@@ -244,6 +244,70 @@ export interface Transaction {
   purpose?: string;
   /** Free labels for filtering. */
   tags?: string[];
+  /**
+   * Billed, not paid as you go (issue #79, ADR 0032): what is used builds up an
+   * amount owed at the seller's tariff, paid from the payer's money on billing
+   * dates. Unset: pay as you go.
+   */
+  billing?: Billing;
+}
+
+/** When a billed transaction is billed and paid (issue #79), in model time. */
+export interface Billing {
+  /** Model time between bills (3 for quarterly in months). */
+  period: number;
+  /** When the first bill is issued; later ones follow every period. */
+  first: number;
+  /** Model time from a bill to its payment (payment terms). Unset: paid as billed. */
+  terms?: number;
+  /** A tariff id that overrides the seller's (marked as an override in the inspector). */
+  tariff?: string;
+}
+
+/**
+ * One block of a usage price (issue #79): `price` per unit of what is bought,
+ * for usage in a billing period up to `up_to` units (cumulative); the last
+ * block has no `up_to`.
+ */
+export interface TariffBlock {
+  up_to?: number;
+  price: number;
+}
+
+/** A tariff's prices from a date (a price change, issue #79). */
+export interface TariffChange {
+  /** Model time the new prices apply from. */
+  from: number;
+  usage: TariffBlock[];
+  /** Fixed charge per `fixed_per` (a supply charge). */
+  fixed?: number;
+}
+
+/**
+ * A tariff (issue #79, ADR 0032): what a seller charges, a model-level object
+ * like a carrier. Attached to its seller (a symbol or a group); a billed
+ * transaction inherits its seller's tariff. Editor-only: it reaches the
+ * kernel only through the billed transactions it prices.
+ */
+export interface Tariff {
+  id: string;
+  label: string;
+  /** The symbol or group whose tariff it is. */
+  seller?: string;
+  /** What its prices are in: an ISO 4217 code or a coin (issue #72). */
+  currency?: string;
+  /** Usage price blocks, per unit of what is bought. */
+  usage: TariffBlock[];
+  /** Fixed charge per `fixed_per` (a daily supply charge). */
+  fixed?: number;
+  /** A UCUM time code; unset: per day (`d`). */
+  fixed_per?: string;
+  /** Prices from later dates. */
+  changes?: TariffChange[];
+  /** Where the prices come from (NFR-HON-001). */
+  source?: string;
+  /** Synthetic prices for an example, not a real tariff (NFR-PRIV-002). */
+  example?: boolean;
 }
 
 /** What a carrier measures (ADR 0015): SEEA's physical and monetary split, physical by SI dimension. */
@@ -426,6 +490,8 @@ export interface StudioModel {
   _rates?: ExchangeRate[];
   /** Editor-only: financial and sustainability metrics computed after each run (issue #67). */
   _metrics?: MetricDefinition[];
+  /** Editor-only: sellers' tariffs for billed transactions (issue #79, ADR 0032). */
+  _tariffs?: Tariff[];
 }
 
 /**

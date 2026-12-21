@@ -16,6 +16,7 @@ import { processesOf, processGaps } from './processes.ts';
 import { canForceNode, forcingProblems } from './forcing.ts';
 import { convertBlocker } from './flow-forcing.ts';
 import { capacityProblems } from './capacity.ts';
+import { billingProblems } from './billing.ts';
 import { unitIssues } from './unit-checks.ts';
 import { controlsOf, type StudioModel } from './types.ts';
 
@@ -352,6 +353,14 @@ export function validate(m: StudioModel): Issue[] {
   // Storage capacity kinds (issue #84, ADR 0025).
   for (const p of capacityProblems(m))
     (p.severity === 'error' ? err : warn)('capacity', p.message, p.ref);
+
+  // Billed transactions (issue #79, ADR 0032): a tariff, a period the step resolves, priceable usage.
+  for (const p of billingProblems(m))
+    (p.severity === 'error' ? err : warn)(
+      'billing',
+      `${p.message[0]!.toUpperCase()}${p.message.slice(1)}.`,
+      { kind: 'edge', id: p.edge }
+    );
 
   // Interaction processes (ADR 0018): complete, and a divisor or subtraction takes one control.
   for (const p of processesOf(m)) {

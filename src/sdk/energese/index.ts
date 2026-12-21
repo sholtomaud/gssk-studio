@@ -387,6 +387,63 @@ export interface TransactionProps {
   /** COICOP 2018 code: the household budget account. */
   purpose?: string;
   tags?: string[];
+  /**
+   * Billed, not paid as you go (issue #79): every `period` of model time from
+   * `first`, paid `terms` later, at the seller's tariff (or `tariff`).
+   */
+  billing?: { period: number; first: number; terms?: number; tariff?: Tariff | string };
+}
+
+export interface TariffProps {
+  id?: string;
+  /** The symbol or group whose tariff it is: billed transactions it sells in inherit it. */
+  seller?: NodeLike | string;
+  /** Price per unit, or blocks: `[{ up_to: 10, price: 2 }, { price: 4 }]`. */
+  usage: number | { up_to?: number; price: number }[];
+  /** A fixed charge per `fixedPer` (default per day, `d`). */
+  fixed?: number;
+  fixedPer?: string;
+  currency?: string;
+  /** New prices from later model times. */
+  changes?: { from: number; usage: number | { up_to?: number; price: number }[]; fixed?: number }[];
+  source?: string;
+  /** Synthetic example prices, not a real tariff. */
+  example?: boolean;
+}
+
+const blocks = (u: TariffProps['usage']) => (typeof u === 'number' ? [{ price: u }] : u);
+
+/**
+ * A seller's tariff (issue #79): what a billed transaction is charged.
+ *
+ *   new ener.Tariff(m, 'Water tariff', { seller: retailer, usage: 3.2, fixed: 0.6, currency: 'AUD' });
+ */
+export class Tariff {
+  readonly id: string;
+
+  constructor(scope: GsskModel, label: string, props: TariffProps) {
+    const seller = typeof props.seller === 'string' ? props.seller : props.seller?.id;
+    this.id = scope.addTariff({
+      ...(props.id !== undefined ? { id: props.id } : {}),
+      label,
+      ...(seller !== undefined ? { seller } : {}),
+      ...(props.currency !== undefined ? { currency: props.currency } : {}),
+      usage: blocks(props.usage),
+      ...(props.fixed !== undefined ? { fixed: props.fixed } : {}),
+      ...(props.fixedPer !== undefined ? { fixed_per: props.fixedPer } : {}),
+      ...(props.changes?.length
+        ? {
+            changes: props.changes.map((c) => ({
+              from: c.from,
+              usage: blocks(c.usage),
+              ...(c.fixed !== undefined ? { fixed: c.fixed } : {}),
+            })),
+          }
+        : {}),
+      ...(props.source !== undefined ? { source: props.source } : {}),
+      ...(props.example ? { example: true } : {}),
+    }).id;
+  }
 }
 
 /**
@@ -404,6 +461,23 @@ export class Transaction {
     const mark: TransactionMark = {
       ...(props.purpose !== undefined ? { purpose: props.purpose } : {}),
       ...(props.tags?.length ? { tags: [...props.tags] } : {}),
+      ...(props.billing
+        ? {
+            billing: {
+              period: props.billing.period,
+              first: props.billing.first,
+              ...(props.billing.terms !== undefined ? { terms: props.billing.terms } : {}),
+              ...(props.billing.tariff !== undefined
+                ? {
+                    tariff:
+                      typeof props.billing.tariff === 'string'
+                        ? props.billing.tariff
+                        : props.billing.tariff.id,
+                  }
+                : {}),
+            },
+          }
+        : {}),
     };
     scope.markTransaction(flow, mark, props.counter);
     this.flow = typeof flow === 'string' ? flow : flow.id;

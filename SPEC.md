@@ -309,6 +309,35 @@ non-monetary one way, money the other (Odum's ecological-economic convention).
   money flow takes `logic: "price"` with a constant, a price node or a forced price, and payer
   exhaustion stops the purchase.
 
+### 5.6.1 Billed transactions and tariffs (FR-TRX-002, issue #79, ADR 0032)
+
+- **Billing on a transaction** (the flow's inspector, **Payment**): _pay as you go_ (the default)
+  or _billed_, with a billing period, the first bill's time and payment terms, in model time
+  (quarterly in the model's time unit when it has one), and a tariff that overrides the seller's.
+  The diamond carries a small bill mark, its tooltip the schedule.
+- **Tariffs** (the model's inspector, **Tariffs**): a name, a seller (a symbol or a group), a
+  currency, usage price blocks (`2 up to 10; 4`: per unit, cumulative per billing period), a fixed
+  charge per day, dated price changes (`12: 3 | fixed 0.42`), a source, and whether the prices
+  are a synthetic example. A billed transaction inherits the tariff of the symbol it pays, else of
+  the one it buys from, else of a group around either; the inspector says "Inherited from …" or
+  "Overridden here".
+- **What it compiles to**, in the kernel JSON only: an amount owed filled at usage × price plus
+  the fixed charge, moved into a bill on each billing date, and paid from the payer's money to the
+  seller's on each payment date by the money flow itself (ADR 0032). The results chart each
+  billed transaction's **owed** (by default) and **bill due**.
+- **Checks** (FR-VAL-001): errors for a billed transaction with no tariff, a period of 0 or one
+  the step cannot resolve (10·dt ≥ period), usage that is neither constant nor linear (K-5), and a
+  fixed charge without a model time unit; warnings for no billing date in the run, a tiered tariff
+  (the run accrues at its first block's price, K-18) and a tariff in another currency than the
+  payment.
+- **Energese**: `new ener.Tariff(m, label, { seller, usage, fixed, currency, changes, … })`,
+  `billing` on `ener.Transaction`, and the model's `timeUnit`.
+- **Example**: **Water billed quarterly** bills the home's water each quarter at a synthetic
+  utility tariff, attached to the Water utility group, with a price rise after a year.
+- `tests/kernel/billing.test.ts`: with constant usage the bank account falls only on payment
+  dates, each payment is the quarter's usage × price + the daily charge within 0.5 %, and money is
+  conserved.
+
 ### 5.7 Who set an input (M12, FR-PROV-001, ADR 0016)
 
 An LLM never produces a result (NFR-HON-002), but the assistant may set an input: a node's
@@ -1106,6 +1135,11 @@ and builds or changes the model with the person.
   F = k·Q_origin^n, with n a parameter, integrated by RK4 and linearised by `expm` as `limit`
   is. Until then the cistern example drains linearly, and its worksheet shows how to tell the
   two laws apart from measurements.
+- **K-18** No scheduled transfer of a storage's balance: settling a bill (move exactly what a
+  storage holds, at an instant, on given dates) needs a forced rate of 1/dt over a window of
+  steps, which leaves a residue and stiffens the run, and no logic prices a flow by blocks of what
+  has flowed this period. Request: a scheduled `transfer` event (origin balance → target, on a
+  list of times), and a block-price logic. Until then billed transactions use the window (ADR 0032) and a tiered tariff accrues at its first block's price in the run.
 
 ## 18. Repository layout
 

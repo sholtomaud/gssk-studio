@@ -1259,7 +1259,25 @@ export class DiagramCanvas extends BaseComponent {
           height: size,
         })
       );
-      if (!counter) g.append(svg('text', { class: 'price-reading', x: at.x, y: at.y + 32 }));
+      // A billed transaction's price is its tariff's, not money J ÷ goods J at an instant.
+      if (!counter && !e.visual?.transaction?.billing)
+        g.append(svg('text', { class: 'price-reading', x: at.x, y: at.y + 32 }));
+      // A billed transaction (issue #79): a small bill, a page with lines, on the diamond.
+      if (!counter && e.visual?.transaction?.billing) {
+        const mark = svg('g', {
+          class: 'bill-mark',
+          transform: `translate(${at.x + 10} ${at.y - 24})`,
+        });
+        const t = svg('title');
+        const b = e.visual.transaction.billing;
+        t.textContent = `Billed every ${b.period}, first at ${b.first}${b.terms ? `, paid ${b.terms} later` : ''}`;
+        mark.append(
+          t,
+          svg('rect', { x: 0, y: 0, width: 10, height: 13, rx: 1 }),
+          svg('path', { d: 'M2.5 4h5M2.5 6.5h5M2.5 9h3' })
+        );
+        g.append(mark);
+      }
     }
     if (e.forcing) {
       // Clear of the labels at the origin end, the gate or sensor mid-flow and the badge at 0.78.

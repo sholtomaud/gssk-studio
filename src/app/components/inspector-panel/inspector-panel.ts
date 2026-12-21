@@ -89,6 +89,18 @@ import {
   updateTransaction,
 } from '../../../model/transactions.ts';
 import {
+  addTariff,
+  billedTransactions,
+  blocksText,
+  changesText,
+  parseBlocksText,
+  parseChangesText,
+  removeTariff,
+  setBilling,
+  tariffsOf,
+  updateTariff,
+} from '../../../model/billing.ts';
+import {
   canForceNode,
   defaultForcing,
   describeForcing,
@@ -123,9 +135,11 @@ import {
   type StudioModel,
   type Waveform,
   controlsOf,
+  type Billing,
+  type Tariff,
 } from '../../../model/types.ts';
 import type { Issue } from '../../../model/validate.ts';
-import { TIME_UNITS } from '../../../model/units.ts';
+import { TIME_UNITS, timeUnitOf } from '../../../model/units.ts';
 import { symbolIcon } from '../../symbol-icon.ts';
 import { findLoose, looseGaps } from '../../../model/flows.ts';
 import { el, formatNumber, icon, iconButton, svg, toast } from '../../ui.ts';
@@ -1201,6 +1215,7 @@ export class InspectorPanel extends BaseComponent {
       ...[this.inputsSection(m)].filter((x) => x !== null),
       this.carriersSection(m),
       this.ratesSection(m),
+      this.tariffsSection(m),
       this.observationsSection(m),
       ...(iconsOf(m).length ? [this.iconsSection(m)] : [])
     );
@@ -1821,8 +1836,9 @@ export class InspectorPanel extends BaseComponent {
         ),
         el('p', {
           class: 'hint',
-          text:
-            fixed !== undefined && money && goods
+          text: marked.visual?.transaction?.billing
+            ? 'Billed: the price is the tariff’s, and the money flow’s own rate is not used while billed (ADR 0032).'
+            : fixed !== undefined && money && goods
               ? `Implied price at these rates: ${formatNumber(fixed)} ${priceUnit(m, money, goods)}. Each flow keeps its own rate until the kernel prices the pair (K-9).`
               : 'Each flow keeps its own rate until the kernel prices the pair (K-9); during a run the diagram shows the implied price.',
         })
@@ -1836,8 +1852,210 @@ export class InspectorPanel extends BaseComponent {
         this.counterFlowForm(m, marked)
       );
     }
-    section.append(purposeSel, fine, tags, el('div', { class: 'actions' }, off));
+    section.append(purposeSel, fine, tags);
+    if (partner) section.append(this.billingFields(m, marked));
+    section.append(el('div', { class: 'actions' }, off));
     return section;
+  }
+
+  /**
+   * Pay as you go or billed (issue #79, ADR 0032): a billed transaction builds
+   * up an amount owed at its seller's tariff and pays it on billing dates.
+   */
+  private billingFields(m: StudioModel, marked: ModelEdge): HTMLElement {
+    const cur = () => this._model ?? m;
+    const billing = marked.visual?.transaction?.billing;
+    const wrap = el('div', { class: 'billing' });
+    const mode = this.selectField(
+      'Payment',
+      billing ? 'billed' : 'payg',
+      [
+        { value: 'payg', label: 'Pay as you go' },
+        { value: 'billed', label: 'Billed: an amount owed, paid on billing dates' },
+      ],
+      (v) => {
+        const unit = timeUnitOf(cur());
+        // Quarterly by default, in the model's time unit where it has one.
+        const period = unit ? (91.3125 * 86400) / unit.factor : 3;
+        this.emit(
+          setBilling(cur(), marked.id, v === 'billed' ? { period, first: period } : undefined),
+          v === 'billed' ? `Bill ${marked.id}` : `Pay as you go for ${marked.id}`
+        );
+        this.renderForm(true);
+      },
+      'billing'
+    );
+    wrap.append(mode);
+    if (!billing) return wrap;
+    const set = (patch: Partial<Billing>, label: string, field: string) => {
+      const b = cur().edges.find((x) => x.id === marked.id)?.visual?.transaction?.billing;
+      if (!b) return;
+      const next: Billing = { ...b, ...patch };
+      if (next.terms === undefined) delete next.terms;
+      this.emit(setBilling(cur(), marked.id, next), label, field);
+    };
+    const unitCode = cur().metadata._time_unit;
+    const tu = unitCode ? ` (${unitCode})` : '';
+    const billed = billedTransactions(m).find(
+      (b) => b.goods.id === marked.id || b.money.id === marked.id
+    );
+    const tariffSel = this.selectField(
+      'Tariff',
+      billing.tariff ?? '',
+      [
+        {
+          value: '',
+          label:
+            billed?.from && billed.from.kind !== 'override'
+              ? `From ${billed.from.label}: ${billed.tariff?.label ?? ''}`
+              : 'The seller’s (none attached)',
+        },
+        ...tariffsOf(m).map((t) => ({ value: t.id, label: `Override: ${t.label}` })),
+      ],
+      (v) => {
+        set(v ? { tariff: v } : { tariff: undefined }, 'Bill tariff', 'bill-tariff');
+        this.renderForm(true);
+      },
+      'bill-tariff'
+    );
+    wrap.append(
+      this.numberField(
+        `Billing period${tu}`,
+        billing.period,
+        (v) => v !== undefined && v > 0 && set({ period: v }, 'Billing period', 'bill-period'),
+        { name: 'bill-period' }
+      ),
+      this.numberField(
+        `First bill at${tu}`,
+        billing.first,
+        (v) => v !== undefined && set({ first: v }, 'First bill', 'bill-first'),
+        { name: 'bill-first' }
+      ),
+      this.numberField(
+        `Paid after${tu}`,
+        billing.terms,
+        (v) => set({ terms: v }, 'Payment terms', 'bill-terms'),
+        { name: 'bill-terms', optional: true }
+      ),
+      tariffSel,
+      el('p', {
+        class: 'hint',
+        text: billed?.tariff
+          ? `${billed.from?.kind === 'override' ? 'Overridden here' : `Inherited from ${billed.from?.label}`}. Usage × ${blocksText(billed.tariff.usage)} per unit builds up an amount owed; each bill pays it from “${billed.money.origin}” to “${billed.money.target}”. The code view shows how it compiles.`
+          : 'Attach a tariff to the seller under Tariffs (select nothing), or choose one here.',
+      })
+    );
+    return wrap;
+  }
+
+  /** Sellers' tariffs (issue #79, ADR 0032): usage blocks, a fixed charge, dated changes. */
+  private tariffsSection(m: StudioModel): HTMLElement {
+    const cur = () => this._model ?? m;
+    const sellers = [
+      { value: '', label: '— none —' },
+      ...m.nodes.map((n) => ({ value: n.id, label: n.visual.label ?? n.id })),
+      ...(m._diagram.groups ?? []).map((g) => ({ value: g.id, label: `Group: ${g.label}` })),
+    ];
+    const rows = tariffsOf(m).map((t) => {
+      const set = (label: string, field: string, f: (x: Tariff) => void) =>
+        this.emit(updateTariff(cur(), t.id, f), label, `tariff:${t.id}:${field}`);
+      const del = el('button', { type: 'button', text: 'Remove tariff', name: 'remove-tariff' });
+      del.onclick = () => {
+        this.emit(removeTariff(cur(), t.id), `Remove tariff ${t.label}`);
+        this.renderForm(true);
+      };
+      const blocks = this.textField(
+        'Usage price per unit (blocks: 2 up to 10; 4)',
+        blocksText(t.usage),
+        (v) => {
+          const b = parseBlocksText(v);
+          if (b) set('Tariff usage price', 'usage', (x) => (x.usage = b));
+        },
+        'tariff-usage'
+      );
+      const changes = this.textField(
+        'Price changes (one per line: 6: 3.5 | fixed 1)',
+        changesText(t.changes),
+        (v) => {
+          const c = parseChangesText(v);
+          if (c) set('Tariff price changes', 'changes', (x) => (x.changes = c));
+        },
+        'tariff-changes',
+        true
+      );
+      const example = el('input', { type: 'checkbox', name: 'tariff-example' });
+      example.checked = t.example === true;
+      example.onchange = () =>
+        set('Tariff example', 'example', (x) =>
+          example.checked ? (x.example = true) : delete x.example
+        );
+      return el(
+        'fieldset',
+        { class: 'tariff', 'data-tariff': t.id },
+        el('legend', { text: t.label }),
+        this.textField(
+          'Name',
+          t.label,
+          (v) => set('Tariff name', 'label', (x) => (x.label = v)),
+          'tariff-label'
+        ),
+        this.selectField(
+          'Seller',
+          t.seller ?? '',
+          sellers,
+          (v) => {
+            set('Tariff seller', 'seller', (x) => (v ? (x.seller = v) : delete x.seller));
+            this.renderForm(true);
+          },
+          'tariff-seller'
+        ),
+        this.textField(
+          'Currency',
+          t.currency ?? '',
+          (v) =>
+            set('Tariff currency', 'currency', (x) =>
+              v.trim() ? (x.currency = v.trim().toUpperCase()) : delete x.currency
+            ),
+          'tariff-currency'
+        ),
+        blocks,
+        this.numberField(
+          `Fixed charge per ${t.fixed_per ?? 'd'}`,
+          t.fixed,
+          (v) =>
+            set('Tariff fixed charge', 'fixed', (x) =>
+              v === undefined ? delete x.fixed : (x.fixed = v)
+            ),
+          { name: 'tariff-fixed', optional: true }
+        ),
+        changes,
+        this.textField(
+          'Source',
+          t.source ?? '',
+          (v) =>
+            set('Tariff source', 'source', (x) => (v.trim() ? (x.source = v) : delete x.source)),
+          'tariff-source'
+        ),
+        el('label', { class: 'check' }, example, el('span', { text: 'Synthetic example prices' })),
+        el('div', { class: 'actions' }, del)
+      );
+    });
+    const add = el('button', { type: 'button', text: 'Add tariff', name: 'add-tariff' });
+    add.onclick = () => {
+      this.emit(addTariff(cur(), { label: 'Tariff', usage: [{ price: 1 }] }).model, 'Add tariff');
+      this.renderForm(true);
+    };
+    return el(
+      'section',
+      { class: 'tariffs' },
+      el('h3', { text: 'Tariffs' }),
+      el('p', {
+        class: 'hint',
+        text: 'What a seller charges for billed transactions: a usage price per unit, in blocks if it rises with use, a fixed charge, and new prices from later dates. A billed transaction takes its seller’s tariff.',
+      }),
+      ...rows,
+      el('div', { class: 'actions' }, add)
+    );
   }
 
   /** Draw the money flow that pays for a marked flow (FR-TRX-001). */
