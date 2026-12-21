@@ -181,3 +181,41 @@
   border-color: var(--accent);
   color: var(--accent-strong);
 }
+/* The activity log (issue #57): the turn's steps as they land, each one a button that highlights it. */
+:host .activity {
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius);
+  padding: 6px 11px;
+  font-size: 13px;
+}
+:host .activity ol {
+  margin: 0;
+  padding-left: 20px;
+}
+:host button.step {
+  all: unset;
+  cursor: pointer;
+  border-radius: 3px;
+  padding: 0 3px;
+  margin-left: -3px;
+}
+:host button.step:hover {
+  background: var(--surface-sunken);
+}
+:host button.step:focus-visible {
+  outline: 2px solid var(--focus);
+}
+:host button.step[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+:host .replay {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+:host .replay output {
+  font-variant-numeric: tabular-nums;
+}

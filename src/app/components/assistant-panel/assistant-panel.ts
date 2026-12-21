@@ -12,12 +12,13 @@
  * them one undo step.
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
-import { runTurn } from '../../../assistant/conversation.ts';
+import { runTurn, type Activity } from '../../../assistant/conversation.ts';
 import { EgressRefused } from '../../../assistant/egress.ts';
 import { checkFigures } from '../../../assistant/figures.ts';
 import type { Turn } from '../../../assistant/providers.ts';
 import type { RunSummary, ToolContext } from '../../../assistant/tools.ts';
 import { serialiseModel } from '../../../model/io.ts';
+import type { ProposedChanges } from '../../../model/diff.ts';
 import type { StudioModel } from '../../../model/types.ts';
 import { assistantGate, assistantReady, onAssistantChange } from '../../assistant-state.ts';
 import { renderMarkdown } from '../../markdown.ts';
@@ -25,8 +26,17 @@ import { el, icon } from '../../ui.ts';
 import type { EditDetail } from '../diagram-canvas/diagram-canvas.ts';
 import style from './assistant-panel.css?raw';
 
-/** What the canvas should draw instead of the model, or null for the model itself. */
-export type PreviewDetail = { base: StudioModel; draft: StudioModel } | null;
+/**
+ * What the canvas should draw instead of the model, or null for the model
+ * itself: the draft, what its latest step touched (drawn in motion), and the
+ * step picked in the activity log (issue #57).
+ */
+export type PreviewDetail = {
+  base: StudioModel;
+  draft: StudioModel;
+  recent?: ProposedChanges;
+  highlight?: string[];
+} | null;
 
 /** A turn's proposal: its steps, and the draft they build on the model it began from. */
 interface Card {
@@ -34,9 +44,19 @@ interface Card {
   draft: StudioModel;
   steps: string[];
   state: 'pending' | 'applied' | 'discarded' | 'stale';
+  /** Each tool call that changed the draft, in order (issue #57). */
+  activity: Activity[];
+  /** For each line of `steps`, the activity entry that wrote it. */
+  owner: number[];
+  /** The activity entry picked in the log, its touches highlighted. */
+  picked: number | null;
+  /** Replay: the draft shown is the one after this entry; null shows the whole draft. */
+  at: number | null;
   /** Draw it again after its state changes. */
   redraw?: () => void;
 }
+
+const touchedIds = (t: ProposedChanges): string[] => [...t.added, ...t.changed, ...t.removed];
 
 export class AssistantPanel extends BaseComponent {
   private _model: StudioModel | null = null;
@@ -160,7 +180,16 @@ export class AssistantPanel extends BaseComponent {
       note = '[The person did not apply your last changes.] ';
     } else if (prev?.state === 'applied') note = '[The person applied your last changes.] ';
     else if (prev?.state === 'discarded') note = '[The person discarded your last changes.] ';
-    const card: Card = { base: m, draft: m, steps: [], state: 'pending' };
+    const card: Card = {
+      base: m,
+      draft: m,
+      steps: [],
+      state: 'pending',
+      activity: [],
+      owner: [],
+      picked: null,
+      at: null,
+    };
     const ctx: ToolContext = {
       draft: m,
       steps: card.steps,
@@ -177,6 +206,13 @@ export class AssistantPanel extends BaseComponent {
     this.status.textContent = 'Thinking…';
     // The reply streams in as plain text, then is drawn as Markdown with its figures checked.
     const bubble = el('div', { class: 'msg assistant streaming' });
+    // While the turn runs, its steps are listed as they land (issue #57); the card takes them over.
+    const steps = el('ol', {});
+    const activity = el(
+      'div',
+      { class: 'activity', role: 'log', 'aria-label': 'What the assistant is doing' },
+      steps
+    );
     let streamed = '';
     try {
       const out = await runTurn({
@@ -190,7 +226,14 @@ export class AssistantPanel extends BaseComponent {
         // Each edit is drawn as it lands, on a preview of the draft.
         onDraft: (draft) => {
           card.draft = draft;
+        },
+        onActivity: (step) => {
+          const i = card.activity.push(step) - 1;
+          for (const _ of step.lines) card.owner.push(i);
+          if (!activity.isConnected) this.log.append(activity);
+          steps.replaceChildren(...this.stepItems(card));
           this.showPreview(card);
+          this.log.scrollTop = this.log.scrollHeight;
         },
         onText: (piece) => {
           if (!bubble.isConnected) this.log.append(bubble);
@@ -202,6 +245,7 @@ export class AssistantPanel extends BaseComponent {
       });
       this.lastRun = ctx.lastRun;
       card.draft = ctx.draft;
+      activity.remove();
       if (card.steps.length) this.cards.push(card);
       else if (this.previewed === card) this.endPreview();
       this.addReply(
@@ -217,6 +261,7 @@ export class AssistantPanel extends BaseComponent {
     } catch (err) {
       if (this.previewed === card) this.endPreview();
       bubble.remove();
+      activity.remove();
       // Nothing sent, or the provider failed: drop the unanswered message from the history.
       while (this.history.length && this.history.at(-1)?.role !== 'user') this.history.pop();
       this.history.pop();
@@ -238,12 +283,45 @@ export class AssistantPanel extends BaseComponent {
     this.previewed = card;
     if (was && was !== card) was.redraw?.();
     card.redraw?.();
+    // Replaying shows the draft as it stood after one step; the latest step is drawn in motion.
+    const step = card.at ?? card.activity.length - 1;
+    const shown = card.at === null ? card.draft : (card.activity[card.at]?.after ?? card.draft);
+    const recent = card.activity[step]?.touched;
+    const picked = card.picked === null ? undefined : card.activity[card.picked];
     this.dispatchEvent(
       new CustomEvent<PreviewDetail>('assistant-preview', {
-        detail: { base: card.base, draft: card.draft },
+        detail: {
+          base: card.base,
+          draft: shown,
+          ...(recent ? { recent } : {}),
+          ...(picked ? { highlight: touchedIds(picked.touched) } : {}),
+        },
         bubbles: true,
       })
     );
+  }
+
+  /**
+   * The activity log's lines (issue #57): one per step line, each a button
+   * that highlights on the canvas what its step touched.
+   */
+  private stepItems(card: Card): HTMLElement[] {
+    return card.steps.map((line, n) => {
+      const i = card.owner[n];
+      if (i === undefined) return el('li', { text: line });
+      const b = el('button', {
+        type: 'button',
+        class: 'step',
+        text: line,
+        'aria-pressed': String(card.picked === i),
+        title: 'Show what this step touched',
+      });
+      b.onclick = () => {
+        card.picked = card.picked === i ? null : i;
+        this.showPreview(card);
+      };
+      return el('li', {}, b);
+    });
   }
 
   /** Back to the model itself; the studio calls this when the model changes another way. */
@@ -251,6 +329,8 @@ export class AssistantPanel extends BaseComponent {
     const was = this.previewed;
     if (!was) return;
     this.previewed = null;
+    was.picked = null;
+    was.at = null;
     was.redraw?.();
     this.dispatchEvent(
       new CustomEvent<PreviewDetail>('assistant-preview', { detail: null, bubbles: true })
@@ -295,6 +375,46 @@ export class AssistantPanel extends BaseComponent {
     if (!body.isConnected) this.log.append(body);
     if (card) this.log.append(this.renderCard(card));
     this.log.scrollTop = this.log.scrollHeight;
+  }
+
+  /**
+   * Replay (issue #57): step through the draft as it stood after each step,
+   * on the canvas, without changing it. Apply still takes the whole draft.
+   */
+  private replay(card: Card): HTMLElement {
+    const n = card.activity.length;
+    const at = card.at ?? n - 1;
+    const back = el('button', {
+      type: 'button',
+      class: 'ghost',
+      text: '◀',
+      'aria-label': 'Step back',
+      title: 'Show the draft one step earlier',
+    });
+    const forward = el('button', {
+      type: 'button',
+      class: 'ghost',
+      text: '▶',
+      'aria-label': 'Step forward',
+      title: 'Show the draft one step later',
+    });
+    back.disabled = at <= 0;
+    forward.disabled = at >= n - 1;
+    const go = (to: number) => {
+      card.at = to >= n - 1 ? null : to;
+      card.picked = null;
+      this.showPreview(card);
+    };
+    back.onclick = () => go(at - 1);
+    forward.onclick = () => go(at + 1);
+    return el(
+      'div',
+      { class: 'replay', role: 'group', 'aria-label': 'Replay' },
+      el('span', { text: 'Replay' }),
+      back,
+      el('output', { text: `Step ${at + 1} of ${n}` }),
+      forward
+    );
   }
 
   private renderCard(card: Card): HTMLElement {
@@ -348,11 +468,17 @@ export class AssistantPanel extends BaseComponent {
                   text: 'The model changed since this was proposed, so it was not applied. Ask again.',
                 })
               : el('div', { class: 'actions' }, apply, preview, discard);
+      const live = card.state === 'pending';
       box.replaceChildren(
         el('strong', {
           text: `Proposed: ${card.steps.length} change${card.steps.length === 1 ? '' : 's'}`,
         }),
-        el('ol', {}, ...card.steps.map((s) => el('li', { text: s }))),
+        el(
+          'ol',
+          {},
+          ...(live ? this.stepItems(card) : card.steps.map((s) => el('li', { text: s })))
+        ),
+        ...(live && card.activity.length > 1 ? [this.replay(card)] : []),
         state
       );
       box.dataset.state = card.state;

@@ -979,8 +979,17 @@ export class StudioPage extends BaseComponent {
     this.canvas.issues = marks;
     this.canvas.selection = this.selection;
     this.flows.refresh();
-    const shown = this.preview && this.preview.base === m ? this.preview.draft : m;
-    this.canvas.preview = shown === m ? null : proposedChanges(m, shown);
+    const p = this.preview && this.preview.base === m ? this.preview : null;
+    const shown = p ? p.draft : m;
+    this.canvas.preview =
+      !p || shown === m
+        ? null
+        : {
+            ...proposedChanges(m, shown),
+            base: m,
+            ...(p.recent ? { recent: p.recent } : {}),
+            ...(p.highlight ? { highlight: p.highlight } : {}),
+          };
     this.canvas.model = shown;
     if (this.codeView) this.codeView.model = m;
     this.inspector.model = m;
