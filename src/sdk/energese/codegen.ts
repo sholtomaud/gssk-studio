@@ -306,6 +306,22 @@ export function toEnergese(m: StudioModel, options: CodegenOptions = {}): string
     out.push(`${lead}, ${obj(props, '', LINE - lead.length - 4)});`);
   }
 
+  // Bills received (issue #80): data to compare forecasts with.
+  const bills = m._bills ?? [];
+  if (bills.length) out.push('', '// Bills received');
+  const billIds = new Set<string>();
+  for (const b of bills) {
+    const props: [string, Lit][] = [];
+    if (uniqueId(`${b.flow}_${b.at}`, billIds) !== b.id) props.push(['id', str(b.id)]);
+    billIds.add(b.id);
+    props.push(['at', num(b.at)], ['amount', num(b.amount)]);
+    if (b.usage !== undefined) props.push(['usage', num(b.usage)]);
+    if (b.source !== undefined) props.push(['source', str(b.source)]);
+    const fv = flowVars.get(b.flow);
+    const lead = `new ener.Bill(m, ${fv ?? str(b.flow)}`;
+    out.push(`${lead}, ${obj(props, '', LINE - lead.length - 4)});`);
+  }
+
   if (m._diagram.boundaries.length) out.push('', '// Boundaries');
   for (const b of m._diagram.boundaries) {
     const entries: [string, string][] = [];

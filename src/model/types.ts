@@ -252,6 +252,24 @@ export interface Transaction {
   billing?: Billing;
 }
 
+/**
+ * A bill actually received (issue #80): for a billed transaction's money flow,
+ * issued at a model time, for an amount and (from the meter) a usage. Real
+ * bills stay on the device (NFR-PRIV-002); examples are synthetic.
+ */
+export interface ActualBill {
+  id: string;
+  /** The money flow of the billed transaction it is for. */
+  flow: string;
+  /** Its billing date, in model time. */
+  at: number;
+  amount: number;
+  /** What the meter says was used over the period, in the goods' unit. */
+  usage?: number;
+  /** Where it came from: typed, a CSV file's name, or `example`. */
+  source?: string;
+}
+
 /** When a billed transaction is billed and paid (issue #79), in model time. */
 export interface Billing {
   /** Model time between bills (3 for quarterly in months). */
@@ -492,6 +510,8 @@ export interface StudioModel {
   _metrics?: MetricDefinition[];
   /** Editor-only: sellers' tariffs for billed transactions (issue #79, ADR 0032). */
   _tariffs?: Tariff[];
+  /** Editor-only: bills actually received, to compare with forecasts (issue #80). */
+  _bills?: ActualBill[];
 }
 
 /**

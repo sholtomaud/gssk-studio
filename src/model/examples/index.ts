@@ -4,6 +4,7 @@
  * runs every one and pins its final state.
  */
 import { patternExample } from '../pattern.ts';
+import { addBills } from '../bills.ts';
 import type { ModelEdge, ModelNode, NodeType, StudioModel } from '../types.ts';
 
 export interface Example {
@@ -450,7 +451,7 @@ const water: StudioModel = {
  * The tariff is synthetic (NFR-PRIV-002): a usage price, a daily supply charge
  * and a price rise after a year, like a utility's new prices each July.
  */
-const waterBill: StudioModel = {
+const waterBillDrawn: StudioModel = {
   ...structuredClone(water),
   metadata: {
     schema_version: 4,
@@ -497,6 +498,25 @@ const waterBill: StudioModel = {
     },
   ],
 };
+
+/**
+ * Synthetic bills for it (issue #80), each its meter reading at the tariff:
+ * close to the forecast but for a leak in the fifth quarter.
+ */
+const waterBill = addBills(
+  waterBillDrawn,
+  (
+    [
+      [3, 44.1, 160.01],
+      [6, 46.2, 165.89],
+      [9, 45.3, 163.37],
+      [12, 43.8, 159.17],
+      [15, 61.5, 222.85],
+      [18, 45.6, 175.15],
+      [21, 44.7, 172.45],
+    ] as const
+  ).map(([at, usage, amount]) => ({ flow: 'water_bill', at, usage, amount, source: 'example' }))
+);
 
 /** A switch driven by one of the example on/off patterns (ADR 0023). */
 const patterned = (node: ModelNode, example: string): ModelNode => ({

@@ -411,6 +411,37 @@ export interface TariffProps {
   example?: boolean;
 }
 
+export interface BillProps {
+  id?: string;
+  /** Its billing date, in model time. */
+  at: number;
+  amount: number;
+  /** What the meter says was used over the period. */
+  usage?: number;
+  source?: string;
+}
+
+/**
+ * A bill actually received (issue #80), for a billed transaction's money flow:
+ * the Bills view compares it with the forecast, and its meter reading is fitted.
+ *
+ *   new ener.Bill(m, waterBill, { at: 3, amount: 160.01, usage: 44.1 });
+ */
+export class Bill {
+  readonly id: string;
+
+  constructor(scope: GsskModel, flow: Flow | string, props: BillProps) {
+    this.id = scope.addBill({
+      ...(props.id !== undefined ? { id: props.id } : {}),
+      flow: typeof flow === 'string' ? flow : flow.id,
+      at: props.at,
+      amount: props.amount,
+      ...(props.usage !== undefined ? { usage: props.usage } : {}),
+      ...(props.source !== undefined ? { source: props.source } : {}),
+    }).id;
+  }
+}
+
 const blocks = (u: TariffProps['usage']) => (typeof u === 'number' ? [{ price: u }] : u);
 
 /**

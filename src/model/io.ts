@@ -5,6 +5,7 @@
  * dropped — an import never silently rewrites a model (ADR 0006).
  */
 import { parseBilling, parseTariffs } from './billing-io.ts';
+import { parseBills } from './bills.ts';
 import { parseMetrics } from '../metrics/evaluate.ts';
 import { isNodeType } from './catalogue.ts';
 import { parseForcing } from './forcing.ts';
@@ -470,6 +471,7 @@ export function normaliseModel(raw: unknown): ParseResult {
   const rates = parseRates(raw._rates, notes);
   const metrics = parseMetrics(raw._metrics, notes);
   const tariffs = parseTariffs(raw._tariffs, notes);
+  const bills = parseBills(raw._bills, new Set(edges.map((e) => e.id)), notes);
   const model: StudioModel = {
     metadata: {
       schema_version: 4,
@@ -494,6 +496,7 @@ export function normaliseModel(raw: unknown): ParseResult {
     ...(rates.length ? { _rates: rates } : {}),
     ...(metrics.length ? { _metrics: metrics } : {}),
     ...(tariffs.length ? { _tariffs: tariffs } : {}),
+    ...(bills.length ? { _bills: bills } : {}),
   };
   tidyGroups(model);
   tidyProcesses(model);

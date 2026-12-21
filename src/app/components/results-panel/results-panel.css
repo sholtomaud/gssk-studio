@@ -422,3 +422,10 @@
   color: var(--text-muted);
   white-space: normal;
 }
+:host .bills-table td.flag {
+  color: var(--danger, #b42318);
+  font-weight: 600;
+}
+:host .bills-table td button {
+  margin-left: 4px;
+}

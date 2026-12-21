@@ -338,6 +338,32 @@ non-monetary one way, money the other (Odum's ecological-economic convention).
   dates, each payment is the quarter's usage × price + the daily charge within 0.5 %, and money is
   conserved.
 
+### 5.6.2 Bill forecasts against actual bills (FR-BIL-001, issue #80)
+
+- **Bills** (the results panel's Bills view): one row per billed transaction and billing period
+  in the run, by company (the tariff's seller): the forecast usage (what the goods flow moved over
+  the period in the run), the forecast amount (that usage at the tariff, block by block, plus the
+  fixed charge, computed by the studio), a band, and, once entered, the actual usage and amount,
+  the difference, and whether it falls in the band. A bill outside the band says so in words.
+- **Band**: usage ± a stated percentage (10 % by default), priced the same way. It is an
+  assumption, labelled as one, until forecasts carry uncertainty bands (#64).
+- **Price changes and blocks**: a period is split where the tariff's prices change; each part's
+  block limits are pro-rated by its share of the period.
+- **Actual bills** (`_bills`: a money flow, billing date in model time, amount, usage and source)
+  are typed in or imported from a CSV file (`at`, `amount`, optionally `usage`), and stay with the
+  model on the device (NFR-PRIV-002); undo takes them back. Their meter readings become an
+  observation of the goods flow (`bills_<flow>`: each period's mean rate at its middle, in the
+  goods' unit per model time), with a sensor on the flow as the meter, so Fit and Calibrate use
+  them (FR-OBS-001). Amounts are compared, not fitted: they follow from usage through the tariff.
+- **Report**: each row exports a standalone HTML report (print it for a PDF) with the usage, every
+  tariff line, the forecast, the band, the actual bill and the provenance of each number: the run
+  and its kernel, the tariff and its source, and the band's assumption (NFR-HON-001).
+- **Energese**: `new ener.Bill(m, flow, { at, amount, usage, source })`.
+- **Example**: Water billed quarterly carries seven synthetic bills, one a leak quarter (12–15)
+  that the Bills view flags.
+- Not yet: bills over a forecast horizon past the run (#64), binding bills to a live data source
+  (#52), and the report in the model card (#65).
+
 ### 5.7 Who set an input (M12, FR-PROV-001, ADR 0016)
 
 An LLM never produces a result (NFR-HON-002), but the assistant may set an input: a node's

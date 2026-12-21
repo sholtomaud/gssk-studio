@@ -30,6 +30,7 @@ import {
   type Point,
   type StudioModel,
   type Tariff,
+  type ActualBill,
 } from '../../model/types.ts';
 import { layoutUnplaced } from './layout.ts';
 import { parseBilling, parseTariffs } from '../../model/billing-io.ts';
@@ -221,6 +222,7 @@ export class GsskModel {
   private readonly groups: { group: Group; collapsed?: boolean }[] = [];
   private readonly carriers: Carrier[] = [];
   private readonly tariffs: Tariff[] = [];
+  private readonly bills: ActualBill[] = [];
   private readonly taken = new Set<string>();
 
   constructor(name: string, input: ModelInput = {}) {
@@ -337,6 +339,23 @@ export class GsskModel {
     const [t] = parseTariffs([{ ...input, id }], notes);
     if (!t) throw new Error(`Tariff “${id}”: ${notes.join(' ')}`);
     this.tariffs.push(t);
+    return { id };
+  }
+
+  /** A bill actually received for a billed transaction's money flow (issue #80). */
+  addBill(input: Omit<ActualBill, 'id'> & { id?: string }): { readonly id: string } {
+    const id =
+      input.id ?? uniqueId(`${input.flow}_${input.at}`, new Set(this.bills.map((b) => b.id)));
+    if (this.bills.some((b) => b.id === id))
+      throw new Error(`Bill “${id}” is already declared in this model.`);
+    this.bills.push({
+      id,
+      flow: input.flow,
+      at: input.at,
+      amount: input.amount,
+      ...(input.usage !== undefined ? { usage: input.usage } : {}),
+      ...(input.source !== undefined ? { source: input.source } : {}),
+    });
     return { id };
   }
 
@@ -526,6 +545,7 @@ export class GsskModel {
       // Metrics (issue #67) are what is asked of a run, not structure: kept like provenance.
       ...(prev?._metrics?.length ? { _metrics: structuredClone(prev._metrics) } : {}),
       ...(this.tariffs.length ? { _tariffs: structuredClone(this.tariffs) } : {}),
+      ...(this.bills.length ? { _bills: structuredClone(this.bills) } : {}),
     };
     // As loading a file does: drop members that are not nodes, and empty groups.
     tidyGroups(model);
