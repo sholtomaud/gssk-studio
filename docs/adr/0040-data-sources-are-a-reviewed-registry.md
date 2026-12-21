@@ -1,0 +1,94 @@
+# ADR 0040 — Data sources are a reviewed registry, called through their own gate
+
+**Status**: accepted (issue #50). Extends SPEC §13 and NFR-PRIV-003; the second way out of the
+app after the assistant's (ADR 0016).
+
+## Context
+
+Issue #50 asks for live, opt-in sources for model inputs (flows, rainfall, storage levels,
+prices) with typed, unit-tagged series and full provenance, many side by side. Issue #32 found
+the catalogue; issues #52 to #56 build binding, roll-ups, keyed sources and assistant tools on
+top. Three constraints shape it:
+
+- The CSP is a `<meta>` tag written at build time (`vite.config.ts`). A page cannot widen it, so
+  the browser blocks any origin the build did not list.
+- Many government APIs send no CORS headers, so a browser cannot call them directly.
+- NFR-PRIV-003: no silent network. The assistant already shows each call before it goes and
+  logs it (ADR 0016).
+
+## Decision
+
+### A registry in code
+
+`src/data/registry.ts` lists every source. A **descriptor** (`src/data/types.ts`) says its id,
+name, publisher, licence and attribution text, terms and rate limits, the origins it calls,
+whether it needs a key, and the quantities it offers (a carrier and a UCUM unit, §5.5). Its
+**adapter** has three calls:
+
+- `search(query)` → sites or tickers;
+- `series(site)` → the variables a site offers, each with its unit;
+- `fetch({ site, variable, from, to, step })` → `{ t[], v[], unit, provenance }`, times in
+  epoch milliseconds (UTC), values a number or `null` for a gap.
+
+Every series is checked before use (`src/data/series.ts`): ascending times, one value per time,
+a unit the app can read. Provenance records the source, the URL fetched (with any key, token or
+credential removed), when, the licence and attribution, and the SHA-256 of the response body as
+received (NFR-HON-001).
+
+**Adding a source is a reviewed code change.** Its origins join the CSP list:
+`ALLOWED_ORIGINS` (`src/assistant/egress.ts`, which the build reads) is now the assistant's
+`ASSISTANT_ORIGINS` followed by every source's origins, each once. Being in the CSP only lets
+the browser make the call; each gate still checks its own list, so the assistant can never call
+a data source, nor a source an origin that is another source's or the assistant's.
+
+### One gate for data
+
+Adapters never call `fetch`. They get `ctx.get`, which goes through the data gate
+(`src/data/egress.ts`):
+
+1. the source must be **on** (Settings → Data sources; all are off by default);
+2. the URL's origin must be **one of that source's** origins, and in the CSP list;
+3. the person **sees the request** (in the same consent dialog as the assistant) and says Send or
+   Don't send; "without asking" lasts for that source until the page reloads, and turning a
+   source off asks again from then on;
+4. it is a **GET with no body and no cookies** (`credentials: 'omit'`);
+5. each call is **logged** for the session: time, source, purpose, redacted URL, bytes
+   received, status, SHA-256 of the response. Settings shows the log.
+
+### CORS: only sources a browser may call, plus one on this machine
+
+We ship only sources that answer a browser (they send `Access-Control-Allow-Origin`). For one
+that does not, the choices are, in order:
+
+1. **Import a downloaded file** (as ADR 0028 does for SDMX-CSV): no network at all.
+2. **The local data server** source: the person runs anything that speaks a three-endpoint JSON
+   protocol on localhost (documented in `src/data/sources/local-server.ts`), which can itself
+   call a source without CORS, or serve their own data. Localhost is already in the CSP, and
+   nothing leaves the machine. It is the first source in the registry, and the one the privacy
+   tests drive.
+3. A stateless proxy (ADR 0014) is not taken up: it would put a server of ours between the
+   person and the source, and see their requests.
+
+There is no "custom URL" source beyond localhost: a remote URL the person types could not pass
+the CSP anyway, and would make the CSP list meaningless.
+
+### Cache
+
+Fetched series go to IndexedDB (store `series`, schema version 2, NFR-STO-001), keyed by
+source, site, variable, range and step, beside the models and never in the repository
+(NFR-PRIV-002). A cached series is used before asking to fetch again. A model file holds
+bindings (issue #52), not data; exporting with the cached data is part of #52, since only a
+binding says which series a model uses.
+
+### Keys
+
+A source with `needsKey` cannot be turned on until keys can be stored (issue #51, and the
+shared-origin risk of issue #107). None ship yet.
+
+## Consequences
+
+- The CSP grows with each source, and `tests/e2e/privacy.spec.ts` lists it exactly, so each
+  source's origins are approved twice in review: in its descriptor and in that test (which is
+  sealed, so its change carries the maintainer's `allow-test-change` label).
+- With only the local server, the CSP is unchanged: localhost was already on it.
+- Sources that refuse CORS are reached by a file import or the local server, never directly.

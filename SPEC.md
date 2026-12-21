@@ -841,6 +841,28 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
 - A future service (a live data source, an AI write-up of a run) must be enabled by the user,
   consented per call, listed in the CSP at build time, and its key held in memory or encrypted at
   rest — never in plain `localStorage`.
+- **FR-DATA-001 Data sources** (issue #50, ADR 0040). A registry of live sources for model
+  inputs (`src/data/registry.ts`). Each has a descriptor (id, name, publisher, licence and
+  attribution, terms and rate limits, the origins it calls, whether it needs a key, the
+  quantities it offers as a carrier and UCUM unit) and an adapter: `search` for sites or tickers,
+  `series` for a site's variables, and `fetch` for a time range and step, returning
+  `{ t[], v[], unit, provenance }`. A series is checked (ascending times, finite values or gaps,
+  a readable unit) before use. Provenance: source, URL without any key, retrieval time, licence,
+  and the SHA-256 of the response (NFR-HON-001).
+  - **Off by default.** Settings → **Data sources** lists every source with its licence, terms
+    and origins; each is turned on there, and the choice is remembered in this browser.
+  - **One gate** (`src/data/egress.ts`): a source that is off is refused without asking; a URL
+    outside that source's own origins, or the CSP, is refused; every request is shown in the
+    consent dialog first ("without asking" lasts for that source until reload); it is a GET with
+    no body and no cookies; each is logged for the session (source, purpose, redacted URL, bytes
+    received, status, response SHA-256) in the table on Settings.
+  - **CSP.** `ALLOWED_ORIGINS` is the assistant's providers, then every source's origins. Adding
+    a source is a reviewed change; the assistant's gate still calls only its providers.
+  - **CORS.** Only sources that answer a browser ship. Others are reached by importing a
+    downloaded file, or through the **local data server** source: a server on localhost speaking
+    a three-endpoint JSON protocol, so nothing leaves the machine.
+  - **Cache.** Fetched series are kept in IndexedDB (store `series`), beside the models, and used
+    before fetching again (NFR-PRIV-002).
 - **NFR-HON-002** An LLM never produces a result: every outcome shown comes from a kernel run
   with its run id. It may propose structure and set inputs (a rate, an initial value, a
   capacity), each marked as an assumption with its provenance until a person or calibration
@@ -935,6 +957,7 @@ and builds or changes the model with the person.
 ## 14. Storage and security
 
 - **NFR-PRIV-001** Models are stored in this browser's IndexedDB and in files the user exports.
+  Series fetched from data sources are cached there too (FR-DATA-001), never in the repository.
 - **NFR-PRIV-002** No real observation data or private models are committed; `data/` and `private/`
   are git-ignored.
 - **NFR-STO-001** IndexedDB schema changes are additive, versioned migrations.

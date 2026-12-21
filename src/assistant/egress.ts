@@ -10,10 +10,12 @@
  * 4. Each call is logged: time, provider, origin, SHA-256 of the body, bytes
  *    and status. The log lives in memory for the session.
  */
+import { DATA_ORIGINS } from '../data/registry.ts';
+import { originAllowed } from '../data/origins.ts';
 import { authHeaders, type HttpRequest, type ProviderConfig } from './providers.ts';
 
 /** Origins the assistant may call. A meta CSP cannot be widened at runtime, so this list is static. */
-export const ALLOWED_ORIGINS = [
+export const ASSISTANT_ORIGINS = [
   'http://localhost:*',
   'http://127.0.0.1:*',
   'https://api.anthropic.com',
@@ -22,17 +24,19 @@ export const ALLOWED_ORIGINS = [
   'https://openrouter.ai',
 ] as const;
 
-/** Whether a URL's origin is on the list; a `:*` entry allows any port. */
+/**
+ * The build's CSP `connect-src` list (vite.config.ts): the assistant's
+ * providers, then every data source's origins (ADR 0040), each once. Being on
+ * it lets the browser make a call; each gate still decides which of its own
+ * origins it calls, so the assistant never calls a data source.
+ */
+export const ALLOWED_ORIGINS: readonly string[] = [
+  ...new Set<string>([...ASSISTANT_ORIGINS, ...DATA_ORIGINS]),
+];
+
+/** Whether a URL's origin is one the assistant may call; a `:*` entry allows any port. */
 export function isAllowedUrl(url: string): boolean {
-  let u: URL;
-  try {
-    u = new URL(url);
-  } catch {
-    return false;
-  }
-  return ALLOWED_ORIGINS.some((o) =>
-    o.endsWith(':*') ? `${u.protocol}//${u.hostname}` === o.slice(0, -2) : u.origin === o
-  );
+  return originAllowed(url, ASSISTANT_ORIGINS);
 }
 
 export interface LogEntry {
