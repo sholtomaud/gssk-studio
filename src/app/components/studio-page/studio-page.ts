@@ -40,6 +40,7 @@ import { findLoose } from '../../../model/flows.ts';
 import { isChunkLoadError, reloadOnce } from '../../stale-build.ts';
 import { downloadBlob, downloadText, el, icon, iconButton, toast } from '../../ui.ts';
 import { diagramSvg, svgToPng } from '../../diagram-export.ts';
+import { downloadCard, downloadCardBundle } from '../../card-export.ts';
 import {
   downloadCapsuleZip,
   foldersSupported,
@@ -583,6 +584,15 @@ export class StudioPage extends BaseComponent {
         diagramSvg: svgText(),
       };
     };
+    const cardRuns = () =>
+      this.model && this.result && !this.changedSinceRun(this.model) ? [this.result] : [];
+    const code = () => {
+      try {
+        return this.model ? toEnergese(this.model) : undefined;
+      } catch {
+        return undefined;
+      }
+    };
     const summary = el(
       'summary',
       { class: 'button', title: 'Export the model or the diagram' },
@@ -629,6 +639,24 @@ export class StudioPage extends BaseComponent {
               }
             )
           : null,
+        item(
+          'Model card (Markdown)',
+          'What the model is, where every input came from, how well it fits, and its limits (issue #65)',
+          () => (this.model ? downloadCard(this.model, cardRuns(), 'md') : undefined)
+        ),
+        item('Model card (HTML)', 'The model card as a printable page', () =>
+          this.model ? downloadCard(this.model, cardRuns(), 'html') : undefined
+        ),
+        item(
+          'Model card bundle (.zip)',
+          'The model, its card, and its Energese code; observed data left out',
+          () => (this.model ? downloadCardBundle(this.model, cardRuns(), false, code()) : undefined)
+        ),
+        item(
+          'Model card bundle with data (.zip)',
+          'As above, with the observed data: only if you may share it',
+          () => (this.model ? downloadCardBundle(this.model, cardRuns(), true, code()) : undefined)
+        ),
         item('Diagram (SVG)', 'The diagram as a vector picture', () =>
           downloadText(`${base()}.svg`, svgText(), 'image/svg+xml')
         ),
