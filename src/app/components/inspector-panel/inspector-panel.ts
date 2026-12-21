@@ -146,6 +146,7 @@ import {
 } from '../../../model/pattern.ts';
 import { SYMBOL_SCALE } from '../../../diagram/geometry.ts';
 import { kernelHash, toKernelModel } from '../../../model/kernel-json.ts';
+import { equationsDocument } from '../../../model/equations.ts';
 import {
   addControl,
   describeProcess,
@@ -1002,6 +1003,48 @@ export class InspectorPanel extends BaseComponent {
     return el('div', { class: 'actions' }, b);
   }
 
+  /** The model's equations as LaTeX, stamped with its hash (issue #111). */
+  private equationsButton(m: StudioModel): HTMLElement {
+    const b = el('button', { type: 'button', name: 'equations', text: 'See the equations' });
+    b.onclick = () => {
+      const pre = el('pre', { class: 'json latex', tabindex: '0', text: '…' });
+      let text = '';
+      void kernelHash(m).then((hash) => {
+        text = equationsDocument(m, hash);
+        pre.textContent = text;
+      });
+      const copy = el('button', { type: 'button', text: 'Copy LaTeX' });
+      copy.onclick = () =>
+        void navigator.clipboard?.writeText(text).then(
+          () => toast('Copied the equations as LaTeX.'),
+          () => toast('Could not copy; select the text instead.')
+        );
+      const close = iconButton('x', 'Close');
+      const dialog = el(
+        'dialog',
+        { class: 'kernel-json equations', 'aria-label': 'The model’s equations' },
+        el(
+          'header',
+          {},
+          el('h2', { text: 'The model’s equations' }),
+          el('span', { class: 'spacer' }),
+          copy,
+          close
+        ),
+        el('p', {
+          class: 'hint',
+          text: 'One balance per stock and each flow from its logic, written from what the kernel runs, with a table of every symbol. Standard LaTeX: amsmath and booktabs.',
+        }),
+        pre
+      );
+      close.onclick = () => dialog.close();
+      dialog.addEventListener('close', () => dialog.remove());
+      this.form.append(dialog);
+      dialog.showModal();
+    };
+    return el('div', { class: 'actions' }, b);
+  }
+
   /** Several symbols: align, distribute, delete (FR-EDIT-011, FR-EDIT-012). */
   private multiForm(m: StudioModel, ids: string[]): void {
     const cur = () => this._model ?? m;
@@ -1137,7 +1180,8 @@ export class InspectorPanel extends BaseComponent {
           class: 'hint',
           text: `${m.nodes.length} symbols · ${m.edges.length} flows. Select a symbol or flow to edit it.`,
         }),
-        this.kernelButton(m, 'See what the kernel runs')
+        this.kernelButton(m, 'See what the kernel runs'),
+        this.equationsButton(m)
       ),
       el(
         'section',

@@ -654,6 +654,19 @@ boundaries and layout are not in it.
   (ADR 0006).
 - **FR-IO-004** Export the diagram as SVG or PNG (2×): a standalone picture with the theme's
   colours written in, without editing chrome (ports, handles, selection).
+- **FR-IO-005** The model's equations in standard LaTeX (issue #111, `src/model/equations.ts`):
+  one `align` balance per stock, labelled `eq:<stock id>`, each flow written from its logic
+  (the kernel schema's EdgeLogic formulas), switches as k·s·Q with their on/off state s,
+  composites' respiration and metabolism, forcing waveforms as functions of t, initial levels,
+  and a `booktabs` table of every symbol (meaning, value, unit, and whether it is an
+  assumption, given, calibrated or from data). Written from `toKernelModel`, so the rewrites for
+  kernel gaps (patterns, ceilings) appear as what they are. Each flow is one expression tree,
+  printed and evaluated: `tests/kernel/equations.test.ts` holds the evaluated right-hand sides to
+  the kernel's derivatives for every bundled example. Symbols the generator cannot write yet
+  (interaction, gain, receiver, exchange and box nodes) are listed, never guessed. "See the
+  equations" in the inspector shows it with its model hash and copies it; the assistant reads it
+  with `get_equations`. Still to do (#111): per-symbol overrides, rendered MathML in the Write
+  pane, and Insert into a document (#96).
 
 ### 9.1 Code: the Energese SDK (FR-SDK, M8)
 

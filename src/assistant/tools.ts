@@ -10,6 +10,7 @@
  * answered with the reason, and every edit with the checks' own messages, so
  * the model learns what is valid from the app.
  */
+import { equationsLatex, modelEquations, parameterTableLatex } from '../model/equations.ts';
 import { CATALOGUE, isNodeType, logicFor, PALETTE, symbolFor } from '../model/catalogue.ts';
 import {
   addCarrier,
@@ -203,6 +204,12 @@ export const TOOLS: readonly ToolSpec[] = [
     name: 'get_kernel_json',
     description:
       'The exact JSON the GSSK kernel would be given for a run: no layout, no groups. Use it to check wiring.',
+    parameters: schema({}),
+  },
+  {
+    name: 'get_equations',
+    description:
+      'The model’s equations in LaTeX, written from what the kernel runs: one balance dQ/dt per stock, each flow from its logic, functions of time, initial levels, and a booktabs table of every symbol with its value, unit and who set it. Use it to explain the model in maths; quote it rather than derive your own. `unsupported` lists symbols whose equations are not written yet.',
     parameters: schema({}),
   },
   {
@@ -669,6 +676,14 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
       }));
     case 'get_kernel_json':
       return toKernelModel(m);
+    case 'get_equations': {
+      const eq = modelEquations(m);
+      return {
+        latex: equationsLatex(eq),
+        parameters: parameterTableLatex(eq),
+        unsupported: eq.unsupported,
+      };
+    }
 
     case 'add_symbol': {
       const type = s(a, 'type');
