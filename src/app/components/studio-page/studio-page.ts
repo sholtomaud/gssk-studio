@@ -40,7 +40,11 @@ import { findLoose } from '../../../model/flows.ts';
 import { isChunkLoadError, reloadOnce } from '../../stale-build.ts';
 import { downloadBlob, downloadText, el, icon, iconButton, toast } from '../../ui.ts';
 import { diagramSvg, svgToPng } from '../../diagram-export.ts';
-import { downloadCard, downloadCardBundle } from '../../card-export.ts';
+import { cardFor, downloadCard, downloadCardBundle } from '../../card-export.ts';
+import { archiveDialog } from '../archive-dialog/archive-dialog.ts';
+import { archiveEligibility } from '../../../archive/eligibility.ts';
+import { publicationList } from '../../../archive/privacy.ts';
+import { cardBundle } from '../../../card/bundle.ts';
 import {
   downloadCapsuleZip,
   foldersSupported,
@@ -656,6 +660,27 @@ export class StudioPage extends BaseComponent {
           'Model card bundle with data (.zip)',
           'As above, with the observed data: only if you may share it',
           () => (this.model ? downloadCardBundle(this.model, cardRuns(), true, code()) : undefined)
+        ),
+        item(
+          'Archive to Zenodo…',
+          'Check the model against the archiving rules and see what an upload would publish (issue #69)',
+          async () => {
+            const m = this.model;
+            if (!m) return;
+            const card = await cardFor(m, cardRuns());
+            const files = cardBundle(m, card, {
+              includeData: true,
+              ...(code() ? { energese: code()! } : {}),
+            });
+            const enc = new TextEncoder();
+            archiveDialog().open(
+              archiveEligibility(card, this.issues),
+              publicationList(
+                m,
+                files.map((f) => ({ name: f.name, bytes: enc.encode(f.text ?? '').length }))
+              )
+            );
+          }
         ),
         item('Diagram (SVG)', 'The diagram as a vector picture', () =>
           downloadText(`${base()}.svg`, svgText(), 'image/svg+xml')

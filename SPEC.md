@@ -680,6 +680,13 @@ boundaries and layout are not in it.
   recorded is refused, naming the file. An opened capsule shows its latest recorded run, and a
   re-export gives back the model and every run file byte for byte.
 
+- **FR-ARC-001** Export → Archive to Zenodo… checks a model against the archiving rules (ADR
+  0035: cited, passing acceptance criteria; no check errors; a complete model card) and lists
+  every reason it is refused, and every file and data field an upload would publish. The Zenodo
+  client creates a draft deposition (or a new version under the same concept DOI), uploads the
+  bundle and fills its metadata, and never publishes; the person publishes on zenodo.org. Until
+  Zenodo's origins join the CSP (ADR 0035 step 2), nothing is sent.
+
 ### 9.1 Code: the Energese SDK (FR-SDK, M8)
 
 The `.gssk.json` document is the model; the diagram and TypeScript are builders of it (ADR 0011).

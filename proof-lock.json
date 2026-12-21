@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "66795505aa4d0a5912dd5524a000b2652da35c3f7e8865e4b8a393970d5e0237",
+  "rootSha256": "86a94185bbe4b1b4030c997c5de8b61fd803de1aeaa9a12b2e09cbbd86adc429",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -47,6 +47,11 @@
       "path": "scripts/serve-pages.ts",
       "zone": "harness",
       "sha256": "cd4ac6667b801acc659bece3cca4a62f1e6dc5298507ce9d2a32b51017ae9fd5"
+    },
+    {
+      "path": "tests/e2e/archive.spec.ts",
+      "zone": "tests",
+      "sha256": "c04fec817a290242f86c1677b2d8bec599be68ac2b9fee4d5502d2e0facd663a"
     },
     {
       "path": "tests/e2e/assistant.spec.ts",
@@ -322,6 +327,11 @@
       "path": "tests/kernel/verification.test.ts",
       "zone": "tests",
       "sha256": "5aa29353c58c9dd18ab86262112bf95361ee906f6df431bb392805aef81ea648"
+    },
+    {
+      "path": "tests/unit/archive.test.ts",
+      "zone": "tests",
+      "sha256": "c6bb2a53f9881e3248c727c9e1c74121954c967b3e543bde2391c41a3d15cda7"
     },
     {
       "path": "tests/unit/assistant-tools.test.ts",
