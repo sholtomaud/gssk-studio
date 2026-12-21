@@ -735,6 +735,15 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   (`sigma`, and `timeSigma` for a stopwatch). An import records the method's id, version,
   constants, geometry and reading units on the series as provenance, writes values in the
   target's unit and times in the run's time unit.
+- **FR-OBS-005** **Worksheets and entering readings** (issue #99, ADR 0035). Observations →
+  **Enter readings…** picks a measurement method and what it measures. **Worksheet (.tex)**
+  downloads a printable LaTeX article: name, date and site boxes, a safety box (never mains
+  wiring), the numbered protocol with a box per step, the constants to measure first, the
+  model's prediction at each planned time from a fresh run (with its model hash and kernel), and
+  a blank reading table in the method's columns and units. The dialog's grid mirrors that table;
+  **Add readings** turns the filled rows into an observed series through the method (FR-OBS-004),
+  or into the next repeat of the experiment (FR-EXP-001). Printing inside the studio waits for
+  the Write pane (#96).
 - **FR-OBS-002** Observations are drawn over the series they measure as hollow markers in its
   colour (hollow vs line as the second encoding), with a "○ observed" key.
 - **FR-FIT-001** Fit view in Results: for each compared series, the run is linearly interpolated

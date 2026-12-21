@@ -48,3 +48,6 @@
   grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
+:host table.spread thead th:first-child {
+  text-align: left;
+}

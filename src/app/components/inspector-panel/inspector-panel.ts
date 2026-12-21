@@ -129,6 +129,8 @@ import { TIME_UNITS } from '../../../model/units.ts';
 import { symbolIcon } from '../../symbol-icon.ts';
 import { findLoose, looseGaps } from '../../../model/flows.ts';
 import { el, formatNumber, icon, iconButton, svg, toast } from '../../ui.ts';
+import '../readings-dialog/readings-dialog.ts';
+import type { ReadingsDialog } from '../readings-dialog/readings-dialog.ts';
 import '../experiment-section/experiment-section.ts';
 import type { ExperimentSection } from '../experiment-section/experiment-section.ts';
 import { observationsFromCsv, observationTargets } from '../../../fit/observations.ts';
@@ -2192,6 +2194,21 @@ export class InspectorPanel extends BaseComponent {
     const file = el('input', { type: 'file', accept: '.csv,text/csv,text/plain', hidden: '' });
     const importBtn = el('button', { type: 'button' }, icon('upload'), 'Import CSV');
     importBtn.onclick = () => file.click();
+    // Issues #99 and #100: a worksheet out, raw readings back in through a measurement method.
+    const enter = el('button', { type: 'button' }, icon('table'), 'Enter readings…');
+    enter.onclick = () => {
+      const host = this.closest('studio-page') ?? document.body;
+      let dlg = host.querySelector<ReadingsDialog>(':scope > readings-dialog');
+      if (!dlg) {
+        dlg = document.createElement('readings-dialog') as ReadingsDialog;
+        host.append(dlg);
+      }
+      dlg.onApply = (next, label) => {
+        this.emit(next, label);
+        this.renderForm(true);
+      };
+      dlg.open(cur());
+    };
     file.onchange = async () => {
       const f = file.files?.[0];
       file.value = '';
@@ -2266,7 +2283,7 @@ export class InspectorPanel extends BaseComponent {
             class: 'hint',
             text: 'Import a CSV of measured data: model time in the first column, one series per column. Headings that match a symbol are compared with it.',
           }),
-      el('div', { class: 'actions' }, importBtn, file)
+      el('div', { class: 'actions' }, importBtn, enter, file)
     );
   }
 
