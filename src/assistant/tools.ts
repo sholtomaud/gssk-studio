@@ -1271,6 +1271,26 @@ export function symbolCatalogue(): string {
     .join('\n');
 }
 
+/** Flows marked as bought with no money counter-flow yet (FR-TRX-001). */
+export function unpaidTransactions(m: StudioModel): string[] {
+  return m.edges.filter((e) => e.visual?.transaction && !partnerOf(m, e)).map((e) => e.id);
+}
+
+/** Storages of energy or materials with no loss to a heat sink (Odum: every storage loses). */
+export function losslessStorages(m: StudioModel): string[] {
+  const sinks = new Set(m.nodes.filter((x) => x.type === 'sink').map((x) => x.id));
+  return (
+    m.nodes
+      .filter(
+        (x) => symbolFor(x.type).holdsState && x.type !== 'sink' && !symbolFor(x.type).composite
+      )
+      // Money circulates and never goes to a heat sink (odum_reference “money”).
+      .filter((x) => kindOfCarrierId(m, x.carrier) !== 'monetary')
+      .filter((x) => !m.edges.some((e) => e.origin === x.id && sinks.has(e.target)))
+      .map((x) => x.id)
+  );
+}
+
 /**
  * The model in a few lines, sent with each message so a reply is about this
  * model (ADR 0016): its symbols, flows (with carrier and transaction) and
@@ -1303,16 +1323,8 @@ export function modelBrief(m: StudioModel, limit = 40): string {
     const unit = unitOf(c);
     return `${c.id} (${kindOf(c) ?? 'unknown'}${unit ? `, ${unit}` : ''})`;
   });
-  const unpaid = m.edges.filter((e) => e.visual?.transaction && !partnerOf(m, e)).map((e) => e.id);
-  const sinks = new Set(m.nodes.filter((x) => x.type === 'sink').map((x) => x.id));
-  const lossless = m.nodes
-    .filter(
-      (x) => symbolFor(x.type).holdsState && x.type !== 'sink' && !symbolFor(x.type).composite
-    )
-    // Money circulates and never goes to a heat sink (odum_reference “money”).
-    .filter((x) => kindOfCarrierId(m, x.carrier) !== 'monetary')
-    .filter((x) => !m.edges.some((e) => e.origin === x.id && sinks.has(e.target)))
-    .map((x) => x.id);
+  const unpaid = unpaidTransactions(m);
+  const lossless = losslessStorages(m);
   const more = (all: unknown[]) =>
     all.length > limit ? `; and ${all.length - limit} more (describe_model)` : '';
   return [
