@@ -221,3 +221,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Seal the model card tests (#65): tests/unit/card.test.ts and tests/e2e/card.spec.ts
 - **Previous Attestation:** `1044da9d5d298d357065dba796de94e06ad73583965002bf4cafc10a9e00a078`
 - **Attestation SHA-256:** `a9adc4d2aeb2b671d7fe3f1d9eca88d51965fa0eeed8d17e18a2ebbe218270f8`
+
+## 2026-12-21T22:34:36Z — `c1457a9` (PASS)
+
+- **Commit:** `c1457a9`
+- **Timestamp:** `2026-12-21T22:34:36Z`
+- **Proof Lock Root SHA-256:** `86a94185bbe4b1b4030c997c5de8b61fd803de1aeaa9a12b2e09cbbd86adc429`
+- **Verdict:** `PASS`
+- **Summary:** Seal the archive tests (#69): tests/unit/archive.test.ts and tests/e2e/archive.spec.ts
+- **Previous Attestation:** `a9adc4d2aeb2b671d7fe3f1d9eca88d51965fa0eeed8d17e18a2ebbe218270f8`
+- **Attestation SHA-256:** `5c89b1830700f30f49993fcb64e75369a42ea5acac492fcd20600050fcf8ff91`
