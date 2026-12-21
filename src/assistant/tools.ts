@@ -20,6 +20,8 @@ import {
   unitOf,
 } from '../model/carriers.ts';
 import { REFERENCE, referenceEntry, SOURCES } from './odum.ts';
+import { isMetricKind, METRIC_KINDS } from '../metrics/catalogue.ts';
+import { addMetric, evaluateMetric, type RunSeriesLike } from '../metrics/evaluate.ts';
 import {
   addControl,
   createProcess,
@@ -64,6 +66,7 @@ import {
   cloneModel,
   EDGE_LOGICS,
   type EdgeLogic,
+  type MetricDefinition,
   type ModelNode,
   type Point,
   type Provenance,
@@ -114,6 +117,8 @@ export interface ToolContext {
   run?: (m: StudioModel) => Promise<RunSummary>;
   /** The last run in this conversation, if any. */
   lastRun?: RunSummary;
+  /** Run a model and keep its series, for compute_metric (issue #67). */
+  runSeries?: (m: StudioModel) => Promise<RunSeriesLike>;
   /** Calibrate rates to the model's observations on the kernel (the app's worker, ADR 0008). */
   calibrate?: (
     m: StudioModel,
@@ -460,6 +465,26 @@ export const TOOLS: readonly ToolSpec[] = [
     parameters: schema({
       source: str('The whole script'),
       why: WHY,
+    }),
+  },
+  {
+    name: 'compute_metric',
+    description:
+      'Compute a financial or emergy metric on a kernel run of the model as it stands, with the app’s own code (issue #67): NPV, IRR, ROI, payback, Sharpe, Sortino, drawdown, Calmar, alpha, beta, profit factor, expectancy, EYR, ELR, ESI, EIR, percent renewable. A storage is read as its value at each period’s end, a flow (`flow:<id>`) as what it moved per period. Returns the value with its formula, inputs and source: the only figure you may quote, always with them. save adds it to the model’s metrics.',
+    parameters: schema({
+      metric: oneOf(METRIC_KINDS, 'Which metric'),
+      target: optStr('The series: a symbol id, or flow:<flow id>; null for emergy indices'),
+      benchmark: optStr('For alpha and beta: the benchmark series'),
+      renewable: optStr('Emergy indices: the series whose total over the run is R (sej)'),
+      non_renewable: optStr('Emergy indices: the series whose total is N (sej)'),
+      purchased: optStr('Emergy indices: the series whose total is F (sej)'),
+      period: num('Model time per period (cash flows and returns are taken once per period)'),
+      rate: optNum('Discount rate per period (NPV, discounted payback)'),
+      risk_free: optNum('Risk-free return per period (Sharpe, alpha)'),
+      target_return: optNum('Target return per period (Sortino)'),
+      periods_per_year: optNum('Periods per year, to annualise'),
+      initial: optNum('Initial outlay at the start (NPV, IRR, ROI, payback)'),
+      save: { type: 'boolean', description: 'Also keep it in the model’s metrics' },
     }),
   },
   {
@@ -1254,6 +1279,59 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
         logs: out.logs,
         checks: checksOf(ctx.draft),
       };
+    }
+
+    case 'compute_metric': {
+      const kind = s(a, 'metric');
+      if (!isMetricKind(kind)) refuse(`There is no metric “${kind ?? ''}”.`);
+      const period = n(a, 'period');
+      if (period === undefined || !(period > 0)) refuse('Give a period greater than zero.');
+      const d: Omit<MetricDefinition, 'id'> = { metric: kind, period };
+      const seriesOk = (id: string) =>
+        id.startsWith('flow:') ? !!findEdge(m, id.slice(5)) : !!findNode(m, id);
+      for (const k of ['target', 'benchmark'] as const) {
+        const id = s(a, k);
+        if (id === undefined) continue;
+        if (!seriesOk(id)) refuse(`There is no series “${id}”.`);
+        d[k] = id;
+      }
+      const em: NonNullable<MetricDefinition['emergy']> = {};
+      for (const [arg, key] of [
+        ['renewable', 'renewable'],
+        ['non_renewable', 'nonRenewable'],
+        ['purchased', 'purchased'],
+      ] as const) {
+        const id = s(a, arg);
+        if (id === undefined) continue;
+        if (!seriesOk(id)) refuse(`There is no series “${id}”.`);
+        em[key] = id;
+      }
+      if (Object.keys(em).length) d.emergy = em;
+      const ps: Record<string, number> = {};
+      for (const [arg, key] of [
+        ['rate', 'rate'],
+        ['risk_free', 'riskFree'],
+        ['target_return', 'target'],
+        ['periods_per_year', 'periodsPerYear'],
+        ['initial', 'initial'],
+      ] as const) {
+        const v = n(a, arg);
+        if (v !== undefined) ps[key] = v;
+      }
+      if (Object.keys(ps).length) d.params = ps;
+      if (!ctx.runSeries) refuse('Running is not available here.');
+      const checks = checksOf(m);
+      if (!checks.runs) refuse(`Fix these first: ${checks.errors.join(' · ')}`);
+      const value = evaluateMetric({ ...d, id: kind }, await ctx.runSeries(m), (id) =>
+        id.startsWith('flow:')
+          ? `flow ${id.slice(5)} (moved)`
+          : (findNode(m, id)?.visual.label ?? id)
+      );
+      if (a.save === true) {
+        ctx.draft = addMetric(ctx.draft, d).model;
+        ctx.steps.push(`Add metric ${value.label}`);
+      }
+      return value;
     }
 
     case 'get_run_summary':

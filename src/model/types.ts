@@ -424,6 +424,29 @@ export interface StudioModel {
   _provenance?: Record<string, Provenance>;
   /** Editor-only: exchange rates between currencies and coins (issue #72, ADR 0021). */
   _rates?: ExchangeRate[];
+  /** Editor-only: financial and sustainability metrics computed after each run (issue #67). */
+  _metrics?: MetricDefinition[];
+}
+
+/**
+ * A metric the model defines (issue #67, FR-MET-001): which formula, which
+ * run series it reads, and its parameters. Computed by app code after each
+ * run (`src/metrics/evaluate.ts`), never by the kernel or an LLM.
+ */
+export interface MetricDefinition {
+  id: string;
+  /** A kind from `src/metrics/catalogue.ts`. */
+  metric: string;
+  label?: string;
+  /** The series it reads: a node id, or `flow:<edge id>` for what a flow has moved. */
+  target?: string;
+  /** For alpha and beta: the benchmark series. */
+  benchmark?: string;
+  /** For emergy indices: the series whose totals over the run are R, N and F (sej). */
+  emergy?: { renewable?: string; nonRenewable?: string; purchased?: string };
+  /** Model time per period: cash flows and returns are taken once per period. */
+  period: number;
+  params?: Record<string, number>;
 }
 
 /**

@@ -396,3 +396,29 @@
 :host .head .period[hidden] {
   display: none;
 }
+:host .metric-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+:host .metric-form label[hidden] {
+  display: none;
+}
+:host .metric-form input[type='number'] {
+  width: 7em;
+}
+:host .metrics-table td {
+  text-align: left;
+  white-space: normal;
+}
+:host .metrics-table td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+:host .metrics-table td.problem {
+  color: var(--text-muted);
+  white-space: normal;
+}

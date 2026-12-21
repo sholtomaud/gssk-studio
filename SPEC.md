@@ -831,6 +831,38 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   refused in words. It is one kernel call in the worker, without progress (ADR 0009).
 - Every run manifest now records the kernel RNG seed, since jitter forcing draws from it.
 
+### 12.5 Metrics (FR-MET-001, issue #67)
+
+Financial and sustainability metrics as defined outputs of a run, computed by app code
+(`src/metrics/`), each shown with its formula, the series and parameters it read, and its source
+(NFR-HON-001).
+
+- **Defined on the model** in `_metrics` (never sent to the kernel, so the model hash is
+  unchanged): a metric kind, the series it reads (a symbol's level, or `flow:<id>` for what a flow
+  moved), a period in model time, and its parameters. Adding or removing one is an undoable edit.
+- **Reading a series**: a level is sampled at the start and at each whole period's end. Cash flows
+  (NPV, IRR, ROI, payback, profit factor, expectancy) are its change in each period, after an
+  optional initial outlay at t = 0; returns (Sharpe, Sortino, drawdown, Calmar, alpha, beta) are
+  the simple returns between period ends.
+- **Metrics**: NPV, IRR, ROI, payback and discounted payback; Sharpe (Sharpe 1994), Sortino
+  (Sortino & Price 1994), maximum drawdown, Calmar (Young 1991), Jensen's alpha and beta against a
+  benchmark series; profit factor and expectancy, each period's change a trade; emergy yield
+  ratio, environmental loading ratio, emergy sustainability index, emergy investment ratio and
+  percent renewable (Brown & Ulgiati 1997), from the totals over the run of three series the
+  person classifies as renewable R, non-renewable N and purchased F, in sej. Transformity, specific
+  emergy and the emergy money ratio are pure functions waiting on emergy accounting (#35).
+- A metric with no value (an IRR whose flows never change sign, a payback not reached, a
+  benchmark that does not vary, a run shorter than a period) says why instead of showing a number.
+- **Where**: the results panel's **Metrics** view lists the model's metrics on the current run and
+  defines new ones. The assistant's `compute_metric` runs the model and returns the app's figure
+  with its formula, inputs and source, and may save the metric to the model; it may quote only
+  that figure (NFR-HON-002).
+- **Tests**: `tests/unit/metrics.test.ts` checks NPV and IRR against Microsoft Excel's documented
+  examples, maximum drawdown against Investopedia's, and the rest against worked examples whose
+  arithmetic the test spells out.
+- **Not yet**: a metric's distribution over an ensemble (the kernel's ensemble keeps only an
+  envelope, #64), a metric as an acceptance criterion (#58), and metrics in the model card (#65).
+
 ## 13. External services (M6, opt-in, planned)
 
 - **NFR-PRIV-003** No silent network. Nothing leaves the app's origin unless the person turns the

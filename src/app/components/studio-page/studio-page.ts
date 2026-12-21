@@ -408,6 +408,7 @@ export class StudioPage extends BaseComponent {
     };
     this.centre = el('div', { class: 'centre' }, this.canvas, frames.results);
     this.assistant.runModel = (m) => this.runSummary(m);
+    this.assistant.runSeries = (m) => this.runFull(m);
     this.assistant.calibrate = (m, ids, iterations) => this.calibrateFor(m, ids, iterations);
     // The compiler and script worker load only when the assistant first writes a script.
     this.assistant.runEnergese = async (source, previous) =>
@@ -446,6 +447,11 @@ export class StudioPage extends BaseComponent {
         this.select((e as CustomEvent<Selection>).detail)
       );
     }
+    // The results panel's Metrics view defines metrics on the model (issue #67).
+    this.results.addEventListener('diagram-edit', (e) => {
+      e.stopPropagation();
+      this.commit((e as CustomEvent<EditDetail>).detail);
+    });
     this.addEventListener('calibrate-request', () => this.openCalibration());
     // A fix offered by the results' solver note (issue #36): an undoable edit, then a run.
     this.results.addEventListener('run-fix', (e) => {
@@ -830,14 +836,18 @@ export class StudioPage extends BaseComponent {
    * A whole run for the assistant (ADR 0016): the same worker and kernel as
    * the Run button, reported by its model hash so a reply can cite it.
    */
-  private async runSummary(m: StudioModel): Promise<RunSummary> {
+  private async runFull(m: StudioModel): Promise<RunResult> {
     const worker = simWorker();
     const { token } = await worker.begin(m);
     for (;;) {
       const p = await worker.advance(token, 120);
       if (p.done) break;
     }
-    const r = await worker.finish(token);
+    return worker.finish(token);
+  }
+
+  private async runSummary(m: StudioModel): Promise<RunSummary> {
+    const r = await this.runFull(m);
     return {
       runId: r.manifest.modelHash.slice(0, 12),
       steps: r.manifest.steps,
