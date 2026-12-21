@@ -13,6 +13,12 @@ const MIGRATIONS: readonly Migration[] = [
     models.createIndex('updatedAt', 'updatedAt');
     db.createObjectStore('kv');
   },
+  // Devices and their buffered readings (issue #103).
+  (db) => {
+    db.createObjectStore('devices', { keyPath: 'id' });
+    const readings = db.createObjectStore('readings', { autoIncrement: true });
+    readings.createIndex('device', 'device');
+  },
 ];
 
 export const DB_VERSION = MIGRATIONS.length;
@@ -42,10 +48,9 @@ export function request<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-export async function store(
-  name: 'models' | 'kv',
-  mode: IDBTransactionMode
-): Promise<IDBObjectStore> {
+export type StoreName = 'models' | 'kv' | 'devices' | 'readings';
+
+export async function store(name: StoreName, mode: IDBTransactionMode): Promise<IDBObjectStore> {
   const db = await openDb();
   return db.transaction(name, mode).objectStore(name);
 }
