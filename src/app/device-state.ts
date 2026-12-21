@@ -57,8 +57,19 @@ function set(l: Live, patch: Partial<LiveStatus>): void {
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-/** Append what is waiting to the backup folder. Readings stay queued if it cannot. */
-export async function fileReadings(): Promise<void> {
+let filing: Promise<void> = Promise.resolve();
+
+/**
+ * Append what is waiting to the backup folder. Readings stay queued if it
+ * cannot. Runs one at a time: two appends to one file at once would both
+ * extend it from the same end.
+ */
+export function fileReadings(): Promise<void> {
+  filing = filing.then(fileNow, fileNow);
+  return filing;
+}
+
+async function fileNow(): Promise<void> {
   const waiting = [...live.values()].filter((l) => l.pending.length);
   if (!waiting.length) return;
   let dir: StreamDir | null = null;
@@ -144,6 +155,6 @@ export async function disconnect(device: string): Promise<void> {
   const l = live.get(device);
   if (!l) return;
   await l.transport.close().catch(() => undefined);
-  if (l.status.state === 'live' || l.status.state === 'connecting') set(l, { state: 'ended' });
   await fileReadings();
+  if (l.status.state === 'live' || l.status.state === 'connecting') set(l, { state: 'ended' });
 }
