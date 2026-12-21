@@ -655,6 +655,16 @@ boundaries and layout are not in it.
 - **FR-IO-004** Export the diagram as SVG or PNG (2×): a standalone picture with the theme's
   colours written in, without editing chrome (ports, handles, selection).
 
+- **FR-DEV-001** Devices (issue #103, ADR 0031): a Devices screen keeps device records
+  (firmware version and hash, sensor, measurement method with its linear transform and
+  calibration, sample rate). Every transport and the SD card speak one line protocol
+  (`t,value,unit` or JSON lines, `docs/devices/`). Readings are kept in IndexedDB as they arrive
+  and appended in chunks to the backup folder as `data/<device>/<yyyy-mm-dd>.csv`. An SD card's
+  CSV is imported through the method's transform. Readings join a model as an observation
+  series carrying the device record; marks may be `by: "device"`; every run manifest lists the
+  device streams. Nothing connects without a click and the browser's permission
+  (NFR-PRIV-003). A seeded simulated device needs no hardware.
+
 ### 9.1 Code: the Energese SDK (FR-SDK, M8)
 
 The `.gssk.json` document is the model; the diagram and TypeScript are builders of it (ADR 0011).
