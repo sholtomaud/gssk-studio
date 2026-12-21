@@ -36,12 +36,17 @@ import {
   type ModelEdge,
   type ModelNode,
   type NodeType,
+  type Experiment,
   type MethodProvenance,
+  type Repeat,
+  type RepeatCalibration,
+  type RepeatInfo,
   type ObservationSeries,
   type Quantity,
   type TankGeometry,
   type StudioModel,
 } from './types.ts';
+import { checkRegion, EXPERIMENT_SCHEMA } from '../measure/experiment.ts';
 
 export const FILE_EXTENSION = '.gssk.json';
 
@@ -149,6 +154,122 @@ function observationUncertainty(
       notes.push(`Observations “${label}”: their measurement method was malformed and left out.`);
   }
   return out;
+}
+
+/** Observed series as written, each checked; malformed ones are left out with a note. */
+function observationsOf(
+  list: unknown,
+  known: ReadonlySet<string>,
+  taken: Set<string>,
+  notes: string[]
+): ObservationSeries[] {
+  const observations: ObservationSeries[] = [];
+  for (const ro of Array.isArray(list) ? list : []) {
+    if (!isObj(ro) || !Array.isArray(ro.times) || !Array.isArray(ro.values)) continue;
+    const times = ro.times.map((t) => num(t) ?? NaN);
+    const values = ro.values.map((v) => num(v) ?? NaN);
+    if (times.length !== values.length || times.some((t) => Number.isNaN(t))) {
+      notes.push(`Observations “${String(ro.name ?? ro.id)}” were malformed and left out.`);
+      continue;
+    }
+    const id = str(ro.id) ?? uniqueId('obs', taken);
+    const target = str(ro.target);
+    observations.push({
+      id,
+      name: str(ro.name) ?? id,
+      target: target && known.has(target) ? target : null,
+      times,
+      values,
+      ...(str(ro.unit) ? { unit: str(ro.unit) } : {}),
+      ...(str(ro.source) ? { source: str(ro.source) } : {}),
+      ...observationUncertainty(ro, values.length, notes),
+    });
+  }
+  return observations;
+}
+
+/**
+ * A repeatable experiment (issue #101, ADR 0034). Schema 1 is the first; a
+ * newer one is left out with a note rather than guessed at. A repeat whose
+ * region looks like an address is left out (NFR-PRIV-002).
+ */
+function experimentOf(
+  raw: unknown,
+  known: ReadonlySet<string>,
+  notes: string[]
+): Experiment | undefined {
+  if (raw === undefined) return undefined;
+  if (!isObj(raw) || !Array.isArray(raw.repeats)) {
+    notes.push('The experiment was malformed and left out.');
+    return undefined;
+  }
+  const schema = num(raw.schema) ?? 1;
+  if (schema > EXPERIMENT_SCHEMA) {
+    notes.push(
+      `The experiment was written by a newer studio (schema ${schema}) and was left out; open it there.`
+    );
+    return undefined;
+  }
+  const fit = isObj(raw.fit) ? raw.fit : {};
+  const params = Array.isArray(fit.params)
+    ? fit.params.flatMap((p) => (str(p) ? [p as string] : []))
+    : [];
+  const repeats: Repeat[] = [];
+  for (const rr of raw.repeats) {
+    const n = isObj(rr) ? num(rr.n) : undefined;
+    if (!isObj(rr) || n === undefined || !str(rr.when)) {
+      notes.push('A repeat of the experiment was malformed and left out.');
+      continue;
+    }
+    const region = str(rr.region);
+    const bad = region ? checkRegion(region) : null;
+    if (bad) {
+      notes.push(`Repeat ${n} was left out: its region looks like an address.`);
+      continue;
+    }
+    const info: RepeatInfo = { when: str(rr.when)! };
+    for (const k of ['who', 'site', 'region', 'equipment', 'notes'] as const)
+      if (str(rr[k])) info[k] = str(rr[k])!;
+    const cal = isObj(rr.calibration) ? rr.calibration : undefined;
+    const calibration: RepeatCalibration | undefined =
+      cal && str(cal.at) && Array.isArray(cal.params)
+        ? {
+            at: str(cal.at)!,
+            params: cal.params.flatMap((p) =>
+              isObj(p) && str(p.key) && num(p.after) !== undefined
+                ? [
+                    {
+                      key: str(p.key)!,
+                      label: str(p.label) ?? str(p.key)!,
+                      before: num(p.before) ?? NaN,
+                      after: num(p.after)!,
+                      se: num(p.se) ?? null,
+                    },
+                  ]
+                : []
+            ),
+            nse: num(cal.nse) ?? null,
+            runs: num(cal.runs) ?? 0,
+            stop: str(cal.stop) ?? '',
+            ...(num(cal.holdoutFrom) !== undefined ? { holdoutFrom: num(cal.holdoutFrom)! } : {}),
+          }
+        : undefined;
+    repeats.push({
+      n,
+      ...info,
+      observations: observationsOf(rr.observations, known, new Set(), notes),
+      ...(calibration ? { calibration } : {}),
+    });
+  }
+  return {
+    schema: EXPERIMENT_SCHEMA,
+    ...(str(raw.protocol) ? { protocol: str(raw.protocol)! } : {}),
+    fit: {
+      params,
+      ...(num(fit.holdoutFrom) !== undefined ? { holdoutFrom: num(fit.holdoutFrom)! } : {}),
+    },
+    repeats,
+  };
 }
 
 export function parseModel(text: string): ParseResult {
@@ -496,29 +617,9 @@ export function normaliseModel(raw: unknown): ParseResult {
     flows.push(f);
   }
 
-  const observations: ObservationSeries[] = [];
   const known = new Set([...nodes.map((n) => n.id), ...edges.map((e) => `flow:${e.id}`)]);
-  for (const ro of Array.isArray(raw._observations) ? raw._observations : []) {
-    if (!isObj(ro) || !Array.isArray(ro.times) || !Array.isArray(ro.values)) continue;
-    const times = ro.times.map((t) => num(t) ?? NaN);
-    const values = ro.values.map((v) => num(v) ?? NaN);
-    if (times.length !== values.length || times.some((t) => Number.isNaN(t))) {
-      notes.push(`Observations “${String(ro.name ?? ro.id)}” were malformed and left out.`);
-      continue;
-    }
-    const id = str(ro.id) ?? uniqueId('obs', taken);
-    const target = str(ro.target);
-    observations.push({
-      id,
-      name: str(ro.name) ?? id,
-      target: target && known.has(target) ? target : null,
-      times,
-      values,
-      ...(str(ro.unit) ? { unit: str(ro.unit) } : {}),
-      ...(str(ro.source) ? { source: str(ro.source) } : {}),
-      ...observationUncertainty(ro, values.length, notes),
-    });
-  }
+  const observations = observationsOf(raw._observations, known, taken, notes);
+  const experiment = experimentOf(raw._experiment, known, notes);
 
   // Who set each input (ADR 0016): kept as written, for inputs that exist.
   const provenance: Record<string, Provenance> = {};
@@ -568,6 +669,7 @@ export function normaliseModel(raw: unknown): ParseResult {
       ...(flows.length ? { flows } : {}),
     },
     ...(observations.length ? { _observations: observations } : {}),
+    ...(experiment ? { _experiment: experiment } : {}),
     ...(script && scriptHash ? { _energese: { source: script, modelHash: scriptHash } } : {}),
     ...(Object.keys(provenance).length ? { _provenance: provenance } : {}),
     ...(rates.length ? { _rates: rates } : {}),

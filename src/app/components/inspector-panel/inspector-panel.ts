@@ -129,6 +129,8 @@ import { TIME_UNITS } from '../../../model/units.ts';
 import { symbolIcon } from '../../symbol-icon.ts';
 import { findLoose, looseGaps } from '../../../model/flows.ts';
 import { el, formatNumber, icon, iconButton, svg, toast } from '../../ui.ts';
+import '../experiment-section/experiment-section.ts';
+import type { ExperimentSection } from '../experiment-section/experiment-section.ts';
 import { observationsFromCsv, observationTargets } from '../../../fit/observations.ts';
 import { isSdmxCsv, observationsFromSdmx } from '../../../fit/sdmx.ts';
 import type { EditDetail, Playback } from '../diagram-canvas/diagram-canvas.ts';
@@ -1202,6 +1204,7 @@ export class InspectorPanel extends BaseComponent {
       this.carriersSection(m),
       this.ratesSection(m),
       this.observationsSection(m),
+      this.experimentSection(),
       ...(iconsOf(m).length ? [this.iconsSection(m)] : [])
     );
   }
@@ -2169,6 +2172,18 @@ export class InspectorPanel extends BaseComponent {
       ),
       el('p', { class: 'hint', text: 'Edit a value, or calibrate it, to replace the assumption.' })
     );
+  }
+
+  /** Repeats of an experiment, each calibrated on its own readings (issue #101). */
+  private experimentSection(): HTMLElement {
+    const sec = document.createElement('experiment-section') as ExperimentSection;
+    sec.current = () => this._model;
+    sec.onEdit = (model, label) => {
+      this.emit(model, label);
+      this.renderForm(true);
+    };
+    sec.render();
+    return sec;
   }
 
   /** Observed data to fit runs against (FR-OBS-001). */

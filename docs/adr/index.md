@@ -33,3 +33,4 @@
 | [0029](0029-control-lines-are-diagram-objects.md)               | A control line is an object: drawn, selected, reshaped and deleted                 |
 | [0030](0030-flows-in-and-out-chart-as-pulses.md)                | Flows in and out are charted as pulses per period, on their own axis               |
 | [0033](0033-measurement-methods-are-data.md)                    | A measurement method is data: readings, units, a transform and an uncertainty      |
+| [0034](0034-experiments-keep-repeats-apart.md)                  | An experiment keeps each repeat's readings and calibration apart                   |

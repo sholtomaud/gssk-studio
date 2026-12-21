@@ -405,6 +405,55 @@ export interface ObservationSeries {
   method?: MethodProvenance;
 }
 
+/**
+ * A repeatable experiment (issue #101, ADR 0034): a protocol (the worksheet)
+ * and its repeats, each with its own observations and calibration. In the
+ * capsule (#95) a repeat's observations are `data/repeat-<n>.csv` and its
+ * calibration `calibrations/repeat-<n>.json`.
+ */
+export interface Experiment {
+  /** The experiment format's version, for migrations. */
+  schema: 1;
+  /** The worksheet or protocol the repeats followed. */
+  protocol?: string;
+  /** What each repeat's calibration fits, so every repeat fits the same parameters. */
+  fit: { params: string[]; holdoutFrom?: number };
+  repeats: Repeat[];
+}
+
+export interface RepeatInfo {
+  /** The date it was done, YYYY-MM-DD. */
+  when: string;
+  /** Who did it (optional; a first name or a class, never needed). */
+  who?: string;
+  /** A pseudonymous site label ("Household A", "Class 7B"): same site again is a repeat, another is a replication. */
+  site?: string;
+  /** A coarse region (a suburb or town), never an address (NFR-PRIV-002). */
+  region?: string;
+  equipment?: string;
+  notes?: string;
+}
+
+export interface Repeat extends RepeatInfo {
+  /** 1, 2, 3 … in the order they were added. */
+  n: number;
+  /** Its observations; each records its measurement method. */
+  observations: ObservationSeries[];
+  /** Its own calibration (ADR 0026), kept apart from the model's values. */
+  calibration?: RepeatCalibration;
+}
+
+export interface RepeatCalibration {
+  /** When it was calibrated (ISO 8601). */
+  at: string;
+  params: { key: string; label: string; before: number; after: number; se: number | null }[];
+  /** NSE after calibration, averaged over the compared series, or null. */
+  nse: number | null;
+  runs: number;
+  stop: string;
+  holdoutFrom?: number;
+}
+
 /** A number with its UCUM unit. */
 export interface Quantity {
   value: number;
@@ -452,6 +501,8 @@ export interface StudioModel {
   };
   /** Editor-only: observed data to fit runs against (M3). */
   _observations?: ObservationSeries[];
+  /** Editor-only: a repeatable experiment, its repeats and their calibrations (issue #101). */
+  _experiment?: Experiment;
   /** Editor-only: the last Energese script applied, as provenance (ADR 0011). */
   _energese?: ScriptProvenance;
   /** Editor-only: who set each input, keyed `node:<id>:<field>` or `edge:<id>:<field>` (ADR 0016). */

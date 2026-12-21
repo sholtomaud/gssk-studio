@@ -744,6 +744,17 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   p-value is shown (gssk-dia's `1 − R²` was not one).
 - The Reservoir example carries synthetic gauge readings (the run with a fixed ±4 % pattern).
 
+- **FR-EXP-001** **Repeatable experiments** (issue #101, ADR 0034). With observations
+  loaded, **Start experiment** (inspector, nothing selected) makes them repeat 1, with a date,
+  a site label and an optional region (never an address, NFR-PRIV-002). **Add repeat (CSV)**
+  adds the next repeat from its own readings. **Calibrate repeats** fits the same parameters
+  to each repeat's readings alone (in the worker, one undoable edit) and stores each result
+  with its repeat, not on the model. A **spread table** shows each parameter per repeat, its
+  mean and sample SD, downloadable as a `booktabs` table labelled `tab:repeats`. **Compare**
+  puts a repeat's readings in Observations for the Fit view. The repeats' sites place them on
+  M9's ladder (repeatable at one site, replicable across sites). Stored as `_experiment` until
+  the capsule (#95) writes `data/repeat-<n>.csv` and `calibrations/repeat-<n>.json`.
+
 ## 12. Calibration, sensitivity and ensembles
 
 ### 12.1 Calibration (M4, FR-CAL-001)
