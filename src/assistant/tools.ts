@@ -1225,6 +1225,16 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
               },
             }
           : {}),
+        // What the data could not pin down (#63), with the app's own advice.
+        ...(r.identifiability
+          ? {
+              identifiability: {
+                flags: r.identifiability.flags.map((f) => ({ kind: f.kind, keys: f.keys })),
+                advice: r.identifiability.advice,
+                identifiable: r.identifiability.identifiable,
+              },
+            }
+          : {}),
       };
     }
 

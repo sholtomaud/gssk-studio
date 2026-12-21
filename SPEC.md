@@ -779,6 +779,18 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   shows (ADR 0020). Nothing changes until **Apply rates**, which is
   one undoable edit; applied rates are rounded to six significant figures.
 
+- **Identifiability** (FR-IDN-001, #63, ADR 0034). **Check identifiability** screens the chosen
+  values at their starting point: each one's influence on the compared series (its column of the
+  scaled Jacobian), values the observations do not see, and near-collinear groups (a singular
+  value of the column-normalised Jacobian under 10⁻³ of the largest). Two rates that only appear
+  as their product (or ratio) are named as such. After a fit the result adds a relative standard
+  error over 50 %, a 95 % interval over a factor of 10, and |correlation| over 0.95. Each flag
+  carries plain advice (fix all but one, add an observation that sees one alone, leave it out).
+  **Profile** fixes a flagged value at 9 points over ×÷10 (or ± 9·max(|x|, 1)), refits the
+  others on the kernel, and reports the 95 % profile interval (deviance n ln(SSE/SSE_min) under
+  χ²₁ = 3.84), one-sided, or **flat**: not bounded by the data. The assistant's `calibrate`
+  result carries the flags and advice.
+
 ### 12.2 Sensitivity (M4, FR-SEN-001)
 
 - **Sensitivity to rates** (Results) gives, for each charted series and each rate, the elasticity
