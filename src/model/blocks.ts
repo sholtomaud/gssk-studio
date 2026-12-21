@@ -10,7 +10,7 @@
  * kernel archetype (ADR 0017): the kernel runs every symbol inside, as for
  * any group, so the studio can show and check them.
  */
-import { parseCodes, parsePorts, isTrustLevel } from './block-meta.ts';
+import { parseCodes, parseMeasures, parsePorts, isTrustLevel } from './block-meta.ts';
 import { centreOf, nodesIn, findGroup, groupsOf } from './groups.ts';
 import { uniqueId } from './ids.ts';
 import { normaliseModel, ModelFormatError } from './io.ts';
@@ -460,16 +460,7 @@ export function parseBlock(text: string): { block: Block; notes: string[] } {
   if (model._diagram.icons?.length) block.icons = model._diagram.icons;
   if (model._diagram.processes?.length) block.processes = model._diagram.processes;
   if (model._diagram.groups?.length) block.groups = model._diagram.groups;
-  const measures: BlockMeasure[] = [];
-  for (const rm of Array.isArray(raw.measures) ? raw.measures : []) {
-    if (!isObj(rm) || !str(rm.column) || !str(rm.target)) continue;
-    measures.push({
-      column: str(rm.column)!,
-      target: str(rm.target)!,
-      ...(str(rm.unit) ? { unit: str(rm.unit) } : {}),
-      ...(str(rm.label) ? { label: str(rm.label) } : {}),
-    });
-  }
+  const measures: BlockMeasure[] = parseMeasures(raw.measures);
   if (measures.length) block.measures = measures;
   const tests = parseTests(raw.tests, notes);
   if (tests.length) block.tests = tests;
@@ -622,6 +613,13 @@ export function placeBlock(
     next._diagram.processes.push(p);
   }
 
+  /** A measure's target with the placed ids: `node`, `flow:<edge>` or `node:<id>:forcing`. */
+  const measureTarget = (t: string) => {
+    if (t.startsWith('flow:')) return `flow:${edgeIds.get(t.slice(5)) ?? t.slice(5)}`;
+    const k = /^(node|edge):([^:]+):(.+)$/.exec(t);
+    if (k) return `${k[1]}:${k[1] === 'node' ? node(k[2]!) : (edgeIds.get(k[2]!) ?? k[2])}:${k[3]}`;
+    return node(t);
+  };
   const groupId = fresh(b.name || 'block');
   const inSub = new Set((b.groups ?? []).flatMap((g) => g.nodes));
   next._diagram.groups ??= [];
@@ -650,6 +648,9 @@ export function placeBlock(
       ...(b.codes ? { codes: structuredClone(b.codes) } : {}),
       ...(b.references ? { references: [...b.references] } : {}),
       ...(b.population ? { population: b.population } : {}),
+      ...(b.measures?.length
+        ? { measures: b.measures.map((x) => ({ ...x, target: measureTarget(x.target) })) }
+        : {}),
     },
     ...(ports.length ? { ports } : {}),
   });

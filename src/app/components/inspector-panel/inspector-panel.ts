@@ -138,6 +138,13 @@ import {
 } from '../../../model/blocks.ts';
 import { slugify } from '../../../model/ids.ts';
 import { observationsFromCsv, observationTargets } from '../../../fit/observations.ts';
+import {
+  importMeasures,
+  isSidecar,
+  parseSidecar,
+  placedMeasures,
+  type Sidecar,
+} from '../../../fit/physio.ts';
 import { isSdmxCsv, observationsFromSdmx } from '../../../fit/sdmx.ts';
 import type { EditDetail, Playback } from '../diagram-canvas/diagram-canvas.ts';
 import { switchState } from '../../../model/switch.ts';
@@ -2261,32 +2268,63 @@ export class InspectorPanel extends BaseComponent {
   /** Observed data to fit runs against (FR-OBS-001). */
   private observationsSection(m: StudioModel): HTMLElement {
     const cur = () => this._model ?? m;
-    const file = el('input', { type: 'file', accept: '.csv,text/csv,text/plain', hidden: '' });
+    const file = el('input', {
+      type: 'file',
+      accept: '.csv,text/csv,text/plain,.json,application/json',
+      multiple: '',
+      hidden: '',
+      name: 'observations-file',
+    });
     const importBtn = el('button', { type: 'button' }, icon('upload'), 'Import CSV');
+    importBtn.title =
+      'A CSV of observations; with a placed block, also its .provenance.json sidecar (issue #46)';
     importBtn.onclick = () => file.click();
     file.onchange = async () => {
-      const f = file.files?.[0];
+      const files = [...(file.files ?? [])];
       file.value = '';
-      if (!f) return;
+      if (files.length === 0) return;
+      const texts = await Promise.all(files.map(async (x) => ({ f: x, text: await x.text() })));
+      const side = texts.find((x) => isSidecar(x.f.name, x.text));
+      let sidecar: Sidecar | null = null;
       try {
-        const text = await f.text();
-        // Issue #32: an SDMX-CSV download (ABS Data Explorer, Eurostat…) is read by its periods.
-        const sdmx = isSdmxCsv(text) ? observationsFromSdmx(text, cur(), f.name) : null;
-        const added = sdmx ? sdmx.series : observationsFromCsv(text, cur(), f.name);
-        const next = cloneModel(cur());
-        next._observations = [...(next._observations ?? []), ...added];
-        this.emit(next, `Import ${f.name}`);
-        const unmapped = added.filter((o) => !o.target).length;
-        const timing = sdmx
-          ? ` SDMX periods from ${sdmx.origin} at t = ${formatNumber(cur().config.t_start)}, in ${sdmx.timeUnit}s.`
-          : '';
-        toast(
-          `Imported ${added.length} series from ${f.name}${unmapped ? `; ${unmapped} need a target` : ''}.${timing}`
-        );
-        this.renderForm(true);
-      } catch (err) {
-        toast(`Couldn't read ${f.name}: ${err instanceof Error ? err.message : String(err)}`);
+        sidecar = side ? parseSidecar(side.text) : null;
+      } catch {
+        sidecar = null;
       }
+      const csvs = texts.filter((x) => x !== side);
+      if (csvs.length === 0) {
+        toast('Choose the CSV with its sidecar: the sidecar alone has no data.');
+        return;
+      }
+      for (const { f, text } of csvs) {
+        try {
+          // Issue #46: a model with placed blocks maps columns by their measures.
+          if (placedMeasures(cur()).size > 0 || sidecar) {
+            const { model, notes } = importMeasures(cur(), text, f.name, sidecar);
+            this.emit(model, `Import ${f.name}`);
+            toast(
+              `Imported ${f.name}${sidecar ? ` from ${sidecar.source}` : ''}.${notes.length ? ` ${notes.join(' ')}` : ''}`
+            );
+            continue;
+          }
+          // Issue #32: an SDMX-CSV download (ABS Data Explorer, Eurostat…) is read by its periods.
+          const sdmx = isSdmxCsv(text) ? observationsFromSdmx(text, cur(), f.name) : null;
+          const added = sdmx ? sdmx.series : observationsFromCsv(text, cur(), f.name);
+          const next = cloneModel(cur());
+          next._observations = [...(next._observations ?? []), ...added];
+          this.emit(next, `Import ${f.name}`);
+          const unmapped = added.filter((o) => !o.target).length;
+          const timing = sdmx
+            ? ` SDMX periods from ${sdmx.origin} at t = ${formatNumber(cur().config.t_start)}, in ${sdmx.timeUnit}s.`
+            : '';
+          toast(
+            `Imported ${added.length} series from ${f.name}${unmapped ? `; ${unmapped} need a target` : ''}.${timing}`
+          );
+        } catch (err) {
+          toast(`Couldn't read ${f.name}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+      this.renderForm(true);
     };
     const targets = [{ value: '', label: '— not compared —' }, ...observationTargets(m)];
     const rows = (m._observations ?? []).map((o) => {
@@ -2325,7 +2363,10 @@ export class InspectorPanel extends BaseComponent {
         `obs-unit-${o.id}`
       );
       unit.classList.add('obs-unit');
-      return el('div', { class: 'obs-row' }, select, unit, del);
+      const from = o.source
+        ? el('p', { class: 'hint obs-source', text: `From ${o.source}` })
+        : null;
+      return el('div', {}, el('div', { class: 'obs-row' }, select, unit, del), from);
     });
     return el(
       'section',

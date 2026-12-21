@@ -66,9 +66,28 @@ export function placedBlockOf(
     if (codes) b.codes = codes;
     if (strs(rb.references)) b.references = strs(rb.references)!;
     if (str(rb.population)) b.population = str(rb.population)!;
+    const measures = parseMeasures(rb.measures);
+    if (measures.length) b.measures = measures;
     out._block = b;
   }
   const ports = parsePorts(rg.ports, nodeIds);
   if (ports.length) out.ports = ports;
+  return out;
+}
+
+/** A block's measures: data columns and what each observes or drives. */
+export function parseMeasures(
+  raw: unknown
+): { column: string; target: string; unit?: string; label?: string }[] {
+  const out: { column: string; target: string; unit?: string; label?: string }[] = [];
+  for (const rm of Array.isArray(raw) ? raw : []) {
+    if (!isObj(rm) || !str(rm.column) || !str(rm.target)) continue;
+    out.push({
+      column: str(rm.column)!,
+      target: str(rm.target)!,
+      ...(str(rm.unit) ? { unit: str(rm.unit) } : {}),
+      ...(str(rm.label) ? { label: str(rm.label) } : {}),
+    });
+  }
   return out;
 }

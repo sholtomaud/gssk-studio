@@ -389,6 +389,12 @@ export interface PlacedBlock {
   references?: string[];
   /** Who its sources studied, for a block that models people (physiology). */
   population?: string;
+  /**
+   * Data columns that can calibrate it (issue #44): a column heading, and
+   * what it observes inside (a node id, `flow:<edge>`) or drives
+   * (`node:<id>:forcing`), with the placed ids.
+   */
+  measures?: { column: string; target: string; unit?: string; label?: string }[];
 }
 
 /** How far a block has earned trust (ADR 0017); each level includes the ones before it. */
