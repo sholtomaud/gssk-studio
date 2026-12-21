@@ -117,8 +117,9 @@ export interface Provenance {
   /**
    * `data`: read from a data source (#52); `example`: a synthetic example
    * pattern, not a measurement (#71). Both name where from in `source`.
+   * `device`: streamed from a device (#103), named by `device`.
    */
-  by: 'assistant' | 'user' | 'calibration' | 'data' | 'example';
+  by: 'assistant' | 'user' | 'calibration' | 'data' | 'example' | 'device';
   /** ISO 8601 time it was set. */
   at: string;
   /** For the assistant: which provider and model, and why it chose the value. */
@@ -133,6 +134,28 @@ export interface Provenance {
   retrieved?: string;
   /** For data: the hash of the response the values came from. */
   hash?: string;
+  /** For a device: the device record the values came from (#103). */
+  device?: DeviceRef;
+}
+
+/**
+ * What a device reading's provenance names (issue #103): the device, its
+ * firmware, its sensor and the measurement method that turned the raw reading
+ * into the value, as they were when the data was taken.
+ */
+export interface DeviceRef {
+  id: string;
+  name: string;
+  firmware: string;
+  firmwareHash?: string;
+  sensor: string;
+  quantity: string;
+  unit: string;
+  method: string;
+  /** The method's transform: value = gain × reading + offset. */
+  gain: number;
+  offset: number;
+  calibration?: string;
 }
 
 /** A picture of the model's own for the icon view (FR-EDIT-014): an image as a data URL. */
@@ -397,6 +420,8 @@ export interface ObservationSeries {
   unit?: string;
   /** The file it was imported from. */
   source?: string;
+  /** The device it was streamed from (issue #103). */
+  device?: DeviceRef;
 }
 
 export interface StudioModel {

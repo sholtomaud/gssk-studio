@@ -10,6 +10,7 @@ import { symbolFor } from '../model/catalogue.ts';
 import { assumedCount } from '../model/provenance.ts';
 import { canonicalJson, toKernelModel } from '../model/kernel-json.ts';
 import type { NodeType, StudioModel } from '../model/types.ts';
+import { streamsOf, type StreamRef } from '../devices/observations.ts';
 import {
   ERR_DIVERGENCE,
   GsskError,
@@ -76,6 +77,8 @@ export interface RunManifest {
   rk4FallbackSteps: number;
   /** Steps actually taken: fewer than `steps` when the run blew up. */
   stepsTaken: number;
+  /** Device streams the model's observations hold (issue #103); absent when none. */
+  streams?: StreamRef[];
 }
 
 /** A run that stopped on NaN or Inf (GSSK_ERR_DIVERGENCE). */
@@ -406,6 +409,7 @@ export class RunSession {
         assumedInputs: assumedCount(this.model),
         rk4FallbackSteps: this.fallbackSteps,
         stepsTaken: this.blowUp ? this.blowUp.step - 1 : this.step,
+        ...(streamsOf(this.model).length ? { streams: streamsOf(this.model) } : {}),
       },
       times: this.times.subarray(0, n),
       nodes: this.nodes.map((x) => ({ ...x, values: x.values.subarray(0, n) })),

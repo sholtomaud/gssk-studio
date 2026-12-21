@@ -12,6 +12,7 @@ import { isIconHref } from './icons.ts';
 import { isFillColour } from './fill.ts';
 import { isCapacityKind } from './capacity.ts';
 import { isProvenanceBy } from './provenance.ts';
+import { parseDeviceRef } from '../devices/record.ts';
 import { uniqueId } from './ids.ts';
 import {
   controlsOf,
@@ -434,6 +435,7 @@ export function normaliseModel(raw: unknown): ParseResult {
       values,
       ...(str(ro.unit) ? { unit: str(ro.unit) } : {}),
       ...(str(ro.source) ? { source: str(ro.source) } : {}),
+      ...(parseDeviceRef(ro.device) ? { device: parseDeviceRef(ro.device)! } : {}),
     });
   }
 
@@ -456,6 +458,8 @@ export function normaliseModel(raw: unknown): ParseResult {
         'hash',
       ] as const)
         if (str(rp[f])) mark[f] = str(rp[f])!;
+      const device = parseDeviceRef(rp.device);
+      if (device) mark.device = device;
       provenance[k] = mark;
     }
   }
