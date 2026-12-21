@@ -18,6 +18,7 @@ import { convertBlocker } from './flow-forcing.ts';
 import { capacityProblems } from './capacity.ts';
 import { unitIssues } from './unit-checks.ts';
 import { emergyIssues } from './emergy/model.ts';
+import { interactionIssues } from './interactions/check.ts';
 import { controlsOf, type StudioModel } from './types.ts';
 
 /** An info item is neither wrong nor risky, only worth knowing (an assumed value, ADR 0016). */
@@ -377,6 +378,9 @@ export function validate(m: StudioModel): Issue[] {
 
   // Emergy (issue #76, ADR 0032): branchings labelled, sources with a transformity.
   issues.push(...emergyIssues(m));
+
+  // Which flows can interact (issue #75, ADR 0033): mechanism and conservation, not units alone.
+  issues.push(...interactionIssues(m));
 
   // NFR-HON-002: say how much of the model rests on the assistant's guesses.
   const assumed = assumedCount(m);

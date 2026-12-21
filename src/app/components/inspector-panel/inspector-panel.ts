@@ -125,6 +125,9 @@ import {
   controlsOf,
 } from '../../../model/types.ts';
 import type { Issue } from '../../../model/validate.ts';
+import { checkInteraction, MECHANISMS } from '../../../model/interactions/check.ts';
+import { setMechanism } from '../../../model/processes.ts';
+import { MECHANISM_CLASSES, type MechanismClass } from '../../../model/types.ts';
 import { TIME_UNITS } from '../../../model/units.ts';
 import { symbolIcon } from '../../symbol-icon.ts';
 import { findLoose, looseGaps } from '../../../model/flows.ts';
@@ -619,6 +622,7 @@ export class InspectorPanel extends BaseComponent {
           'add-control'
         )
       ),
+      this.mechanismSection(m, pr),
       el(
         'section',
         {},
@@ -632,6 +636,68 @@ export class InspectorPanel extends BaseComponent {
           : [el('p', { class: 'hint', text: 'Its pathways appear once it is wired.' })]),
         el('div', { class: 'actions' }, del)
       )
+    );
+  }
+
+  /**
+   * How a process makes its product, and the interaction checks on it
+   * (issue #75): an energy donor, the mechanism's conditions, mass and energy
+   * balance and the second law, each passed, warned or failed with its reason.
+   */
+  private mechanismSection(m: StudioModel, pr: Process): HTMLElement {
+    const cur = () => this._model ?? m;
+    const mech = pr.mechanism;
+    const results = pr.input && pr.target ? checkInteraction(m, pr) : [];
+    const mark = { pass: '✓', warn: '!', fail: '✗' } as const;
+    const word = { pass: 'Passes', warn: 'Warns', fail: 'Fails' } as const;
+    const title: Record<string, string> = {
+      donor: 'Energy donor',
+      mechanism: 'Mechanism',
+      mass: 'Mass',
+      energy: 'Energy',
+      'second-law': 'Second law',
+      hierarchy: 'Hierarchy',
+    };
+    return el(
+      'section',
+      { class: 'mechanism' },
+      el('h3', { text: 'Mechanism and checks' }),
+      this.selectField<MechanismClass>(
+        'Mechanism',
+        mech?.class ?? '',
+        [
+          { value: '', label: '— not named —' },
+          ...MECHANISM_CLASSES.map((c) => ({ value: c, label: MECHANISMS[c].title })),
+        ],
+        (v) => {
+          this.emit(setMechanism(cur(), pr.id, v || undefined), 'Mechanism');
+          this.renderForm(true);
+        },
+        'mechanism'
+      ),
+      mech
+        ? this.textField(
+            'Citation',
+            mech.citation ?? '',
+            (v) => this.emit(setMechanism(cur(), pr.id, mech.class, v), 'Citation', 'citation'),
+            'citation'
+          )
+        : null,
+      results.length
+        ? el(
+            'ul',
+            { class: 'checks' },
+            ...results.map((r) =>
+              el(
+                'li',
+                { class: `check ${r.status}`, 'data-check': r.check },
+                el('span', { class: 'mark', 'aria-label': word[r.status], text: mark[r.status] }),
+                el('span', { class: 'name', text: title[r.check] ?? r.check }),
+                el('span', { class: 'why', text: r.reason })
+              )
+            )
+          )
+        : el('p', { class: 'hint', text: 'Checks run once it has a main input and a product.' })
     );
   }
 

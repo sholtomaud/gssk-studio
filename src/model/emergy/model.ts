@@ -8,6 +8,7 @@
  */
 import { kindOfCarrierId } from '../carriers.ts';
 import type { Issue } from '../validate.ts';
+import { pathways, processesOf } from '../processes.ts';
 import type { ModelEdge, ModelNode, StudioModel } from '../types.ts';
 import {
   emergyByAlgebra,
@@ -69,25 +70,50 @@ export function emergyIssues(m: StudioModel): Issue[] {
   return issues;
 }
 
-/** The algebra's graph for a model, with each flow's steady rate J from a run. */
+/**
+ * The algebra's graph for a model, with each flow's steady rate J from a run.
+ * An interaction process (ADR 0018) is a unit of its own, as Odum draws it:
+ * its main input flows in (product + used energy), each used-up control flows
+ * in by its use pathway, and the product and used energy flow out, so every
+ * input's emergy reaches the product. A read-only control carries no energy.
+ */
 export function toEmergyGraph(m: StudioModel, flows: ReadonlyMap<string, number>): EmergyGraph {
-  return {
-    nodes: m.nodes.map((n) => ({
-      id: n.id,
-      kind: isSource(n) ? 'source' : n.type === 'sink' ? 'sink' : 'unit',
-      ...(n.quality_input !== undefined ? { transformity: n.quality_input } : {}),
-      ...(n.output_mode ? { mode: n.output_mode } : {}),
-    })),
-    flows: m.edges
-      .filter((e) => !isMoney(m, e))
-      .map((e) => ({
-        id: e.id,
-        from: e.origin,
-        to: e.target,
-        J: flows.get(e.id) ?? 0,
-        ...(e.output_mode ? { mode: e.output_mode } : {}),
-      })),
-  };
+  const J = (id: string | undefined) => (id ? (flows.get(id) ?? 0) : 0);
+  const nodes: EmergyGraph['nodes'] = m.nodes.map((n) => ({
+    id: n.id,
+    kind: isSource(n) ? 'source' : n.type === 'sink' ? 'sink' : 'unit',
+    ...(n.quality_input !== undefined ? { transformity: n.quality_input } : {}),
+    ...(n.output_mode ? { mode: n.output_mode } : {}),
+  }));
+  const out: EmergyGraph['flows'] = [];
+  const inProcess = new Set<string>();
+  for (const p of processesOf(m)) {
+    const w = pathways(m, p.id);
+    if (!p.input || !w.product) continue;
+    nodes.push({ id: p.id, kind: 'unit' });
+    out.push({ id: `${p.id}:input`, from: p.input, to: p.id, J: J(w.product.id) + J(w.heat?.id) });
+    out.push({ id: w.product.id, from: p.id, to: w.product.target, J: J(w.product.id) });
+    inProcess.add(w.product.id);
+    if (w.heat) {
+      out.push({ id: w.heat.id, from: p.id, to: w.heat.target, J: J(w.heat.id) });
+      inProcess.add(w.heat.id);
+    }
+    for (const [control, use] of w.uses) {
+      out.push({ id: use.id, from: control, to: p.id, J: J(use.id) });
+      inProcess.add(use.id);
+    }
+  }
+  for (const e of m.edges) {
+    if (inProcess.has(e.id) || isMoney(m, e)) continue;
+    out.push({
+      id: e.id,
+      from: e.origin,
+      to: e.target,
+      J: J(e.id),
+      ...(e.output_mode ? { mode: e.output_mode } : {}),
+    });
+  }
+  return { nodes, flows: out };
 }
 
 export interface RunEmergy {

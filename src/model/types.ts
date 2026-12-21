@@ -236,6 +236,8 @@ export interface Process {
   sink?: string;
   /** The other inputs, from the right: each drawn down in proportion (used) or only read. */
   controls: ProcessControl[];
+  /** How it makes its product, and its declared balance (issue #75). */
+  mechanism?: ProcessMechanism;
   /**
    * Each pathway's last rate (`product`, `heat`, `use:<control>`), so a
    * pathway the process drops while incomplete comes back with its k.
@@ -284,6 +286,66 @@ export interface Carrier {
   _coin?: string;
   /** Money whose currency or coin is not chosen yet (a legacy crypto carrier, issue #72). */
   _money?: MoneyKind;
+  /** The form of available energy it brings, for the interaction checks (issue #75). */
+  _energy_form?: EnergyForm;
+  /** Solid, liquid or gas (issue #75): a change of phase needs heat or radiation. */
+  _phase?: Phase;
+  /** Its chemical formula (`H2O`, `CO2`), for balances by species and element (issue #75). */
+  _species?: string;
+  /** What it does in a production process: brings energy, is made into the product, or steers. */
+  _role?: CarrierRole;
+}
+
+/** Forms of available energy a carrier brings (issue #75, ADR 0033); `none` for inert matter. */
+export const ENERGY_FORMS = [
+  'radiant',
+  'thermal',
+  'chemical',
+  'mechanical',
+  'electrical',
+  'none',
+] as const;
+export type EnergyForm = (typeof ENERGY_FORMS)[number];
+export const PHASES = ['solid', 'liquid', 'gas'] as const;
+export type Phase = (typeof PHASES)[number];
+/** A donor brings available energy; an ingredient is made into the product; a control steers. */
+export const CARRIER_ROLES = ['donor', 'ingredient', 'control'] as const;
+export type CarrierRole = (typeof CARRIER_ROLES)[number];
+
+/**
+ * How a process makes its product (issue #75, ADR 0033): one class from a
+ * closed list, each with preconditions the checks test against the carriers.
+ */
+export const MECHANISM_CLASSES = [
+  'radiative',
+  'heat',
+  'chemical',
+  'mechanical',
+  'biological',
+  'labour',
+  'control',
+] as const;
+export type MechanismClass = (typeof MECHANISM_CLASSES)[number];
+
+/**
+ * A process's mechanism and its declared balance (issue #75): diagram data,
+ * never sent to the kernel. Amounts are per the same period, in the
+ * carriers' units; energy in one unit throughout.
+ */
+export interface ProcessMechanism {
+  class: MechanismClass;
+  /** Where the mechanism and its numbers come from. */
+  citation?: string;
+  /** The library entry it was taken from. */
+  library?: string;
+  /** A reaction by chemical formula and coefficient; it must balance by element. */
+  reaction?: { reactants: Record<string, number>; products: Record<string, number> };
+  /** Mass in and out by species: in = product + leftover + loss. */
+  mass?: { in: Record<string, number>; out: Record<string, number> };
+  /** Energy in = energy in the product + used energy to the heat sink. */
+  energy?: { in: number; product: number; heat: number; unit?: string };
+  /** A heat engine's hot and cold temperatures in kelvin, for its Carnot limit. */
+  temperatures?: { hot: number; cold: number };
 }
 
 /** Fiat money (an ISO 4217 currency) or a crypto-asset (a coin), issue #72, ADR 0021. */
