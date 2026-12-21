@@ -465,8 +465,11 @@ export class StudioPage extends BaseComponent {
       const m = this.resultModel;
       if (!r || !m) return;
       const targets = (e as CustomEvent<string[]>).detail;
-      simWorker()
-        .sensitivity(m, targets)
+      // On the worker pool (#59): one rate per task, the same answer as one worker.
+      import('../../sim-pool.ts')
+        .then(({ simPool }) =>
+          import('../../../sim/pooled.ts').then((p) => p.pooledSensitivity(simPool(), m, targets))
+        )
         .then((data) => this.results.setSensitivity(r, targets, data))
         .catch((err: unknown) =>
           this.results.setSensitivity(r, targets, err instanceof Error ? err.message : String(err))
@@ -477,8 +480,12 @@ export class StudioPage extends BaseComponent {
       const m = this.resultModel;
       if (!r || !m) return;
       this.results.setEnsemble(r, null);
-      simWorker()
-        .ensemble(m, (e as CustomEvent<EnsembleOptions>).detail)
+      const opts = (e as CustomEvent<EnsembleOptions>).detail;
+      // On the worker pool (#59), in seeded chunks: the same band on 1 worker or 8.
+      import('../../sim-pool.ts')
+        .then(({ simPool }) =>
+          import('../../../sim/pooled.ts').then((p) => p.pooledEnsemble(simPool(), m, opts))
+        )
         .then((data) => this.results.setEnsemble(r, data))
         .catch((err: unknown) =>
           this.results.setEnsemble(r, err instanceof Error ? err.message : String(err))

@@ -75,6 +75,12 @@ export interface SeriesFit {
 export interface CalibrationOptions {
   /** Leave observations at or after this time out of the fit, and validate on them. */
   holdoutFrom?: number;
+  /**
+   * Start the search from these values (by parameter key) instead of the
+   * model's own (#59, multi-start). "Before" in the result still means the
+   * model as given.
+   */
+  start?: Record<string, number>;
 }
 
 export interface CalibrationResult {
@@ -258,12 +264,21 @@ export class CalibrationSession {
       // A diverged run must not look like a good fit.
       return out.map((v) => (Number.isFinite(v) ? v : 1e6));
     };
-    this.lm = new LevenbergMarquardt(
-      residuals,
-      this.params.map((p, i) => this.transforms[i]!.toTheta(clamp(p, this.before[i]!))),
-      { maxIterations }
+    const theta0 = this.params.map((p, i) =>
+      this.transforms[i]!.toTheta(clamp(p, this.before[i]!))
     );
-    this.sse0 = this.lm.state.sse;
+    const start = options.start;
+    const startTheta = start
+      ? this.params.map((p, i) => {
+          const v = start[p.key];
+          return v === undefined || !Number.isFinite(v)
+            ? (theta0[i] ?? 0)
+            : this.transforms[i]!.toTheta(clamp(p, v));
+        })
+      : theta0;
+    this.lm = new LevenbergMarquardt(residuals, startTheta, { maxIterations });
+    this.sse0 =
+      startTheta === theta0 ? this.lm.state.sse : residuals(theta0).reduce((a, v) => a + v * v, 0);
   }
 
   /** The values θ stands for, each clamped to its bounds. */

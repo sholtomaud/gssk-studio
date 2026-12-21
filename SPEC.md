@@ -828,8 +828,31 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   tooltip gives the band at the hovered time. It says plainly that every run is perturbed (the
   mean is not the run) and that only rates are varied.
 - The kernel holds three doubles per step per kernel node, so an ensemble over 4 million cells is
-  refused in words. It is one kernel call in the worker, without progress (ADR 0009).
+  refused in words. It runs without progress (ADR 0009), on the worker pool (§12.5): up to 25
+  runs is one kernel call with the person's seed; more are cut into chunks of at most 25, chunk
+  i seeded from (seed, i), and merged (min of mins, max of maxes, run-weighted mean). The
+  manifest lists the chunks and their seeds.
 - Every run manifest now records the kernel RNG seed, since jitter forcing draws from it.
+
+### 12.5 Sim worker pool (FR-POOL-001, #59, ADR 0033)
+
+- Ensembles, sensitivity and multi-start calibration run on a **pool of sim workers**, one fewer
+  than `navigator.hardwareConcurrency` (1–8), each with its own verified kernel. The pool and its
+  workers load on first use, so first load is unchanged.
+- **Results never depend on the pool's size** (NFR-DET-001): work is cut by its own size (chunks
+  of runs, one rate per task, one start per task), each piece carries its seed, and results are
+  merged in a fixed order. Kernel tests hold 1 and 3 workers to identical answers;
+  `node scripts/bench-pool.ts` measures the speed-up with real threads and checks the same.
+- **Multi-start calibration**: the dialog's **Starts** (1–32) and **Seed**. Start 1 is the
+  model's own values; start i draws each value from a seeded stream, a log-scale one × 4^u, a
+  linear one ± u·max(|x|, 1)/2 with u uniform on [−1, 1], clamped to its bounds. The best misfit
+  wins (ties to the first), and the result says how many starts reached it and how far apart
+  their values are, or that the fit has other local optima. A start the kernel cannot run from
+  fails alone.
+- **Cancel** terminates every worker running a task (a kernel run cannot be interrupted
+  otherwise); new work starts fresh workers.
+- A single-start calibration still runs in one worker, its Jacobian columns one after another;
+  dispatching them to the pool is a follow-up (#59).
 
 ## 13. External services (M6, opt-in, planned)
 
