@@ -40,6 +40,22 @@ MTU); the studio joins them. If the link drops, the studio reconnects (after 1, 
 seconds) before giving up. Reference sketch:
 [`esp32-gauge-ble/esp32-gauge-ble.ino`](esp32-gauge-ble/esp32-gauge-ble.ino).
 
+## Wi-Fi (WebSocket on the local network)
+
+The device joins your Wi-Fi, announces `<name>.local` by mDNS and serves the line protocol on
+a WebSocket (port 81 by default). On the Devices page type its name (`gauge.local`, or
+`gauge.local:8080`) and click "Connect over Wi-Fi". Chrome asks once to allow the site to reach
+devices on your local network; choose Allow. If you blocked it, open the site settings (the
+icon left of the address) and set Local network access to Allow (ADR 0033).
+
+Only `.local` names and localhost are reached. Each text message holds whole lines; binary
+messages are joined like any other stream. Reference sketch:
+[`esp32-gauge-wifi/esp32-gauge-wifi.ino`](esp32-gauge-wifi/esp32-gauge-wifi.ino).
+
+For Firefox and Safari, which block `ws://` from an HTTPS page, run a bridge on the same
+computer (Mosquitto with a WebSockets listener, or a small serial-to-WebSocket script) and
+connect to `localhost:<port>`.
+
 ## SD card
 
 Write the same lines to a CSV with a heading row (`t,value,unit`). Import it on the Devices

@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
 import { ALLOWED_ORIGINS } from './src/assistant/egress.ts';
+import { DEVICE_ORIGINS } from './src/devices/websocket.ts';
 
 /**
  * The code view (ADR 0013) — Monaco, tsrs and their workers — loads on demand.
@@ -39,7 +40,8 @@ const CSP = [
   "script-src 'self' 'wasm-unsafe-eval' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
-  `connect-src 'self' ${ALLOWED_ORIGINS.join(' ')}`,
+  // Devices on the local network: ws:// to .local names only (ADR 0033).
+  `connect-src 'self' ${[...ALLOWED_ORIGINS, ...DEVICE_ORIGINS].join(' ')}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

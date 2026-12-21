@@ -15,6 +15,7 @@ import {
   webSerial,
 } from '../devices/serial.ts';
 import { BLE_UNSUPPORTED, bleTransport, webBluetooth } from '../devices/ble.ts';
+import { deviceSocketUrl, socketTransport, type SocketLike } from '../devices/websocket.ts';
 import { el } from './ui.ts';
 
 export interface TransportOption {
@@ -23,8 +24,16 @@ export interface TransportOption {
   supported(): boolean;
   /** Said when it is not supported. */
   unsupported: string;
-  /** Put the controls in `row`; `connect` is called with the transport on a click. */
-  build(device: DeviceRecord, row: HTMLElement, connect: (t: Transport) => void): void;
+  /**
+   * Put the controls in `row`; `connect` is called with the transport on a
+   * click, `refuse` with what is wrong instead.
+   */
+  build(
+    device: DeviceRecord,
+    row: HTMLElement,
+    connect: (t: Transport) => void,
+    refuse: (why: string) => void
+  ): void;
 }
 
 /** A stable seed per device, so the same device always simulates the same stream (NFR-DET-001). */
@@ -73,6 +82,32 @@ export const TRANSPORTS: TransportOption[] = [
         if (bt) connect(bleTransport(bt));
       };
       row.append(b);
+    },
+  },
+  {
+    kind: 'Wi-Fi',
+    supported: () => typeof WebSocket !== 'undefined',
+    unsupported: '',
+    build(device, row, connect, refuse) {
+      const key = `device.host.${device.id}`;
+      const host = el('input', {
+        class: 'host',
+        'aria-label': 'Device address on your network',
+        placeholder: 'gauge.local',
+        value: localStorage.getItem(key) ?? '',
+      });
+      const b = el('button', { type: 'button', text: 'Connect over Wi-Fi' });
+      b.onclick = () => {
+        let url: string;
+        try {
+          url = deviceSocketUrl(host.value);
+        } catch (err) {
+          return refuse(err instanceof Error ? err.message : String(err));
+        }
+        localStorage.setItem(key, host.value.trim());
+        connect(socketTransport(url, (u) => new WebSocket(u) as unknown as SocketLike));
+      };
+      row.append(host, b);
     },
   },
 ];

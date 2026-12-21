@@ -11,7 +11,8 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
 2. **No silent network** (NFR-PRIV-003). No third-party scripts, analytics or runtime CDN loads.
    The build's CSP `connect-src` is `'self'` plus the assistant's providers in
    `ALLOWED_ORIGINS` (`src/assistant/egress.ts`, ADR 0016), called only after the person turns
-   the assistant on and agrees to each call. E2e tests assert the list, and that nothing leaves
+   the assistant on and agrees to each call, and devices on the local network by `.local` name
+   (`DEVICE_ORIGINS` in `src/devices/websocket.ts`, ADR 0033), reached only from a click. E2e tests assert the list, and that nothing leaves
    the origin otherwise.
 3. **GSSK is pinned and unmodified** (NFR-KER-001). Never edit `vendor/gssk/`. Upgrade with
    `npm run gssk:update -- <dist-commit>` in its own PR.
