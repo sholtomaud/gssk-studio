@@ -1,4 +1,4 @@
-# ADR 0035 — A worksheet is LaTeX generated from the measurement method, and comes back through it
+# ADR 0043 — A worksheet is LaTeX generated from the measurement method, and comes back through it
 
 **Status**: accepted
 
@@ -13,7 +13,7 @@ hand and uses `\rule` for answer lines, which the emulator does not render yet.
 ## Decision
 
 1. **The worksheet is generated** (`src/measure/worksheet.ts`) from the measurement method
-   (ADR 0033): a header box (name, date, site), a safety box, the numbered protocol with a box to
+   (ADR 0041): a header box (name, date, site), a safety box, the numbered protocol with a box to
    tick per step, the method's constants to measure first, the model's prediction at each
    planned time from a fresh run (with the run's model hash and kernel version), and a blank
    reading table whose columns and UCUM units are the method's.
@@ -22,7 +22,7 @@ hand and uses `\rule` for answer lines, which the emulator does not render yet.
    Rows left blank are planned times that were not read, and are skipped.
 3. **Entered readings go through the method's transform** (`observationFromReadings`), so they
    arrive as the model's quantity with their uncertainty and the method recorded, or as the next
-   repeat of the experiment (ADR 0034). A CSV with the method's column names works too.
+   repeat of the experiment (ADR 0042). A CSV with the method's column names works too.
 4. **Only commands latex-emulator renders today**: ruled `tabular` cells for boxes and answer
    lines, `booktabs`, starred sections and size changes, with column widths in cm inside
    article's 11pt A4 text width (the emulator does not read `\textwidth` in a column spec). A

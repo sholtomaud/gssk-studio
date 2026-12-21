@@ -1,5 +1,5 @@
 /**
- * Measurement methods (issue #100, ADR 0031). A method is data: the raw
+ * Measurement methods (issue #100, ADR 0041). A method is data: the raw
  * readings it takes and their units, the constants it needs (site, sensor
  * calibration, reading uncertainty), and which transform turns a row of
  * readings into a model quantity with a standard uncertainty. Worksheets

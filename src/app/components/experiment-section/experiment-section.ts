@@ -1,6 +1,6 @@
 /**
  * <experiment-section>: the inspector's Experiment section (issue #101,
- * ADR 0034). Start an experiment from the model's observations, list its
+ * ADR 0042). Start an experiment from the model's observations, list its
  * repeats, compare one in the Fit view, calibrate every repeat on its own
  * readings, and show the spread of each fitted parameter across them, with
  * the table as LaTeX for a paper.

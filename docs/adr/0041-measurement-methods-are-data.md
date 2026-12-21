@@ -1,4 +1,4 @@
-# ADR 0033 — A measurement method is data: readings, units, a transform and an uncertainty
+# ADR 0041 — A measurement method is data: readings, units, a transform and an uncertainty
 
 **Status**: accepted
 

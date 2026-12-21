@@ -1,5 +1,5 @@
 /**
- * Repeatable experiments (issue #101, ADR 0034). An experiment is a protocol
+ * Repeatable experiments (issue #101, ADR 0042). An experiment is a protocol
  * (a worksheet) and its repeats: each repeat keeps its own observations and
  * its own calibration, so the spread of a fitted parameter across repeats is
  * visible and citable. Repeats at the same site are the M9 ladder's

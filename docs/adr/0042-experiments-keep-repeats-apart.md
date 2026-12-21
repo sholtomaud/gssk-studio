@@ -1,4 +1,4 @@
-# ADR 0034 — An experiment keeps each repeat's readings and calibration apart
+# ADR 0042 — An experiment keeps each repeat's readings and calibration apart
 
 **Status**: accepted
 
@@ -23,7 +23,7 @@ The capsule (issue #95), where the issue places the experiment, has not landed y
    capsule writes these files and the key moves out of the model.
 2. **A repeat** records when (a date), an optional who, a pseudonymous **site** label ("Household
    A", "Class 7B"), an optional coarse **region**, equipment and notes, its observations (each
-   with its measurement method, ADR 0033) and its calibration.
+   with its measurement method, ADR 0041) and its calibration.
 3. **Never an address** (NFR-PRIV-002). A region with a house number before a street name is
    refused when a repeat is added, and a repeat carrying one is left out on import, with a note.
 4. **Every repeat fits the same parameters** (`fit.params`, by default the rates the Calibrate

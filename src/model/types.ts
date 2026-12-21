@@ -401,12 +401,12 @@ export interface ObservationSeries {
   sigma?: number[];
   /** Each time's standard uncertainty, in model time (a stopwatch's reaction time). */
   timeSigma?: number[];
-  /** The measurement method that turned raw readings into these values (issue #100, ADR 0031). */
+  /** The measurement method that turned raw readings into these values (issue #100, ADR 0041). */
   method?: MethodProvenance;
 }
 
 /**
- * A repeatable experiment (issue #101, ADR 0034): a protocol (the worksheet)
+ * A repeatable experiment (issue #101, ADR 0042): a protocol (the worksheet)
  * and its repeats, each with its own observations and calibration. In the
  * capsule (#95) a repeat's observations are `data/repeat-<n>.csv` and its
  * calibration `calibrations/repeat-<n>.json`.

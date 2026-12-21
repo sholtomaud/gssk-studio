@@ -189,7 +189,7 @@ function observationsOf(
 }
 
 /**
- * A repeatable experiment (issue #101, ADR 0034). Schema 1 is the first; a
+ * A repeatable experiment (issue #101, ADR 0042). Schema 1 is the first; a
  * newer one is left out with a note rather than guessed at. A repeat whose
  * region looks like an address is left out (NFR-PRIV-002).
  */

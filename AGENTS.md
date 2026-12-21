@@ -31,7 +31,7 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
 | `src/model/`          | The model document: types, symbol catalogue, edit operations, checks, history, import/export, kernel JSON, examples.                            |
 | `src/code/`           | The code view's DOM-free parts: the virtual project, the SDK's declaration files, diagnostics, module linking, running a script (ADR 0013).     |
 | `src/sdk/`            | `gssk/`, the domain-neutral model builder; `energese/`, Odum's symbols as constructs, and code generation (ADR 0012). Never imports `src/app/`. |
-| `src/measure/`        | Measurement methods: raw readings, their units and uncertainty, and the transform to a model quantity (ADR 0033).                               |
+| `src/measure/`        | Measurement methods: raw readings, their units and uncertainty, and the transform to a model quantity (ADR 0041).                               |
 | `src/diagram/`        | Odum symbols as SVG and the geometry of anchors and Bézier flows.                                                                               |
 | `src/sim/`            | `gssk.ts`, the only code that touches WASM memory; `run.ts`, a whole run with sampling, manifest and diagnostics.                               |
 | `src/viz/`            | Chart scales, series colour slots, results CSV.                                                                                                 |

@@ -722,7 +722,7 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   person downloaded: nothing is fetched (NFR-PRIV-003), and real data stays out of the
   repository (the fixture is synthetic, shaped like the ABS Monthly Household Spending
   Indicator).
-- **FR-OBS-004** **Measurement methods** (issue #100, ADR 0033). A catalogue of methods turns
+- **FR-OBS-004** **Measurement methods** (issue #100, ADR 0041). A catalogue of methods turns
   raw readings into model quantities: **ruler and clock** (depth at clock times → volume
   through the tank's cross-section or a depth-to-volume table), **stopwatch** (flush to the
   float valve shutting → the full volume at that moment), **jug or bucket** (litres over a timed
@@ -735,7 +735,7 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   (`sigma`, and `timeSigma` for a stopwatch). An import records the method's id, version,
   constants, geometry and reading units on the series as provenance, writes values in the
   target's unit and times in the run's time unit.
-- **FR-OBS-005** **Worksheets and entering readings** (issue #99, ADR 0035). Observations →
+- **FR-OBS-005** **Worksheets and entering readings** (issue #99, ADR 0043). Observations →
   **Enter readings…** picks a measurement method and what it measures. **Worksheet (.tex)**
   downloads a printable LaTeX article: name, date and site boxes, a safety box (never mains
   wiring), the numbered protocol with a box per step, the constants to measure first, the
@@ -753,7 +753,7 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   p-value is shown (gssk-dia's `1 − R²` was not one).
 - The Reservoir example carries synthetic gauge readings (the run with a fixed ±4 % pattern).
 
-- **FR-EXP-001** **Repeatable experiments** (issue #101, ADR 0034). With observations
+- **FR-EXP-001** **Repeatable experiments** (issue #101, ADR 0042). With observations
   loaded, **Start experiment** (inspector, nothing selected) makes them repeat 1, with a date,
   a site label and an optional region (never an address, NFR-PRIV-002). **Add repeat (CSV)**
   adds the next repeat from its own readings. **Calibrate repeats** fits the same parameters

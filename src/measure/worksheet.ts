@@ -1,10 +1,10 @@
 /**
- * Printable worksheets (issue #99, ADR 0035). A worksheet is a LaTeX article
+ * Printable worksheets (issue #99, ADR 0043). A worksheet is a LaTeX article
  * a household or class prints, fills in by hand while measuring, and types
  * back into the studio: a header box (name, date, site), a safety box, the
  * numbered protocol with a box to tick per step, the constants to measure
  * first, the model's prediction from a run, and a blank reading table whose
- * columns and units come from the measurement method (ADR 0033).
+ * columns and units come from the measurement method (ADR 0041).
  *
  * Column widths are in cm, inside article's 11pt A4 text width (360pt,
  * size11.clo), since the emulator does not read \textwidth in a column spec.
