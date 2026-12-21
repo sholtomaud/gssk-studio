@@ -21,6 +21,7 @@ import {
   type Selection,
 } from '../../../model/ops.ts';
 import { revealNode } from '../../../model/groups.ts';
+import { blockHash, parseBlock, placeBlock } from '../../../model/blocks.ts';
 import { toggleTransaction, transactionOf } from '../../../model/transactions.ts';
 import { canonicalJson, toKernelModel } from '../../../model/kernel-json.ts';
 import { reconcileMarks } from '../../../model/provenance.ts';
@@ -382,7 +383,48 @@ export class StudioPage extends BaseComponent {
         label: `Transaction on ${edge.id}`,
       });
     };
-    grid.append(frame, sensor, transaction);
+    // Building blocks (ADR 0017): place a block file as a packed group with fresh ids.
+    const blockFile = el('input', {
+      type: 'file',
+      accept: '.json,application/json',
+      hidden: '',
+      name: 'block-file',
+    }) as HTMLInputElement;
+    blockFile.onchange = async () => {
+      const f = blockFile.files?.[0];
+      blockFile.value = '';
+      if (!f || !this.model) return;
+      try {
+        const { block, notes } = parseBlock(await f.text());
+        const { model, groupId } = placeBlock(
+          this.model,
+          block,
+          this.canvas.centre(),
+          await blockHash(block)
+        );
+        this.commit({
+          model,
+          label: `Place block ${block.name}`,
+          select: { kind: 'group', id: groupId },
+        });
+        toast(`Placed ${block.name} ${block.version}.${notes.length ? ` ${notes.join(' ')}` : ''}`);
+      } catch (err) {
+        toast(`Could not place that block: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    };
+    const blockTool = el(
+      'button',
+      {
+        type: 'button',
+        class: 'boundary-tool',
+        title: 'Place a building block from a .gssk-block.json file, as a packed group.',
+        'aria-label': 'Place block',
+      },
+      icon('block'),
+      el('span', { text: 'Block' })
+    );
+    blockTool.onclick = () => blockFile.click();
+    grid.append(frame, sensor, transaction, blockTool, blockFile);
     // Flow types (FR-EDIT-017): a click places a loose flow; a drop onto a flow sets its type.
     this.flows = new FlowPalette({
       model: () => this.model,

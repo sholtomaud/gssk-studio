@@ -128,7 +128,15 @@ import type { Issue } from '../../../model/validate.ts';
 import { TIME_UNITS } from '../../../model/units.ts';
 import { symbolIcon } from '../../symbol-icon.ts';
 import { findLoose, looseGaps } from '../../../model/flows.ts';
-import { el, formatNumber, icon, iconButton, svg, toast } from '../../ui.ts';
+import { downloadText, el, formatNumber, icon, iconButton, svg, toast } from '../../ui.ts';
+import {
+  blockFileName,
+  blockFromGroup,
+  serialiseBlock,
+  sourceCounts,
+  TRUST_TEXT,
+} from '../../../model/blocks.ts';
+import { slugify } from '../../../model/ids.ts';
 import { observationsFromCsv, observationTargets } from '../../../fit/observations.ts';
 import { isSdmxCsv, observationsFromSdmx } from '../../../fit/sdmx.ts';
 import type { EditDetail, Playback } from '../diagram-canvas/diagram-canvas.ts';
@@ -739,7 +747,86 @@ export class InspectorPanel extends BaseComponent {
         }),
         el('div', { class: 'actions' }, del)
       ),
+      this.blockSection(m, id, inside),
       this.crossingSection(m, [...flowsIn, ...flowsOut], inside)
+    );
+  }
+
+  /**
+   * A group as a building block (ADR 0017): a placed block's origin, trust,
+   * codes, ports and the sources of its inputs; and saving any group as a
+   * block file.
+   */
+  private blockSection(m: StudioModel, id: string, inside: ReadonlySet<string>): HTMLElement {
+    const g = findGroup(m, id)!;
+    const b = g._block;
+    const sub = cloneModel(m);
+    sub.nodes = m.nodes.filter((n) => inside.has(n.id));
+    sub.edges = m.edges.filter((e) => inside.has(e.origin) && inside.has(e.target));
+    const counts = sourceCounts(sub);
+    const sources = el('p', {
+      class: 'hint',
+      name: 'block-sources',
+      text: `Inputs inside: ${counts.cited} cited, ${counts.calibration} calibrated, ${counts.assumption} assumed, ${counts.unsourced} with no source.`,
+    });
+    const codes = b?.codes
+      ? Object.entries(b.codes)
+          .map(([k, v]) => `${k.toUpperCase()} ${Array.isArray(v) ? v.join(', ') : v}`)
+          .join(' · ')
+      : '';
+    const ports = (g.ports ?? []).map((p) =>
+      el('li', {
+        text: `${findNode(m, p.node)?.visual.label ?? p.node}: ${p.direction === 'both' ? 'in and out' : p.direction}${p.carrier ? `, ${p.carrier}` : ''}`,
+      })
+    );
+    let blockId = b?.id ?? slugify(g.label);
+    let version = b?.version ?? '0.1.0';
+    const save = el('button', { type: 'button', name: 'save-block', text: 'Save as block' });
+    save.title = 'Download this group as a building block file (.gssk-block.json)';
+    save.onclick = () => {
+      const cur = this._model ?? m;
+      const { block, problems } = blockFromGroup(cur, id, {
+        id: blockId.trim() || slugify(g.label),
+        version: version.trim() || '0.1.0',
+        ...(b?.codes ? { codes: b.codes } : {}),
+        ...(b?.references ? { references: b.references } : {}),
+        ...(b?.population ? { population: b.population } : {}),
+      });
+      if (problems.length) {
+        toast(`A block must stand alone. ${problems.join(' ')}`);
+        return;
+      }
+      downloadText(blockFileName(block), serialiseBlock(block));
+    };
+    return el(
+      'section',
+      { class: 'block-info' },
+      el('h3', { text: 'Building block' }),
+      b
+        ? el(
+            'div',
+            {},
+            el('p', { class: 'block-id', text: `${b.id} · version ${b.version}` }),
+            el('p', {
+              class: 'block-trust',
+              name: 'block-trust',
+              text: `Trust: ${b.trust ?? 'unchecked'}. ${TRUST_TEXT[b.trust ?? 'unchecked']}`,
+            }),
+            codes ? el('p', { class: 'hint', text: codes }) : null,
+            b.population ? el('p', { class: 'hint', text: `Studied: ${b.population}` }) : null,
+            ...(b.references ?? []).map((r) => el('p', { class: 'hint', text: r }))
+          )
+        : el('p', {
+            class: 'hint',
+            text: 'Save this group as a block file that you, or a block library, can place in other models.',
+          }),
+      ports.length
+        ? el('div', {}, el('span', { class: 'hint', text: 'Ports' }), el('ul', {}, ...ports))
+        : null,
+      sources,
+      this.textField('Block id', blockId, (v) => (blockId = v), 'block-id'),
+      this.textField('Version', version, (v) => (version = v), 'block-version'),
+      el('div', { class: 'actions' }, save)
     );
   }
 

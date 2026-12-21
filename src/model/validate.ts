@@ -17,6 +17,7 @@ import { canForceNode, forcingProblems } from './forcing.ts';
 import { convertBlocker } from './flow-forcing.ts';
 import { capacityProblems } from './capacity.ts';
 import { unitIssues } from './unit-checks.ts';
+import { portProblems } from './blocks.ts';
 import { controlsOf, type StudioModel } from './types.ts';
 
 /** An info item is neither wrong nor risky, only worth knowing (an assumed value, ADR 0016). */
@@ -373,6 +374,9 @@ export function validate(m: StudioModel): Issue[] {
 
   // Units and dimensions (issue #62): errors here block fitting, not running.
   issues.push(...unitIssues(m));
+
+  // Connections to placed building blocks (ADR 0017): ports and their carriers.
+  issues.push(...portProblems(m));
 
   // NFR-HON-002: say how much of the model rests on the assistant's guesses.
   const assumed = assumedCount(m);

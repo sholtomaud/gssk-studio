@@ -13,6 +13,7 @@ import { isFillColour } from './fill.ts';
 import { isCapacityKind } from './capacity.ts';
 import { isProvenanceBy } from './provenance.ts';
 import { uniqueId } from './ids.ts';
+import { placedBlockOf } from './block-meta.ts';
 import {
   controlsOf,
   type Point,
@@ -309,6 +310,7 @@ export function normaliseModel(raw: unknown): ParseResult {
       nodes: members,
       collapsed: rg.collapsed === true,
       ...(str(rg.parent) ? { parent: str(rg.parent) } : {}),
+      ...placedBlockOf(rg, nodeIds),
     });
   }
 
@@ -454,6 +456,11 @@ export function normaliseModel(raw: unknown): ParseResult {
         'series',
         'retrieved',
         'hash',
+        'dataset',
+        'table',
+        'url',
+        'licence',
+        'cite',
       ] as const)
         if (str(rp[f])) mark[f] = str(rp[f])!;
       provenance[k] = mark;

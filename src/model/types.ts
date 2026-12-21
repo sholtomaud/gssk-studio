@@ -133,6 +133,15 @@ export interface Provenance {
   retrieved?: string;
   /** For data: the hash of the response the values came from. */
   hash?: string;
+  /** For cited data (ADR 0017): the dataset, and the table within it. */
+  dataset?: string;
+  table?: string;
+  /** For cited data: where it can be fetched or read. */
+  url?: string;
+  /** For cited data: the licence it is published under (CC BY 4.0). */
+  licence?: string;
+  /** For a published value: the reference it is taken from (author, year, figure or table). */
+  cite?: string;
 }
 
 /** A picture of the model's own for the icon view (FR-EDIT-014): an image as a data URL. */
@@ -360,6 +369,54 @@ export interface Group {
   parent?: string;
   /** Packed: drawn as one symbol, its flows across the edge combined. */
   collapsed: boolean;
+  /** Placed from a building block (ADR 0017): where it came from, so updates can be offered. */
+  _block?: PlacedBlock;
+  /** A placed block's interface: the symbols inside that flows from outside may reach. */
+  ports?: BlockPort[];
+}
+
+/** What a placed building block remembers (ADR 0017). */
+export interface PlacedBlock {
+  id: string;
+  version: string;
+  /** SHA-256 of the block file's content, without its checks and review. */
+  hash: string;
+  /** Its declared trust level when it was placed. */
+  trust?: TrustLevel;
+  /** Its classification codes (SNA, ANZSIC, ISIC, GICS, CPC, COICOP). */
+  codes?: BlockCodes;
+  /** The references its structure and parameters come from. */
+  references?: string[];
+  /** Who its sources studied, for a block that models people (physiology). */
+  population?: string;
+}
+
+/** How far a block has earned trust (ADR 0017); each level includes the ones before it. */
+export const TRUST_LEVELS = ['unchecked', 'structural', 'runs', 'fitted', 'reviewed'] as const;
+export type TrustLevel = (typeof TRUST_LEVELS)[number];
+
+/** A symbol inside a block that flows from outside may connect to, and what they carry. */
+export interface BlockPort {
+  node: string;
+  label?: string;
+  carrier?: string;
+  direction: 'in' | 'out' | 'both';
+}
+
+/** Classification codes for a block, from the standards ADR 0015 uses (ADR 0017). */
+export interface BlockCodes {
+  /** SNA 2008 institutional sector, such as S.14 households. */
+  sna?: string;
+  /** ANZSIC 2006 industry. */
+  anzsic?: string;
+  /** ISIC Rev. 4 industry. */
+  isic?: string;
+  /** GICS sector, industry or sub-industry, for a listed company. */
+  gics?: string;
+  /** CPC products it trades. */
+  cpc?: string[];
+  /** COICOP 2018 household purposes. */
+  coicop?: string[];
 }
 
 export interface ModelConfig {

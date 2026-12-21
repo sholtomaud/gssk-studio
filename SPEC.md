@@ -495,8 +495,14 @@ Odum's diagrams zoom: a storage drawn once at one scale is many storages at the 
   Phone and internet, Living and Renewals inside it. Bills are constant flows; a renewal is
   paid from a forced source, the seller's bill due on a repeating table (FR-FRC-001, ADR 0024),
   and Renewals holds those sources too.
-- Later (M7b): save a group as a reusable symbol (a kernel `archetypes` template), and unpack a
-  built-in composite (producer, consumer) into the members the kernel runs.
+- **Building blocks** (M7b, ADR 0017): a group, selected, can be saved as a block file
+  (`.gssk-block.json`) with an id and a version; its ports are the symbols inside that flows across
+  its edge reach, each with the flow's carrier. **Block** in the palette places a block file as a
+  packed group with fresh ids that remembers where it came from (id, version, hash, trust level,
+  classification codes). The inspector shows a placed block's trust level, codes, ports and how
+  many inputs inside are cited, calibrated, assumed or have no source. A flow into a placed block
+  that misses its ports is a warning; one with the wrong carrier for its port blocks fitting.
+- Later (M7b): unpack a built-in composite (producer, consumer) into the members the kernel runs.
 
 ## 7. Simulation (FR-SIM)
 
@@ -1091,7 +1097,7 @@ See [AGENTS.md](AGENTS.md#layout).
 | M5  | Forcing functions and ensembles (§12)                                                                                                              | done                                             |
 | M6  | Opt-in services: live data sources, AI run write-up, report/PDF export (§13)                                                                       | planned                                          |
 | M7a | Zoom groups: pack and unpack symbols, nested, with combined flows (§6.1)                                                                           | done                                             |
-| M7b | Building blocks: packed groups saved as cited, tested blocks with typed ports, from a library repository (ADR 0017); unpacking built-in composites | proposed                                         |
+| M7b | Building blocks: packed groups saved as cited, tested blocks with typed ports, from a library repository (ADR 0017); unpacking built-in composites | studio part done; library and composites to come |
 | M8  | Energese SDK: builder, constructs, code generation, round trip (§9.1); code view (ADR 0013)                                                        | done                                             |
 | M9  | Repeatability index and an embeddable model viewer (docs/architecture.md)                                                                          | planned                                          |
 | M10 | Publishing: GitHub and Zenodo through a token proxy (ADR 0014)                                                                                     | planned                                          |
