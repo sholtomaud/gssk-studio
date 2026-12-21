@@ -33,6 +33,7 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
 | `src/sdk/`            | `gssk/`, the domain-neutral model builder; `energese/`, Odum's symbols as constructs, and code generation (ADR 0012). Never imports `src/app/`. |
 | `src/diagram/`        | Odum symbols as SVG and the geometry of anchors and Bézier flows.                                                                               |
 | `src/sim/`            | `gssk.ts`, the only code that touches WASM memory; `run.ts`, a whole run with sampling, manifest and diagnostics.                               |
+| `src/capsule/`        | The model capsule (ADR 0034): layout, `capsule.json`, run files, figures, reading with hash checks; folder I/O.                                 |
 | `src/viz/`            | Chart scales, series colour slots, results CSV.                                                                                                 |
 | `src/store/`          | IndexedDB with versioned migrations; the model library.                                                                                         |
 | `src/workers/`        | `sim.worker.ts` and the in-house RPC. The UI never touches WASM directly.                                                                       |

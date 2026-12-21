@@ -655,6 +655,23 @@ boundaries and layout are not in it.
 - **FR-IO-004** Export the diagram as SVG or PNG (2×): a standalone picture with the theme's
   colours written in, without editing chrome (ports, handles, selection).
 
+### 9.2 Model capsules (FR-CAP, M9, ADR 0034)
+
+- **FR-CAP-001** A capsule is a folder, or a zip of it, holding `capsule.json`, the model
+  (`model.gssk.json`), its Energese code, each observed series as `data/<id>.csv`, each run as
+  `runs/<run-id>.json` (manifest, diagnostics and every sample), each run's levels as
+  `figures/<run-id>-levels.svg`, the diagram as `figures/diagram.svg`, and each run's fit
+  statistics as `tables/<run-id>-fit.csv` (FR-FIT-001).
+- **FR-CAP-002** `capsule.json` lists every other file with its SHA-256, size, role and media
+  type, and records the capsule's id, title, licence (SPDX), authors, kernel version and SHA-256,
+  the model's kernel hash and each run. It follows `public/schemas/capsule-v1.schema.json`.
+- **FR-CAP-003** Export → Capsule (.zip), and Capsule (folder)… where the browser can write to
+  a folder. Only runs of the model as it is are included.
+- **FR-CAP-004** Import opens a capsule zip, or a capsule folder where supported. A missing or
+  changed file, a path outside the capsule, or a model or run whose hash differs from the one
+  recorded is refused, naming the file. An opened capsule shows its latest recorded run, and a
+  re-export gives back the model and every run file byte for byte.
+
 ### 9.1 Code: the Energese SDK (FR-SDK, M8)
 
 The `.gssk.json` document is the model; the diagram and TypeScript are builders of it (ADR 0011).

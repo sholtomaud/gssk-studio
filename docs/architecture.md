@@ -224,8 +224,8 @@ into a model or a paper (NFR-HON-002).
 
 ## 11. Open questions
 
-1. Should the capsule be its own file format (a zip of a fixed layout) or a directory convention
-   in a repository? A directory is easier to review in git; a zip is easier to deposit and embed.
+1. ~~Should the capsule be its own file format (a zip of a fixed layout) or a directory convention
+   in a repository?~~ Decided: a directory that zips (ADR 0034, issue #95).
 2. R3 tolerance: when the kernel build changes, what counts as a match? Proposal: an exact match
    on the same SHA-256; on another build, a relative tolerance stated in the capsule.
 3. Do domain libraries need to say which kernel types they emit, so the viewer can refuse a
