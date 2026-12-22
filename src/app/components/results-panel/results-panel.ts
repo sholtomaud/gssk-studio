@@ -32,6 +32,12 @@ import {
   type Pulses,
 } from '../../../viz/pulses.ts';
 import { timeUnitOf } from '../../../model/units.ts';
+import {
+  emergyReport,
+  INDEX_CITATION,
+  INDEX_DEFINITIONS,
+  type EmergyReport,
+} from '../../../model/emergy/indices.ts';
 import { downloadText, el, formatNumber, icon, iconButton, svg } from '../../ui.ts';
 import type { Playback } from '../diagram-canvas/diagram-canvas.ts';
 import style from './results-panel.css?raw';
@@ -107,7 +113,7 @@ export class ResultsPanel extends BaseComponent {
   private readonly slots = new SlotAssigner();
   private sample = 0;
   /** What the plot area shows: the chart, its numbers, or fit to observations. */
-  private view: 'chart' | 'table' | 'fit' | 'sens' = 'chart';
+  private view: 'chart' | 'table' | 'fit' | 'sens' | 'emergy' = 'chart';
   /** Elasticities for the current run, once asked for (FR-SEN-001). */
   private sens: { result: RunResult; key: string; data: Elasticity[] | string } | null = null;
   /** The request in flight, so a redraw does not ask twice. */
@@ -138,6 +144,7 @@ export class ResultsPanel extends BaseComponent {
   private baselineBtn!: HTMLButtonElement;
   private fitBtn!: HTMLButtonElement;
   private sensBtn!: HTMLButtonElement;
+  private emergyBtn!: HTMLButtonElement;
   /** A kept run, drawn dashed under the current one (FR-RES-006). */
   private baseline: RunResult | null = null;
   /** The model being edited, for its currencies and exchange rates (issue #72). */
@@ -167,6 +174,9 @@ export class ResultsPanel extends BaseComponent {
     this.sensBtn = iconButton('sliders', 'Sensitivity to rates');
     this.sensBtn.setAttribute('aria-pressed', 'false');
     this.sensBtn.onclick = () => this.setView(this.view === 'sens' ? 'chart' : 'sens');
+    this.emergyBtn = iconButton('sun', 'Emergy and sustainability indices');
+    this.emergyBtn.setAttribute('aria-pressed', 'false');
+    this.emergyBtn.onclick = () => this.setView(this.view === 'emergy' ? 'chart' : 'emergy');
     this.baselineBtn = iconButton('pin', 'Keep this run as a baseline to compare against');
     this.baselineBtn.setAttribute('aria-pressed', 'false');
     this.baselineBtn.onclick = () => {
@@ -231,6 +241,7 @@ export class ResultsPanel extends BaseComponent {
         this.ensBtn,
         this.fitBtn,
         this.sensBtn,
+        this.emergyBtn,
         this.tableBtn,
         this.csvBtn
       )
@@ -505,9 +516,10 @@ export class ResultsPanel extends BaseComponent {
     );
   }
 
-  private setView(v: 'chart' | 'table' | 'fit' | 'sens'): void {
+  private setView(v: 'chart' | 'table' | 'fit' | 'sens' | 'emergy'): void {
     this.view = v;
     this.sensBtn.setAttribute('aria-pressed', String(v === 'sens'));
+    this.emergyBtn.setAttribute('aria-pressed', String(v === 'emergy'));
     this.tableBtn.setAttribute('aria-pressed', String(v === 'table'));
     this.fitBtn.setAttribute('aria-pressed', String(v === 'fit'));
     this.drawPlot();
@@ -762,6 +774,7 @@ export class ResultsPanel extends BaseComponent {
     if (this.view === 'table') return this.drawTable(r, series);
     if (this.view === 'fit') return this.drawFit(r);
     if (this.view === 'sens') return this.drawSensitivity(r, series);
+    if (this.view === 'emergy') return this.drawEmergy(r);
     const W = this.plot.clientWidth;
     const H = this.plot.clientHeight;
     if (W < 50 || H < 50) return;
@@ -1149,6 +1162,153 @@ export class ResultsPanel extends BaseComponent {
     });
     hit.addEventListener('click', (ev) => this.seek(nearest(ev.clientX)));
     this.plot.append(root, tip);
+  }
+
+  /**
+   * Emergy by Odum's algebra on the run's last sample (issue #35, ADR 0046),
+   * with the sustainability indices, their definitions and the run they came
+   * from (NFR-HON-001). The kernel's own quality pass is not shown: it does
+   * not follow the algebra yet (K-18).
+   */
+  private drawEmergy(r: RunResult): void {
+    const m = this.money;
+    let rep: EmergyReport | null = null;
+    let failure = '';
+    try {
+      rep = m ? emergyReport(m, r) : null;
+    } catch (e) {
+      failure = (e as Error).message;
+    }
+    const wrap = el('div', { class: 'emergy-view table-wrap' });
+    this.plot.append(wrap);
+    if (!rep) {
+      wrap.append(
+        el('p', {
+          class: 'empty',
+          text:
+            failure ||
+            'No emergy yet: give a source or constant a transformity (in its inspector) and run again.',
+        })
+      );
+      return;
+    }
+    const fmt = (x: number | undefined) => (x === undefined ? '—' : formatNumber(x));
+    const label = (id: string) => m?.nodes.find((n) => n.id === id)?.visual.label ?? id;
+    const edge = (id: string) => {
+      const e = m?.edges.find((x) => x.id === id);
+      return e ? `${label(e.origin)} → ${label(e.target)}` : id;
+    };
+    const ix = rep.indices;
+    const rows: [string, number | undefined, string][] = [
+      ['R renewable', ix.R, 'sej per time unit'],
+      ['N local non-renewable', ix.N, 'sej per time unit'],
+      ['F purchased', ix.F, 'sej per time unit'],
+      ['Y = R + N + F', ix.Y, 'sej per time unit'],
+      ...(Object.keys(INDEX_DEFINITIONS) as (keyof typeof INDEX_DEFINITIONS)[]).map(
+        (k) =>
+          [k === 'renewableFraction' ? '%R' : k, ix[k], INDEX_DEFINITIONS[k]] as [
+            string,
+            number | undefined,
+            string,
+          ]
+      ),
+    ];
+    const notes: string[] = [];
+    if (rep.missing.length)
+      notes.push(`No transformity, not counted: ${rep.missing.map(label).join(', ')}.`);
+    if (rep.unclassified.length)
+      notes.push(
+        `Not marked R, N or F, left out of the indices: ${rep.unclassified.map(label).join(', ')}.`
+      );
+    for (const h of rep.hierarchy)
+      notes.push(
+        `${label(h.node)}: its product’s transformity is below its main input’s (energy hierarchy).`
+      );
+    wrap.append(
+      el('h3', { text: `Sustainability indices at t = ${formatNumber(rep.t)}` }),
+      el(
+        'table',
+        { class: 'indices' },
+        el(
+          'tbody',
+          {},
+          ...rows.map(([k, v, d]) =>
+            el(
+              'tr',
+              { 'data-index': k },
+              el('th', { text: k }),
+              el('td', { text: fmt(v) }),
+              el('td', { class: 'def', text: d })
+            )
+          )
+        )
+      ),
+      ...notes.map((t) => el('p', { class: 'hint', text: t })),
+      el('h3', { text: 'Emergy per flow' }),
+      el(
+        'table',
+        { class: 'emergy-flows' },
+        el(
+          'thead',
+          {},
+          el(
+            'tr',
+            {},
+            el('th', { text: 'Flow' }),
+            el('th', { text: 'J' }),
+            el('th', { text: 'Emergy' }),
+            el('th', { text: 'Transformity' })
+          )
+        ),
+        el(
+          'tbody',
+          {},
+          ...rep.flows.map((f) =>
+            el(
+              'tr',
+              { 'data-flow': f.id },
+              el('td', { text: edge(f.id), title: f.id }),
+              el('td', { text: fmt(f.J) }),
+              el('td', { text: fmt(f.emergy) }),
+              el('td', { text: fmt(f.transformity) })
+            )
+          )
+        )
+      ),
+      el('h3', { text: 'Transformity of each unit' }),
+      el(
+        'table',
+        { class: 'emergy-nodes' },
+        el(
+          'thead',
+          {},
+          el(
+            'tr',
+            {},
+            el('th', { text: 'Unit' }),
+            el('th', { text: 'Emergy in' }),
+            el('th', { text: 'Transformity' })
+          )
+        ),
+        el(
+          'tbody',
+          {},
+          ...rep.nodes.map((n) =>
+            el(
+              'tr',
+              { 'data-node': n.id },
+              el('td', { text: n.label }),
+              el('td', { text: fmt(n.emergy) }),
+              el('td', { text: fmt(n.transformity) })
+            )
+          )
+        )
+      ),
+      el('p', {
+        class: 'hint provenance',
+        text: `By Odum’s emergy algebra (ADR 0046) on this run’s flows at its last sample, read as steady; indices after ${INDEX_CITATION}. Run: kernel ${r.manifest.kernelVersion}, model ${r.manifest.modelHash.slice(0, 12)}, ${r.manifest.method}, dt ${r.manifest.dt}.`,
+      })
+    );
   }
 
   /** Elasticity of each charted series to each rate (FR-SEN-001). */

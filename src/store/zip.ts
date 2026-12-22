@@ -20,9 +20,11 @@ export function crc32(bytes: Uint8Array): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
+/** A file to zip: text (written as UTF-8) or bytes, such as a PNG. */
 export interface ZipEntry {
   name: string;
-  text: string;
+  text?: string;
+  bytes?: Uint8Array;
   date?: Date;
 }
 
@@ -57,7 +59,7 @@ export function zipFiles(entries: readonly ZipEntry[]): Uint8Array {
   let offset = 0;
   entries.forEach((e, i) => {
     const name = enc.encode(names[i] ?? e.name);
-    const data = enc.encode(e.text);
+    const data = e.bytes ?? enc.encode(e.text ?? '');
     const crc = crc32(data);
     const { time, date } = dosTime(e.date ?? new Date());
     const local = new Uint8Array(30 + name.length);
@@ -108,6 +110,75 @@ export function zipFiles(entries: readonly ZipEntry[]): Uint8Array {
   for (const p of [...parts, ...central, end]) {
     out.set(p, at);
     at += p.length;
+  }
+  return out;
+}
+
+export class ZipFormatError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ZipFormatError';
+  }
+}
+
+/** Inflate raw DEFLATE data with the platform's own decompressor (browsers and Node 22). */
+async function inflateRaw(bytes: Uint8Array): Promise<Uint8Array> {
+  const stream = new Blob([bytes as BlobPart])
+    .stream()
+    .pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/**
+ * Read a ZIP file's entries by name (issue #95): stored entries as written
+ * above, and deflated ones as other tools write them. Folders are skipped;
+ * a CRC mismatch, an encrypted entry or another method is refused.
+ */
+export async function unzipFiles(zip: Uint8Array): Promise<Map<string, Uint8Array>> {
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  let end = -1;
+  for (let i = zip.length - 22; i >= Math.max(0, zip.length - 22 - 0xffff); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      end = i;
+      break;
+    }
+  }
+  if (end < 0) throw new ZipFormatError('Not a zip file: no end-of-directory record.');
+  const count = view.getUint16(end + 10, true);
+  let at = view.getUint32(end + 16, true);
+  const dec = new TextDecoder();
+  const out = new Map<string, Uint8Array>();
+  for (let i = 0; i < count; i++) {
+    if (at + 46 > zip.length || view.getUint32(at, true) !== 0x02014b50) {
+      throw new ZipFormatError('Damaged zip file: a directory entry is missing.');
+    }
+    const flags = view.getUint16(at + 8, true);
+    const method = view.getUint16(at + 10, true);
+    const crc = view.getUint32(at + 16, true);
+    const packed = view.getUint32(at + 20, true);
+    const size = view.getUint32(at + 24, true);
+    const nameLen = view.getUint16(at + 28, true);
+    const extraLen = view.getUint16(at + 30, true);
+    const commentLen = view.getUint16(at + 32, true);
+    const offset = view.getUint32(at + 42, true);
+    const name = dec.decode(zip.subarray(at + 46, at + 46 + nameLen));
+    at += 46 + nameLen + extraLen + commentLen;
+    if (name.endsWith('/')) continue;
+    if (flags & 1) throw new ZipFormatError(`${name} is encrypted.`);
+    if (offset + 30 > zip.length || view.getUint32(offset, true) !== 0x04034b50) {
+      throw new ZipFormatError(`Damaged zip file: ${name} is missing.`);
+    }
+    const start =
+      offset + 30 + view.getUint16(offset + 26, true) + view.getUint16(offset + 28, true);
+    const raw = zip.subarray(start, start + packed);
+    let data: Uint8Array;
+    if (method === 0) data = raw.slice();
+    else if (method === 8) data = await inflateRaw(raw);
+    else throw new ZipFormatError(`${name} uses a compression method this app cannot read.`);
+    if (data.length !== size || crc32(data) !== crc) {
+      throw new ZipFormatError(`Damaged zip file: ${name} fails its checksum.`);
+    }
+    out.set(name, data);
   }
   return out;
 }

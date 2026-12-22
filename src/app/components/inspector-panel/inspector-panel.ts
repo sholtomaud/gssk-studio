@@ -125,6 +125,16 @@ import {
   controlsOf,
 } from '../../../model/types.ts';
 import type { Issue } from '../../../model/validate.ts';
+import { checkInteraction, MECHANISMS } from '../../../model/interactions/check.ts';
+import { setMechanism } from '../../../model/processes.ts';
+import {
+  type BranchMode,
+  type EmergyClass,
+  MECHANISM_CLASSES,
+  type MechanismClass,
+} from '../../../model/types.ts';
+import { emergyInUse } from '../../../model/emergy/model.ts';
+import { presetSource, TRANSFORMITY_PRESETS } from '../../../model/emergy/transformities.ts';
 import { TIME_UNITS } from '../../../model/units.ts';
 import { symbolIcon } from '../../symbol-icon.ts';
 import { findLoose, looseGaps } from '../../../model/flows.ts';
@@ -137,6 +147,10 @@ import {
   TRUST_TEXT,
 } from '../../../model/blocks.ts';
 import { slugify } from '../../../model/ids.ts';
+import '../readings-dialog/readings-dialog.ts';
+import type { ReadingsDialog } from '../readings-dialog/readings-dialog.ts';
+import '../experiment-section/experiment-section.ts';
+import type { ExperimentSection } from '../experiment-section/experiment-section.ts';
 import { observationsFromCsv, observationTargets } from '../../../fit/observations.ts';
 import {
   importMeasures,
@@ -161,6 +175,7 @@ import {
 } from '../../../model/pattern.ts';
 import { SYMBOL_SCALE } from '../../../diagram/geometry.ts';
 import { kernelHash, toKernelModel } from '../../../model/kernel-json.ts';
+import { equationsDocument } from '../../../model/equations.ts';
 import {
   addControl,
   describeProcess,
@@ -634,6 +649,7 @@ export class InspectorPanel extends BaseComponent {
           'add-control'
         )
       ),
+      this.mechanismSection(m, pr),
       el(
         'section',
         {},
@@ -647,6 +663,68 @@ export class InspectorPanel extends BaseComponent {
           : [el('p', { class: 'hint', text: 'Its pathways appear once it is wired.' })]),
         el('div', { class: 'actions' }, del)
       )
+    );
+  }
+
+  /**
+   * How a process makes its product, and the interaction checks on it
+   * (issue #75): an energy donor, the mechanism's conditions, mass and energy
+   * balance and the second law, each passed, warned or failed with its reason.
+   */
+  private mechanismSection(m: StudioModel, pr: Process): HTMLElement {
+    const cur = () => this._model ?? m;
+    const mech = pr.mechanism;
+    const results = pr.input && pr.target ? checkInteraction(m, pr) : [];
+    const mark = { pass: '✓', warn: '!', fail: '✗' } as const;
+    const word = { pass: 'Passes', warn: 'Warns', fail: 'Fails' } as const;
+    const title: Record<string, string> = {
+      donor: 'Energy donor',
+      mechanism: 'Mechanism',
+      mass: 'Mass',
+      energy: 'Energy',
+      'second-law': 'Second law',
+      hierarchy: 'Hierarchy',
+    };
+    return el(
+      'section',
+      { class: 'mechanism' },
+      el('h3', { text: 'Mechanism and checks' }),
+      this.selectField<MechanismClass>(
+        'Mechanism',
+        mech?.class ?? '',
+        [
+          { value: '', label: '— not named —' },
+          ...MECHANISM_CLASSES.map((c) => ({ value: c, label: MECHANISMS[c].title })),
+        ],
+        (v) => {
+          this.emit(setMechanism(cur(), pr.id, v || undefined), 'Mechanism');
+          this.renderForm(true);
+        },
+        'mechanism'
+      ),
+      mech
+        ? this.textField(
+            'Citation',
+            mech.citation ?? '',
+            (v) => this.emit(setMechanism(cur(), pr.id, mech.class, v), 'Citation', 'citation'),
+            'citation'
+          )
+        : null,
+      results.length
+        ? el(
+            'ul',
+            { class: 'checks' },
+            ...results.map((r) =>
+              el(
+                'li',
+                { class: `check ${r.status}`, 'data-check': r.check },
+                el('span', { class: 'mark', 'aria-label': word[r.status], text: mark[r.status] }),
+                el('span', { class: 'name', text: title[r.check] ?? r.check }),
+                el('span', { class: 'why', text: r.reason })
+              )
+            )
+          )
+        : el('p', { class: 'hint', text: 'Checks run once it has a main input and a product.' })
     );
   }
 
@@ -1096,6 +1174,48 @@ export class InspectorPanel extends BaseComponent {
     return el('div', { class: 'actions' }, b);
   }
 
+  /** The model's equations as LaTeX, stamped with its hash (issue #111). */
+  private equationsButton(m: StudioModel): HTMLElement {
+    const b = el('button', { type: 'button', name: 'equations', text: 'See the equations' });
+    b.onclick = () => {
+      const pre = el('pre', { class: 'json latex', tabindex: '0', text: '…' });
+      let text = '';
+      void kernelHash(m).then((hash) => {
+        text = equationsDocument(m, hash);
+        pre.textContent = text;
+      });
+      const copy = el('button', { type: 'button', text: 'Copy LaTeX' });
+      copy.onclick = () =>
+        void navigator.clipboard?.writeText(text).then(
+          () => toast('Copied the equations as LaTeX.'),
+          () => toast('Could not copy; select the text instead.')
+        );
+      const close = iconButton('x', 'Close');
+      const dialog = el(
+        'dialog',
+        { class: 'kernel-json equations', 'aria-label': 'The model’s equations' },
+        el(
+          'header',
+          {},
+          el('h2', { text: 'The model’s equations' }),
+          el('span', { class: 'spacer' }),
+          copy,
+          close
+        ),
+        el('p', {
+          class: 'hint',
+          text: 'One balance per stock and each flow from its logic, written from what the kernel runs, with a table of every symbol. Standard LaTeX: amsmath and booktabs.',
+        }),
+        pre
+      );
+      close.onclick = () => dialog.close();
+      dialog.addEventListener('close', () => dialog.remove());
+      this.form.append(dialog);
+      dialog.showModal();
+    };
+    return el('div', { class: 'actions' }, b);
+  }
+
   /** Several symbols: align, distribute, delete (FR-EDIT-011, FR-EDIT-012). */
   private multiForm(m: StudioModel, ids: string[]): void {
     const cur = () => this._model ?? m;
@@ -1231,7 +1351,8 @@ export class InspectorPanel extends BaseComponent {
           class: 'hint',
           text: `${m.nodes.length} symbols · ${m.edges.length} flows. Select a symbol or flow to edit it.`,
         }),
-        this.kernelButton(m, 'See what the kernel runs')
+        this.kernelButton(m, 'See what the kernel runs'),
+        this.equationsButton(m)
       ),
       el(
         'section',
@@ -1296,6 +1417,7 @@ export class InspectorPanel extends BaseComponent {
       this.carriersSection(m),
       this.ratesSection(m),
       this.observationsSection(m),
+      this.experimentSection(),
       ...(iconsOf(m).length ? [this.iconsSection(m)] : [])
     );
   }
@@ -1592,6 +1714,98 @@ export class InspectorPanel extends BaseComponent {
   }
 
   /** What flows carry (FR-TYP-001): picked from the model's carriers, or typed. */
+  /**
+   * Emergy (issues #35, #76): a source's or constant's transformity, from a
+   * cited preset or typed, with where it comes from and whether it is
+   * renewable, local or purchased; a unit's branching once emergy is in use.
+   */
+  private emergySection(
+    m: StudioModel,
+    n: ModelNode,
+    patch: (label: string, field: string, f: (x: ModelNode) => void) => void
+  ): HTMLElement | null {
+    const source = n.type === 'source' || n.type === 'constant';
+    if (!source) {
+      if (!emergyInUse(m) || n.type === 'sink') return null;
+      return el(
+        'section',
+        { class: 'emergy' },
+        el('h3', { text: 'Emergy' }),
+        this.selectField<BranchMode>(
+          'Its products are',
+          n.output_mode ?? '',
+          [
+            { value: '', label: '— not said (a split) —' },
+            { value: 'partition', label: 'A split: emergy divided by energy' },
+            { value: 'replicate', label: 'Co-products: each carries all of it' },
+          ],
+          (v) =>
+            patch('Branching', 'output_mode', (x) =>
+              v ? (x.output_mode = v) : delete x.output_mode
+            ),
+          'output-mode'
+        )
+      );
+    }
+    const preset = el('select', { name: 'transformity-preset' });
+    preset.append(
+      el('option', { value: '', text: '— from a table —' }),
+      ...TRANSFORMITY_PRESETS.map((p) =>
+        el('option', { value: p.id, text: `${p.label}, ${formatNumber(p.value)} ${p.unit}` })
+      )
+    );
+    preset.onchange = () => {
+      const p = TRANSFORMITY_PRESETS.find((x) => x.id === preset.value);
+      if (!p) return;
+      patch(`Transformity: ${p.label}`, 'quality_input', (x) => {
+        x.quality_input = p.value;
+        x._quality_source = presetSource(p);
+      });
+      this.renderForm(true);
+    };
+    return el(
+      'section',
+      { class: 'emergy' },
+      el('h3', { text: 'Emergy' }),
+      this.numberField(
+        'Transformity (sej per unit)',
+        n.quality_input,
+        (v) =>
+          patch('Transformity', 'quality_input', (x) => {
+            if (v === undefined || v < 0) {
+              delete x.quality_input;
+              delete x._quality_source;
+            } else {
+              if (x.quality_input !== v) delete x._quality_source;
+              x.quality_input = v;
+            }
+          }),
+        { optional: true, name: 'quality_input' }
+      ),
+      el('label', {}, 'Preset', preset),
+      n._quality_source
+        ? el('p', { class: 'hint', 'data-role': 'quality-source', text: n._quality_source })
+        : n.quality_input !== undefined
+          ? el('p', { class: 'hint warn-text', text: 'Typed: say where it comes from.' })
+          : null,
+      this.selectField<EmergyClass>(
+        'Kind of emergy',
+        n._emergy_class ?? '',
+        [
+          { value: '', label: '— not said —' },
+          { value: 'R', label: 'R: renewable' },
+          { value: 'N', label: 'N: local non-renewable' },
+          { value: 'F', label: 'F: purchased' },
+        ],
+        (v) =>
+          patch('Kind of emergy', '_emergy_class', (x) =>
+            v ? (x._emergy_class = v) : delete x._emergy_class
+          ),
+        'emergy-class'
+      )
+    );
+  }
+
   private carrierField(
     m: StudioModel,
     value: string | undefined,
@@ -2265,6 +2479,18 @@ export class InspectorPanel extends BaseComponent {
     );
   }
 
+  /** Repeats of an experiment, each calibrated on its own readings (issue #101). */
+  private experimentSection(): HTMLElement {
+    const sec = document.createElement('experiment-section') as ExperimentSection;
+    sec.current = () => this._model;
+    sec.onEdit = (model, label) => {
+      this.emit(model, label);
+      this.renderForm(true);
+    };
+    sec.render();
+    return sec;
+  }
+
   /** Observed data to fit runs against (FR-OBS-001). */
   private observationsSection(m: StudioModel): HTMLElement {
     const cur = () => this._model ?? m;
@@ -2279,6 +2505,21 @@ export class InspectorPanel extends BaseComponent {
     importBtn.title =
       'A CSV of observations; with a placed block, also its .provenance.json sidecar (issue #46)';
     importBtn.onclick = () => file.click();
+    // Issues #99 and #100: a worksheet out, raw readings back in through a measurement method.
+    const enter = el('button', { type: 'button' }, icon('table'), 'Enter readings…');
+    enter.onclick = () => {
+      const host = this.closest('studio-page') ?? document.body;
+      let dlg = host.querySelector<ReadingsDialog>(':scope > readings-dialog');
+      if (!dlg) {
+        dlg = document.createElement('readings-dialog') as ReadingsDialog;
+        host.append(dlg);
+      }
+      dlg.onApply = (next, label) => {
+        this.emit(next, label);
+        this.renderForm(true);
+      };
+      dlg.open(cur());
+    };
     file.onchange = async () => {
       const files = [...(file.files ?? [])];
       file.value = '';
@@ -2379,7 +2620,7 @@ export class InspectorPanel extends BaseComponent {
             class: 'hint',
             text: 'Import a CSV of measured data: model time in the first column, one series per column. Headings that match a symbol are compared with it.',
           }),
-      el('div', { class: 'actions' }, importBtn, file)
+      el('div', { class: 'actions' }, importBtn, enter, file)
     );
   }
 
@@ -2599,6 +2840,7 @@ export class InspectorPanel extends BaseComponent {
               ),
             ]
           : []),
+      ...[this.emergySection(m, n, patch)].filter((x): x is HTMLElement => x !== null),
       el(
         'section',
         {},
