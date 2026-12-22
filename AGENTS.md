@@ -10,8 +10,9 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
    do it in `src/model/kernel-json.ts`, test it, and file it in SPEC §17.
 2. **No silent network** (NFR-PRIV-003). No third-party scripts, analytics or runtime CDN loads.
    The build's CSP `connect-src` is `'self'` plus the assistant's providers in
-   `ALLOWED_ORIGINS` (`src/assistant/egress.ts`, ADR 0016), called only after the person turns
-   the assistant on and agrees to each call. E2e tests assert the list, and that nothing leaves
+   `ALLOWED_ORIGINS` (`src/assistant/egress.ts`, ADR 0016): the assistant's providers and the
+   data sources' origins (ADR 0040), each called only after the person turns it on and agrees
+   to each call. E2e tests assert the list, and that nothing leaves
    the origin otherwise.
 3. **GSSK is pinned and unmodified** (NFR-KER-001). Never edit `vendor/gssk/`. Upgrade with
    `npm run gssk:update -- <dist-commit>` in its own PR.
@@ -32,6 +33,7 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
 | `src/code/`           | The code view's DOM-free parts: the virtual project, the SDK's declaration files, diagnostics, module linking, running a script (ADR 0013).     |
 | `src/sdk/`            | `gssk/`, the domain-neutral model builder; `energese/`, Odum's symbols as constructs, and code generation (ADR 0012). Never imports `src/app/`. |
 | `src/diagram/`        | Odum symbols as SVG and the geometry of anchors and Bézier flows.                                                                               |
+| `src/data/`           | Data sources (ADR 0040): the registry, adapters, the data egress gate, series checks and the cache logic.                                       |
 | `src/sim/`            | `gssk.ts`, the only code that touches WASM memory; `run.ts`, a whole run with sampling, manifest and diagnostics.                               |
 | `src/capsule/`        | The model capsule (ADR 0034): layout, `capsule.json`, run files, figures, reading with hash checks; folder I/O.                                 |
 | `src/card/`           | The model card (issue #65): built from the model and its runs; Markdown, HTML, JSON and the bundle.                                             |
