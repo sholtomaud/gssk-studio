@@ -38,7 +38,7 @@ The WASM kernel gives no gradients (K-6 is unreliable), so HMC/NUTS is out for n
 
 ## Consequences
 
-- Sampling runs in the one sim worker; on the pool (#59, ADR 0033) the chains are independent
+- Sampling runs in the one sim worker; on the pool (#59, ADR 0048) the chains are independent
   and parallel.
 - Pair plots, applying posterior medians to the model, and using posterior draws in forecasts
   (#64) are follow-ups.
