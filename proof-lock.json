@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "4e05cff3d99f9090af679fc9f3da5f54ec453f8f2ed5133cc341ba0b8caf72d6",
+  "rootSha256": "9cfa86f783626cb2009f22ed5edee372490c9a75c4338f320717d4032370b75c",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -26,7 +26,7 @@
     {
       "path": "package.json#scripts",
       "zone": "harness",
-      "sha256": "5280b772952f8457bf5824c6aba9557200be45bce30563240146625b351e1498"
+      "sha256": "c38efe022982cf71ea3c695ae067e9e02baf63441b2c285b0389a0733c6a605a"
     },
     {
       "path": "playwright.config.ts",
@@ -36,7 +36,7 @@
     {
       "path": "scripts/bundle-size.ts",
       "zone": "harness",
-      "sha256": "8c00771f7cd66efd120f58d52c80a231e479f207fe7ab7414218dd49861f78a2"
+      "sha256": "c3230b92baf30153b9fc658046b2f2ee8e266c374ab42eba2bd8b9958f66bb1d"
     },
     {
       "path": "scripts/gssk-verify.ts",
@@ -342,6 +342,11 @@
       "path": "tests/e2e/worksheet.spec.ts",
       "zone": "tests",
       "sha256": "d5ea1f3897087eaabd0afaa5691c50647a0a052a3253387bbb0454b4daaad6b3"
+    },
+    {
+      "path": "tests/e2e/write.spec.ts",
+      "zone": "tests",
+      "sha256": "7840a71f287c0356de4f192d95482403297403173096a7dbebe858292c8623ed"
     },
     {
       "path": "tests/kernel/__snapshots__/run.test.ts.snap",
@@ -684,6 +689,11 @@
       "sha256": "5142f4d9e900c9e1b12c181be6530461f350f6d1f02c7b68edc70207cd665886"
     },
     {
+      "path": "tests/unit/document.test.ts",
+      "zone": "tests",
+      "sha256": "6620c002c2401d9e646b941a37aca7edc52cef5e3c55d9eeba739b87339244d6"
+    },
+    {
       "path": "tests/unit/emergy-algebra.test.ts",
       "zone": "tests",
       "sha256": "ba4ad1b35eca5ae08f92755574bcdce4ceba8b3038fb835b7f8a0c8c002f0d55"
@@ -697,6 +707,11 @@
       "path": "tests/unit/emergy-model.test.ts",
       "zone": "tests",
       "sha256": "d68731109095a54a4d0bfb09e0e869c0350a663fb4921fbe310ca866f1de8558"
+    },
+    {
+      "path": "tests/unit/emulator-pin.test.ts",
+      "zone": "tests",
+      "sha256": "4bc0e496b02cc8aa05922fee4909bf89246f9f68c1b61988bc54decf10b65eec"
     },
     {
       "path": "tests/unit/energese.test.ts",
@@ -981,7 +996,7 @@
     {
       "path": "vite.config.ts",
       "zone": "harness",
-      "sha256": "73b177faac4d35599ad8d9787d33dd81bbf098d6860b12c537adebcbc8433875"
+      "sha256": "ad590878efe32ed1637aa67a387ad5f6a371f55c6fc01094d9c30c44eb638e50"
     }
   ]
 }
