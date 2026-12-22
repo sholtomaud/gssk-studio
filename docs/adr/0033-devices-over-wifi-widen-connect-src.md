@@ -16,7 +16,7 @@ providers (ADR 0016); a meta CSP cannot be widened at runtime.
 
 1. **connect-src gains exactly `ws://*.local:*`** (`DEVICE_ORIGINS`, `src/devices/websocket.ts`),
    kept apart from the assistant's `ALLOWED_ORIGINS` so the assistant gains nothing. A device
-   announces `<name>.local` by mDNS and serves the line protocol (ADR 0031) on a WebSocket, on
+   announces `<name>.local` by mDNS and serves the line protocol (ADR 0045) on a WebSocket, on
    port 81 by default.
 2. **IP literals are not listed.** A CSP cannot express "any private address", and listing a
    range would let the page reach a router's admin page. People type the `.local` name.
@@ -30,7 +30,7 @@ providers (ADR 0016); a meta CSP cannot be widened at runtime.
    the local-network permission; when it is denied, it connects to nothing and says how to
    allow it again (site settings, Local network access, Allow). A failed connection explains
    what to check (same Wi-Fi, the permission). The device's address is remembered in
-   `localStorage` as a preference; readings follow ADR 0031.
+   `localStorage` as a preference; readings follow ADR 0045.
 6. **Messages**: a text message holds whole lines (a missing final newline is added); a binary
    message is part of the byte stream and goes through the framer.
 
