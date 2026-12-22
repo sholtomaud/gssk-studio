@@ -654,7 +654,7 @@ boundaries and layout are not in it.
   (ADR 0006).
 - **FR-IO-004** Export the diagram as SVG or PNG (2×): a standalone picture with the theme's
   colours written in, without editing chrome (ports, handles, selection).
-- **FR-IO-005** The model's equations in standard LaTeX (issue #111, `src/model/equations.ts`):
+- **FR-IO-006** The model's equations in standard LaTeX (issue #111, `src/model/equations.ts`):
   one `align` balance per stock, labelled `eq:<stock id>`, each flow written from its logic
   (the kernel schema's EdgeLogic formulas), switches as k·s·Q with their on/off state s,
   composites' respiration and metabolism, forcing waveforms as functions of t, initial levels,
