@@ -25,7 +25,7 @@ import {
 } from '../../src/model/billing.ts';
 import { parseModel, serialiseModel } from '../../src/model/io.ts';
 import { canonicalJson, toKernelModel } from '../../src/model/kernel-json.ts';
-import type { StudioModel, Tariff } from '../../src/model/types.ts';
+import type { Forcing, StudioModel, Tariff } from '../../src/model/types.ts';
 import { validate } from '../../src/model/validate.ts';
 
 const V = { x: 0, y: 0 };
@@ -219,6 +219,20 @@ describe('the kernel form of a bill (ADR 0032)', () => {
       terms: 0.5,
       tariff: 'flat',
     });
+  });
+
+  it('starts a run after a tariff change at the changed price, with rising times', () => {
+    let m = addTariff(base(), {
+      ...flat,
+      seller: 'retailer',
+      fixed: 0.5,
+      changes: [{ from: 6, usage: [{ price: 3.5 }], fixed: 1 }],
+    }).model;
+    m = setBilling(m, 'supply', { period: 3, first: 3, terms: 0.5 });
+    m.config = { ...m.config, t_start: 8, t_end: 20 };
+    const k = toKernelModel(m);
+    const price = k.nodes.find((n) => n.id === 'bill__price')!.forcing as Forcing;
+    expect([price.times, price.values]).toEqual([[8], [3.5]]);
   });
 });
 

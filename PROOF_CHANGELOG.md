@@ -202,12 +202,32 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Previous Attestation:** `0369d71c241fcb7467af2a47ef5933cbdbf06d29ef7da1990d3657f7eca7232b`
 - **Attestation SHA-256:** `098f13df7a718f4205b541f9a66f9af51b26a4d05bced71d9c510213b8af8e81`
 
-## 2026-12-21T22:29:58Z — `a72e015` (PASS)
+## 2026-12-21T12:29:28Z — `4e82058` (PASS)
 
-- **Commit:** `a72e015`
-- **Timestamp:** `2026-12-21T22:29:58Z`
-- **Proof Lock Root SHA-256:** `ddaafaa8d7d8d177274ec7d0a2c55fe7f1c5dd181cd1ede5e3896a8bdd7f2ef1`
+- **Commit:** `4e82058`
+- **Timestamp:** `2026-12-21T12:29:28Z`
+- **Proof Lock Root SHA-256:** `d0ed9437ec2f83cf92b276a06bec29325cfb9375da11532743001f7af8a1ac11`
 - **Verdict:** `PASS`
-- **Summary:** Re-seal for #67, #79, #80: new example adds a run snapshot entry and the example count in shell.spec.ts goes to 15; new test files added
+- **Summary:** Seal the capsule tests (#95): tests/unit/capsule.test.ts, tests/kernel/capsule.test.ts, tests/e2e/capsule.spec.ts; also seals pulses.spec.ts and flow-totals.test.ts, added on main by #120 without a re-seal
 - **Previous Attestation:** `098f13df7a718f4205b541f9a66f9af51b26a4d05bced71d9c510213b8af8e81`
-- **Attestation SHA-256:** `10da466bc9173f4fd33775523f94bbd4c855fa24d4537bcb23ddb97023ecf24b`
+- **Attestation SHA-256:** `1044da9d5d298d357065dba796de94e06ad73583965002bf4cafc10a9e00a078`
+
+## 2026-12-21T17:31:16Z — `5de726b` (PASS)
+
+- **Commit:** `5de726b`
+- **Timestamp:** `2026-12-21T17:31:16Z`
+- **Proof Lock Root SHA-256:** `66795505aa4d0a5912dd5524a000b2652da35c3f7e8865e4b8a393970d5e0237`
+- **Verdict:** `PASS`
+- **Summary:** Seal the model card tests (#65): tests/unit/card.test.ts and tests/e2e/card.spec.ts
+- **Previous Attestation:** `1044da9d5d298d357065dba796de94e06ad73583965002bf4cafc10a9e00a078`
+- **Attestation SHA-256:** `a9adc4d2aeb2b671d7fe3f1d9eca88d51965fa0eeed8d17e18a2ebbe218270f8`
+
+## 2026-12-22T20:39:24Z — `9d6ff27` (PASS)
+
+- **Commit:** `9d6ff27`
+- **Timestamp:** `2026-12-22T20:39:24Z`
+- **Proof Lock Root SHA-256:** `86a94185bbe4b1b4030c997c5de8b61fd803de1aeaa9a12b2e09cbbd86adc429`
+- **Verdict:** `PASS`
+- **Summary:** Seal the archive tests (#69): tests/unit/archive.test.ts and tests/e2e/archive.spec.ts
+- **Previous Attestation:** `a9adc4d2aeb2b671d7fe3f1d9eca88d51965fa0eeed8d17e18a2ebbe218270f8`
+- **Attestation SHA-256:** `91926d998551dc36da7bd607528670dcec758e279d619faed73cd0b8e2707228`

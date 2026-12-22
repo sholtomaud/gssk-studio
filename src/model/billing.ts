@@ -47,11 +47,11 @@ const hidden = (id: string, member: string) => `${id.slice(0, 29)}__${member}`;
 export const owedNodeId = (money: string) => hidden(money, 'owed');
 export const dueNodeId = (money: string) => hidden(money, 'due');
 export const settledNodeId = (money: string) => hidden(money, 'settled');
-const priceNodeId = (money: string) => hidden(money, 'price');
-const oneNodeId = (money: string) => hidden(money, 'one');
-const usageNodeId = (money: string) => hidden(money, 'usage');
-const accrueEdgeId = (money: string) => hidden(money, 'accrue');
-const fixedEdgeId = (money: string) => hidden(money, 'fixed');
+export const priceNodeId = (money: string) => hidden(money, 'price');
+export const oneNodeId = (money: string) => hidden(money, 'one');
+export const usageNodeId = (money: string) => hidden(money, 'usage');
+export const accrueEdgeId = (money: string) => hidden(money, 'accrue');
+export const fixedEdgeId = (money: string) => hidden(money, 'fixed');
 const billEdgeId = (money: string) => hidden(money, 'bill');
 const settleEdgeId = (money: string) => hidden(money, 'settle');
 
@@ -240,17 +240,36 @@ export function windowForcing(
   return { waveform: 'table', times, values, interpolation: 'step', extrapolation: 'hold' };
 }
 
+/**
+ * A value that steps at its changes, as a table forcing. A change at or before
+ * the run's start is the starting value: the kernel needs rising times.
+ */
+function stepChanges(
+  base: number,
+  changes: readonly { from: number; value: number }[],
+  cfg: ModelConfig
+): Forcing {
+  const times = [cfg.t_start];
+  const values = [base];
+  for (const c of changes) {
+    if (c.from <= times.at(-1)!) values[values.length - 1] = c.value;
+    else {
+      times.push(c.from);
+      values.push(c.value);
+    }
+  }
+  return { waveform: 'table', times, values, interpolation: 'step', extrapolation: 'hold' };
+}
+
 /** The tariff's first-block usage price over model time, as a held value (step changes). */
 function priceForcing(t: Tariff, cfg: ModelConfig): Forcing | undefined {
   const changes = [...(t.changes ?? [])].sort((a, b) => a.from - b.from);
   if (!changes.length) return undefined;
-  return {
-    waveform: 'table',
-    times: [cfg.t_start, ...changes.map((c) => Math.max(c.from, cfg.t_start))],
-    values: [t.usage[0]?.price ?? 0, ...changes.map((c) => c.usage[0]?.price ?? 0)],
-    interpolation: 'step',
-    extrapolation: 'hold',
-  };
+  return stepChanges(
+    t.usage[0]?.price ?? 0,
+    changes.map((c) => ({ from: c.from, value: c.usage[0]?.price ?? 0 })),
+    cfg
+  );
 }
 
 /** What billing problems a model has, for the checks (FR-VAL-001). */
@@ -382,13 +401,11 @@ export function compileBilling(
         params: { k: (t.fixed ?? 0) * per },
         ...(changes.length
           ? {
-              forcing: {
-                waveform: 'table',
-                times: [cfg.t_start, ...changes.map((x) => Math.max(x.from, cfg.t_start))],
-                values: [(t.fixed ?? 0) * per, ...changes.map((x) => (x.fixed ?? 0) * per)],
-                interpolation: 'step',
-                extrapolation: 'hold',
-              },
+              forcing: stepChanges(
+                (t.fixed ?? 0) * per,
+                changes.map((x) => ({ from: x.from, value: (x.fixed ?? 0) * per })),
+                cfg
+              ),
             }
           : {}),
         ...c,

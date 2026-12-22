@@ -64,6 +64,8 @@ const ICONS: Record<string, string> = {
   sliders:
     '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   spread: '<path d="M3 12c4-6 14-6 18 0"/><path d="M3 12c4 6 14 6 18 0"/><path d="M3 12h18"/>',
+  block:
+    '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/><path d="M2 12h2M20 12h2"/>',
   frame: '<rect x="3" y="5" width="18" height="14" rx="1" stroke-dasharray="3 2"/>',
   table: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16"/>',
   panels: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M8 4v16M16 4v11M8 15h13"/>',

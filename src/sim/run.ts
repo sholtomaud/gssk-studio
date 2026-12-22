@@ -9,8 +9,10 @@ import { ceilingOf, refusedNodeId } from '../model/capacity.ts';
 import { billedTransactions, dueNodeId, owedNodeId } from '../model/billing.ts';
 import { symbolFor } from '../model/catalogue.ts';
 import { assumedCount } from '../model/provenance.ts';
+import { sourceCounts, type SourceCounts } from '../model/blocks.ts';
 import { canonicalJson, toKernelModel } from '../model/kernel-json.ts';
 import type { NodeType, StudioModel } from '../model/types.ts';
+import { streamsOf, type StreamRef } from '../devices/observations.ts';
 import {
   ERR_DIVERGENCE,
   GsskError,
@@ -71,12 +73,19 @@ export interface RunManifest {
   /** Inputs the assistant set that nobody has replaced: how much of the result rests on guesses (ADR 0016). */
   assumedInputs: number;
   /**
+   * How many inputs rest on cited data, calibration or assumption, and how
+   * many have no source at all (ADR 0017).
+   */
+  inputSources?: SourceCounts;
+  /**
    * Steps whose result came from RK4 because auto mode's cross-check failed:
    * which method produced the numbers (NFR-HON-001). 0 outside auto mode.
    */
   rk4FallbackSteps: number;
   /** Steps actually taken: fewer than `steps` when the run blew up. */
   stepsTaken: number;
+  /** Device streams the model's observations hold (issue #103); absent when none. */
+  streams?: StreamRef[];
 }
 
 /** A run that stopped on NaN or Inf (GSSK_ERR_DIVERGENCE). */
@@ -435,8 +444,10 @@ export class RunSession {
         samples: n,
         seed: this.seed,
         assumedInputs: assumedCount(this.model),
+        inputSources: sourceCounts(this.model),
         rk4FallbackSteps: this.fallbackSteps,
         stepsTaken: this.blowUp ? this.blowUp.step - 1 : this.step,
+        ...(streamsOf(this.model).length ? { streams: streamsOf(this.model) } : {}),
       },
       times: this.times.subarray(0, n),
       nodes: this.nodes.map((x) => ({ ...x, values: x.values.subarray(0, n) })),

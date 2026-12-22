@@ -10,6 +10,7 @@
  * answered with the reason, and every edit with the checks' own messages, so
  * the model learns what is valid from the app.
  */
+import { equationsLatex, modelEquations, parameterTableLatex } from '../model/equations.ts';
 import { CATALOGUE, isNodeType, logicFor, PALETTE, symbolFor } from '../model/catalogue.ts';
 import {
   addCarrier,
@@ -21,7 +22,7 @@ import {
 } from '../model/carriers.ts';
 import { REFERENCE, referenceEntry, SOURCES } from './odum.ts';
 import { isMetricKind, METRIC_KINDS } from '../metrics/catalogue.ts';
-import { addMetric, evaluateMetric, type RunSeriesLike } from '../metrics/evaluate.ts';
+import { addMetric, evaluateMetric } from '../metrics/evaluate.ts';
 import {
   addControl,
   createProcess,
@@ -54,7 +55,11 @@ import {
   marksFor,
   type InputField,
 } from '../model/provenance.ts';
-import type { CalibrationResult } from '../fit/calibrate.ts';
+import type { CalibrationOptions, CalibrationResult } from '../fit/calibrate.ts';
+import type { ForecastOptions, ForecastResult } from '../fit/forecast.ts';
+import { evaluateAcceptance, type RunLike } from '../fit/acceptance.ts';
+import { addCriteria } from '../model/acceptance.ts';
+import type { AcceptanceCriterion, AcceptanceStatistic } from '../model/types.ts';
 import {
   addCounterFlow,
   partnerOf,
@@ -63,15 +68,24 @@ import {
   updateTransaction,
 } from '../model/transactions.ts';
 import {
+  CARRIER_ROLES,
+  type CarrierRole,
   cloneModel,
   EDGE_LOGICS,
   type EdgeLogic,
+  ENERGY_FORMS,
+  type EnergyForm,
+  MECHANISM_CLASSES,
+  type MechanismClass,
   type MetricDefinition,
   type ModelNode,
+  PHASES,
+  type Phase,
   type Point,
   type Provenance,
   type StudioModel,
 } from '../model/types.ts';
+import { checkInteraction, parseFormula, parseMechanism } from '../model/interactions/check.ts';
 import { hasErrors, validate } from '../model/validate.ts';
 import { rateUnit } from '../model/unit-checks.ts';
 import { TIME_UNITS } from '../model/units.ts';
@@ -117,16 +131,28 @@ export interface ToolContext {
   run?: (m: StudioModel) => Promise<RunSummary>;
   /** The last run in this conversation, if any. */
   lastRun?: RunSummary;
-  /** Run a model and keep its series, for compute_metric (issue #67). */
-  runSeries?: (m: StudioModel) => Promise<RunSeriesLike>;
+  /** Run a model and keep its series, for compute_metric (issue #67) and the acceptance criteria (#58). */
+  runSeries?: (m: StudioModel) => Promise<RunLike>;
   /** Calibrate rates to the model's observations on the kernel (the app's worker, ADR 0008). */
   calibrate?: (
     m: StudioModel,
     edgeIds: string[],
     maxIterations: number
   ) => Promise<CalibrationResult>;
+  /**
+   * Calibrate the rates, then forecast with bands on the kernel (#64), without
+   * changing the draft.
+   */
+  forecast?: (
+    m: StudioModel,
+    edgeIds: string[],
+    calibration: CalibrationOptions,
+    options: ForecastOptions
+  ) => Promise<ForecastResult>;
   /** Check and run an Energese script in the script sandbox (ADR 0013), building on `previous`. */
   runEnergese?: (source: string, previous: StudioModel) => Promise<EnergeseOutcome>;
+  /** The last calibration this turn, and the draft it produced (#58: identifiability, parsimony). */
+  lastCalibration?: { model: StudioModel; result: CalibrationResult };
   now?: () => string;
   /** Symbols added this turn without a position: placed by rank when the turn ends (issue #31). */
   unplaced?: Set<string>;
@@ -166,6 +192,11 @@ const optStr = (description: string) => ({ type: ['string', 'null'], description
 const oneOf = (values: readonly string[], description: string) => ({
   type: 'string',
   enum: [...values],
+  description,
+});
+const optOneOf = (values: readonly string[], description: string) => ({
+  type: ['string', 'null'],
+  enum: [...values, null],
   description,
 });
 
@@ -208,6 +239,12 @@ export const TOOLS: readonly ToolSpec[] = [
     name: 'get_kernel_json',
     description:
       'The exact JSON the GSSK kernel would be given for a run: no layout, no groups. Use it to check wiring.',
+    parameters: schema({}),
+  },
+  {
+    name: 'get_equations',
+    description:
+      'The model’s equations in LaTeX, written from what the kernel runs: one balance dQ/dt per stock, each flow from its logic, functions of time, initial levels, and a booktabs table of every symbol with its value, unit and who set it. Use it to explain the model in maths; quote it rather than derive your own. `unsupported` lists symbols whose equations are not written yet.',
     parameters: schema({}),
   },
   {
@@ -281,8 +318,45 @@ export const TOOLS: readonly ToolSpec[] = [
       k: optNum('The product pathway’s k, or null for 0.1'),
       heat_k: optNum('The used-energy pathway’s k, or null for 0.01'),
       label: optStr('A name for the process, or null'),
+      mechanism: optOneOf(
+        MECHANISM_CLASSES,
+        'How it makes its product (issue #75): radiative absorption, heat transfer and phase change, a chemical reaction, mechanical work, biological production, labour and assets on materials, or control by information or money; or null if not yet known'
+      ),
+      citation: optStr('Where the mechanism comes from (author, year), or null'),
       why: WHY,
     }),
+  },
+  {
+    name: 'describe_carrier',
+    description:
+      'Say what a declared carrier is physically, so interactions can be checked (issue #75): the form of available energy it brings, its phase, its chemical formula, and its role in a process.',
+    parameters: schema({
+      id: str('A declared carrier id'),
+      energy_form: optOneOf(ENERGY_FORMS, 'The energy it brings; “none” for inert matter; or null'),
+      phase: optOneOf(PHASES, 'solid, liquid or gas, or null'),
+      species: optStr('Its chemical formula, such as H2O or CO2, or null'),
+      role: optOneOf(
+        CARRIER_ROLES,
+        'donor (brings energy), ingredient (made into the product) or control (steers), or null'
+      ),
+    }),
+  },
+  {
+    name: 'set_mechanism',
+    description:
+      'Name an interaction’s mechanism and write its balance (issue #75). The checks then decide; your proposal never marks itself valid. balance is JSON with any of: reaction {reactants:{formula:coefficient}, products:{…}}, mass {in:{species:amount}, out:{…}}, energy {in, product, heat, unit}, temperatures {hot, cold} in kelvin.',
+    parameters: schema({
+      process: str('The interaction’s id'),
+      mechanism: oneOf(MECHANISM_CLASSES, 'The mechanism class'),
+      citation: optStr('Where it comes from (author, year), or null'),
+      balance: optStr('The balance as JSON, or null'),
+    }),
+  },
+  {
+    name: 'check_interaction',
+    description:
+      'Run the interaction checks on a process: an energy donor, a mechanism whose conditions hold, mass and energy balance, the second law. Each passes, warns or fails with a reason. On a warn, follow the method: classify each input, name a mechanism with a citation, write the balance, check again.',
+    parameters: schema({ process: str('The interaction’s id') }),
   },
   {
     name: 'set_values',
@@ -459,6 +533,24 @@ export const TOOLS: readonly ToolSpec[] = [
     }),
   },
   {
+    name: 'forecast',
+    description:
+      'Forecast the model past its data with uncertainty bands, on the GSSK kernel (the app’s own forecast): fits the named flow rates to the observations (optionally holding out the observations from a time on, to back-test), then runs parameter sets drawn from the fit’s uncertainty, plus observation noise, to the horizon. Does not change the model. Returns, per observed series, the median and the 50 % and 90 % prediction intervals at the data end and at the horizon, the held-out coverage when there is a hold-out, and what the bands include and leave out: the only forecast figures you may quote, always with what they include.',
+    parameters: schema({
+      flows: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Ids of the flows whose rates to fit before forecasting',
+      },
+      horizon: optNum('Forecast to this model time (default: the run’s end)'),
+      holdout_from: optNum(
+        'Leave observations from this time on out of the fit, and score the bands on them'
+      ),
+      samples: optNum('Parameter sets (default 200, 20 to 1000)'),
+      seed: optStr('Seed, a whole number (default "1")'),
+    }),
+  },
+  {
     name: 'propose_energese',
     description:
       "Build the model from an Energese TypeScript script instead of tool by tool: `import * as ener from 'energese';`, build `const m = new ener.Model(…)`, then `export default m;`. get_kernel_json and the code view show the form. The app type-checks it and runs it in a sandbox with no network; what it builds replaces the draft, keeping positions of symbols it keeps. Every number it sets differently is marked as your assumption.",
@@ -493,6 +585,75 @@ export const TOOLS: readonly ToolSpec[] = [
     parameters: schema({}),
   },
 ];
+
+/**
+ * The model's acceptance criteria (#58, ADR 0037). For the chat only: the
+ * iterate loop never gets them, so a loop cannot see or change what judges it
+ * (issue #60, ADR 0044).
+ */
+export const ACCEPTANCE_TOOLS: readonly ToolSpec[] = [
+  {
+    name: 'get_acceptance',
+    description:
+      'The model’s acceptance criteria: when the person says it is good enough (fit statistics, hold-out validation, bounds, balance, steady state, peak timing, oscillation period, parsimony, identifiability), each with who set it and whether it is active.',
+    parameters: schema({}),
+  },
+  {
+    name: 'evaluate_acceptance',
+    description:
+      'Run the draft on the kernel and judge it against its active acceptance criteria: pass, fail or n/a, each with the figure and where it comes from. Inactive criteria (including any you proposed and the person has not approved) are listed apart and do not count. The only acceptance verdicts you may report.',
+    parameters: schema({}),
+  },
+  {
+    name: 'propose_acceptance',
+    description:
+      'Propose acceptance criteria. They are added inactive, marked as yours, and count only after the person approves them in the Acceptance dialog: never say the model is accepted on criteria you proposed. Give each kind only its own fields and null for the rest. fit/validation: obs, statistic, op, threshold, holdout_from (validation needs it). bounds: target, min and/or max. balance: tolerance. steady: target, from, tolerance. peak: target, from, to (the window). period: target, from, to (the range). parsimony: max_params. identifiability: max_correlation and/or max_rel_se.',
+    parameters: schema({
+      criteria: {
+        type: 'array',
+        items: schema({
+          kind: oneOf(
+            [
+              'fit',
+              'validation',
+              'bounds',
+              'balance',
+              'steady',
+              'peak',
+              'period',
+              'parsimony',
+              'identifiability',
+            ],
+            'What is tested'
+          ),
+          name: str('A short name the person will recognise'),
+          obs: optStr('Observation series id (fit, validation)'),
+          statistic: {
+            type: ['string', 'null'],
+            enum: ['nse', 'kge', 'r2', 'rmse', 'mae', 'pbias', 'abs-pbias', null],
+            description: 'Fit statistic (fit, validation)',
+          },
+          op: { type: ['string', 'null'], enum: ['>=', '<=', null], description: 'Comparison' },
+          threshold: optNum('Threshold for the statistic'),
+          holdout_from: optNum('Judge only observations from this time on'),
+          target: optStr('Symbol id, or flow:<id> for a flow (bounds, steady, peak, period)'),
+          min: optNum('Lowest allowed value (bounds)'),
+          max: optNum('Highest allowed value (bounds)'),
+          tolerance: optNum('Relative tolerance (balance, steady)'),
+          from: optNum('Start time (steady), window or range start (peak, period)'),
+          to: optNum('Window or range end (peak, period)'),
+          max_params: optNum('Most fitted values allowed (parsimony)'),
+          max_correlation: optNum('Largest |correlation| between fitted values (identifiability)'),
+          max_rel_se: optNum('Largest relative standard error (identifiability)'),
+        }),
+      },
+      why: optStr('Why these criteria, with a source if you have one'),
+    }),
+  },
+];
+
+/** Every tool the chat offers. */
+export const CHAT_TOOLS: readonly ToolSpec[] = [...TOOLS, ...ACCEPTANCE_TOOLS];
 
 // ---- running a tool ----------------------------------------------------------
 
@@ -694,6 +855,14 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
       }));
     case 'get_kernel_json':
       return toKernelModel(m);
+    case 'get_equations': {
+      const eq = modelEquations(m);
+      return {
+        latex: equationsLatex(eq),
+        parameters: parameterTableLatex(eq),
+        unsupported: eq.unsupported,
+      };
+    }
 
     case 'add_symbol': {
       const type = s(a, 'type');
@@ -806,6 +975,12 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
         refuse('A divisor or subtraction takes one control.');
       const at = (id: string) => findNode(m, id)!.visual;
       const label = s(a, 'label');
+      const mechClass = s(a, 'mechanism');
+      const citation = s(a, 'citation');
+      if (mechClass && !(MECHANISM_CLASSES as readonly string[]).includes(mechClass))
+        refuse(
+          `“${mechClass}” is not a mechanism class. Use one of: ${MECHANISM_CLASSES.join(', ')}.`
+        );
       const { model, id } = createProcess(
         m,
         {
@@ -814,6 +989,18 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
         },
         { op, input, target: product, controls, ...(label ? { label } : {}) }
       );
+      const made = findProcess(model, id)!;
+      if (mechClass)
+        made.mechanism = {
+          class: mechClass as MechanismClass,
+          ...(citation ? { citation } : {}),
+        };
+      // The checker decides, not the proposal (issue #75): a failing process is not added.
+      const failed = checkInteraction(model, made).filter((r) => r.status === 'fail');
+      if (failed.length)
+        refuse(
+          `This interaction fails its checks, so it was not added: ${failed.map((r) => r.reason).join(' ')} Fix it (usually a missing energy donor, a missing heat sink or the wrong product) and try again.`
+        );
       const ways = pathways(model, id);
       const marked: string[] = [];
       const k = n(a, 'k');
@@ -841,6 +1028,68 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
         },
         checks: checksOf(ctx.draft),
       };
+    }
+
+    case 'describe_carrier': {
+      const id = s(a, 'id');
+      if (!id || !findCarrier(m, id))
+        refuse(`There is no carrier “${id ?? ''}”. Declare it first with add_carrier.`);
+      const form = s(a, 'energy_form');
+      const phase = s(a, 'phase');
+      const species = s(a, 'species');
+      const role = s(a, 'role');
+      if (form && !(ENERGY_FORMS as readonly string[]).includes(form))
+        refuse(`“${form}” is not an energy form.`);
+      if (phase && !(PHASES as readonly string[]).includes(phase))
+        refuse(`“${phase}” is not a phase.`);
+      if (role && !(CARRIER_ROLES as readonly string[]).includes(role))
+        refuse(`“${role}” is not a role.`);
+      if (species) {
+        try {
+          parseFormula(species);
+        } catch (e) {
+          refuse((e as Error).message);
+        }
+      }
+      const next = cloneModel(m);
+      const c = findCarrier(next, id)!;
+      if (form) c._energy_form = form as EnergyForm;
+      if (phase) c._phase = phase as Phase;
+      if (species) c._species = species;
+      if (role) c._role = role as CarrierRole;
+      commit(next, `Describe carrier “${c._label ?? id}”`);
+      return { id, checks: checksOf(ctx.draft) };
+    }
+
+    case 'set_mechanism':
+    case 'check_interaction': {
+      const pid = s(a, 'process') ?? '';
+      if (!findProcess(m, pid))
+        refuse(`There is no interaction “${pid}”. describe_model lists them.`);
+      if (name === 'check_interaction')
+        return { results: checkInteraction(m, findProcess(m, pid)!) };
+      let balance: Record<string, unknown> = {};
+      const raw = s(a, 'balance');
+      if (raw) {
+        try {
+          const parsed: unknown = JSON.parse(raw);
+          if (typeof parsed === 'object' && parsed && !Array.isArray(parsed))
+            balance = parsed as Record<string, unknown>;
+          else refuse('balance must be a JSON object.');
+        } catch {
+          refuse('balance is not valid JSON.');
+        }
+      }
+      const mech = parseMechanism({
+        ...balance,
+        class: s(a, 'mechanism'),
+        ...(s(a, 'citation') ? { citation: s(a, 'citation') } : {}),
+      });
+      if (!mech) refuse(`Use one of these mechanism classes: ${MECHANISM_CLASSES.join(', ')}.`);
+      const next = cloneModel(m);
+      findProcess(next, pid)!.mechanism = mech;
+      commit(next, `Mechanism of ${describeProcess(next, findProcess(next, pid)!)}: ${mech.class}`);
+      return { process: pid, results: checkInteraction(next, findProcess(next, pid)!) };
     }
 
     case 'set_values': {
@@ -1210,6 +1459,7 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
         ctx.draft = next;
         ctx.steps.push(`Calibrate ${ids.join(', ')} to ${names}`);
       }
+      ctx.lastCalibration = { model: next, result: r };
       return {
         rates: r.rates.map((x) => ({
           flow: x.edgeId,
@@ -1250,6 +1500,73 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
               },
             }
           : {}),
+        // What the data could not pin down (#63), with the app's own advice.
+        ...(r.identifiability
+          ? {
+              identifiability: {
+                flags: r.identifiability.flags.map((f) => ({ kind: f.kind, keys: f.keys })),
+                advice: r.identifiability.advice,
+                identifiable: r.identifiability.identifiable,
+              },
+            }
+          : {}),
+      };
+    }
+
+    case 'forecast': {
+      const ids = Array.isArray(a.flows)
+        ? [...new Set(a.flows.filter((x): x is string => typeof x === 'string'))]
+        : [];
+      if (ids.length === 0) refuse('Name at least one flow whose rate to fit.');
+      for (const id of ids) if (!findEdge(m, id)) refuse(`There is no flow “${id}”.`);
+      if (!ctx.forecast) refuse('Forecasting is not available here.');
+      const checks = checksOf(m);
+      if (checks.errors.length)
+        refuse(
+          `${checks.runs ? 'Fix the units before forecasting' : 'Fix these first'}: ${checks.errors.join(' · ')}`
+        );
+      const horizon = n(a, 'horizon');
+      const holdout = n(a, 'holdout_from');
+      const samples = n(a, 'samples');
+      let f: ForecastResult;
+      try {
+        f = await ctx.forecast(m, ids, holdout === undefined ? {} : { holdoutFrom: holdout }, {
+          seed: s(a, 'seed') ?? '1',
+          ...(horizon !== undefined ? { horizon } : {}),
+          ...(samples !== undefined ? { samples } : {}),
+        });
+      } catch (err) {
+        refuse(err instanceof Error ? err.message : String(err));
+      }
+      const at = (b: ForecastResult['series'][number]['prediction'], t: number) => {
+        const i = f.times.reduce(
+          (best, x, j) => (Math.abs(x - t) < Math.abs(f.times[best]! - t) ? j : best),
+          0
+        );
+        const r = (v: number) => Number(v.toPrecision(6));
+        return {
+          t: r(f.times[i]!),
+          median: r(b.median[i]!),
+          interval50: [r(b.p25[i]!), r(b.p75[i]!)],
+          interval90: [r(b.p05[i]!), r(b.p95[i]!)],
+        };
+      };
+      return {
+        dataEnd: f.dataEnd,
+        horizon: f.horizon,
+        series: f.series.map((x) => ({
+          series: x.name,
+          target: x.target,
+          atDataEnd: at(x.prediction, f.dataEnd),
+          atHorizon: at(x.prediction, f.horizon),
+          ...(x.coverage ? { heldOutCoverage: x.coverage } : {}),
+        })),
+        includes: f.manifest.sources,
+        notIncluded: f.manifest.notIncluded,
+        samples: f.manifest.samples,
+        used: f.manifest.used,
+        seed: f.manifest.seed,
+        modelHash: f.manifest.modelHash,
       };
     }
 
@@ -1337,8 +1654,171 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
     case 'get_run_summary':
       return ctx.lastRun ?? { note: 'No run yet in this conversation: use run_model.' };
 
+    case 'get_acceptance':
+      return {
+        criteria: (m._acceptance ?? []).map((c) => ({
+          ...c,
+          by: c.by.by,
+          ...(c.by.why ? { why: c.by.why } : {}),
+        })),
+      };
+
+    case 'evaluate_acceptance': {
+      if (!ctx.runSeries) refuse('Running is not available here.');
+      const list = m._acceptance ?? [];
+      if (!list.length) refuse('The model has no acceptance criteria yet.');
+      const checks = checksOf(m);
+      if (!checks.runs) refuse(`Fix these first: ${checks.errors.join(' · ')}`);
+      const run = await ctx.runSeries(m);
+      const cal = ctx.lastCalibration?.model === m ? ctx.lastCalibration.result : null;
+      const report = evaluateAcceptance(m, run, cal);
+      const brief = (r: (typeof report.results)[number]) => ({
+        id: r.id,
+        name: r.name,
+        verdict: r.verdict,
+        ...(r.value !== undefined ? { value: r.value } : {}),
+        ...(r.margin !== undefined ? { margin: r.margin } : {}),
+        from: r.from,
+        message: r.message,
+      });
+      return {
+        accepted: report.accepted,
+        passed: report.passed,
+        failed: report.failed,
+        notApplicable: report.notApplicable,
+        results: report.results.filter((r) => r.active).map(brief),
+        inactive: report.results
+          .filter((r) => !r.active)
+          .map((r) => ({ id: r.id, name: r.name, note: 'inactive: does not count' })),
+      };
+    }
+
+    case 'propose_acceptance': {
+      const raw = Array.isArray(a.criteria) ? a.criteria : [];
+      if (!raw.length) refuse('Propose at least one criterion.');
+      const by = {
+        by: 'assistant' as const,
+        at,
+        ...ctx.author,
+        ...(s(a, 'why') ? { why: s(a, 'why')! } : {}),
+      };
+      const out = raw.map((r, i) => criterionFrom(m, r, i, by));
+      const next = addCriteria(m, out);
+      ctx.draft = next;
+      ctx.steps.push(
+        `Propose acceptance criteria (inactive until approved): ${out.map((c) => c.name).join('; ')}`
+      );
+      return {
+        added: next._acceptance!.slice(-out.length).map((c) => ({ id: c.id, name: c.name })),
+        note: 'Inactive until the person approves them in the Acceptance dialog.',
+      };
+    }
+
     default:
       refuse(`There is no tool “${name}”.`);
+  }
+}
+
+/** One proposed criterion from the tool's flat arguments, or a refusal saying what is wrong. */
+function criterionFrom(
+  m: StudioModel,
+  raw: unknown,
+  i: number,
+  by: AcceptanceCriterion['by']
+): AcceptanceCriterion {
+  if (!raw || typeof raw !== 'object') refuse(`Criterion ${i + 1} is not an object.`);
+  const r = raw as Args;
+  const name = s(r, 'name')?.trim() || `Criterion ${i + 1}`;
+  const kind = s(r, 'kind');
+  const head = { id: `${kind ?? 'criterion'}-${i + 1}`, name, active: false, by };
+  const need = (k: string): number => {
+    const v = n(r, k);
+    if (v === undefined) refuse(`“${name}” needs ${k}.`);
+    return v;
+  };
+  const series = (): string => {
+    const t = s(r, 'target');
+    if (!t) refuse(`“${name}” needs a target.`);
+    const ok = t.startsWith('flow:') ? findEdge(m, t.slice(5)) : findNode(m, t);
+    if (!ok) refuse(`“${name}”: there is no symbol or flow “${t}”.`);
+    return t;
+  };
+  switch (kind) {
+    case 'fit':
+    case 'validation': {
+      const obsId = s(r, 'obs');
+      if (!obsId || !(m._observations ?? []).some((o) => o.id === obsId))
+        refuse(`“${name}”: there are no observations “${obsId ?? ''}”.`);
+      const statistic = s(r, 'statistic') as AcceptanceStatistic | undefined;
+      const stats: readonly string[] = ['nse', 'kge', 'r2', 'rmse', 'mae', 'pbias', 'abs-pbias'];
+      if (!statistic || !stats.includes(statistic)) refuse(`“${name}” needs a statistic.`);
+      const op = s(r, 'op');
+      if (op !== '>=' && op !== '<=') refuse(`“${name}” needs op >= or <=.`);
+      const threshold = need('threshold');
+      const h = n(r, 'holdout_from');
+      if (kind === 'validation')
+        return {
+          ...head,
+          kind,
+          obsId,
+          statistic,
+          op,
+          threshold,
+          holdoutFrom: need('holdout_from'),
+        };
+      return {
+        ...head,
+        kind,
+        obsId,
+        statistic,
+        op,
+        threshold,
+        ...(h !== undefined ? { holdoutFrom: h } : {}),
+      };
+    }
+    case 'bounds': {
+      const target = series();
+      const min = n(r, 'min');
+      const max = n(r, 'max');
+      if (min === undefined && max === undefined) refuse(`“${name}” needs min, max or both.`);
+      return {
+        ...head,
+        kind,
+        target,
+        ...(min !== undefined ? { min } : {}),
+        ...(max !== undefined ? { max } : {}),
+      };
+    }
+    case 'balance':
+      return { ...head, kind, tolerance: n(r, 'tolerance') ?? 1e-3 };
+    case 'steady':
+      return {
+        ...head,
+        kind,
+        target: series(),
+        from: need('from'),
+        tolerance: n(r, 'tolerance') ?? 0.05,
+      };
+    case 'peak':
+      return { ...head, kind, target: series(), window: [need('from'), need('to')] };
+    case 'period':
+      return { ...head, kind, target: series(), range: [need('from'), need('to')] };
+    case 'parsimony':
+      return { ...head, kind, maxParams: need('max_params') };
+    case 'identifiability': {
+      const c = n(r, 'max_correlation');
+      const se = n(r, 'max_rel_se');
+      if (c === undefined && se === undefined)
+        refuse(`“${name}” needs max_correlation, max_rel_se or both.`);
+      return {
+        ...head,
+        kind,
+        ...(c !== undefined ? { maxCorrelation: c } : {}),
+        ...(se !== undefined ? { maxRelSe: se } : {}),
+      };
+    }
+    default:
+      refuse(`“${name}”: unknown kind “${kind ?? ''}”.`);
   }
 }
 
@@ -1347,6 +1827,26 @@ export function symbolCatalogue(): string {
   return CATALOGUE.filter((x) => x.palette)
     .map((x) => `- ${x.type} (${x.label}): ${x.summary}`)
     .join('\n');
+}
+
+/** Flows marked as bought with no money counter-flow yet (FR-TRX-001). */
+export function unpaidTransactions(m: StudioModel): string[] {
+  return m.edges.filter((e) => e.visual?.transaction && !partnerOf(m, e)).map((e) => e.id);
+}
+
+/** Storages of energy or materials with no loss to a heat sink (Odum: every storage loses). */
+export function losslessStorages(m: StudioModel): string[] {
+  const sinks = new Set(m.nodes.filter((x) => x.type === 'sink').map((x) => x.id));
+  return (
+    m.nodes
+      .filter(
+        (x) => symbolFor(x.type).holdsState && x.type !== 'sink' && !symbolFor(x.type).composite
+      )
+      // Money circulates and never goes to a heat sink (odum_reference “money”).
+      .filter((x) => kindOfCarrierId(m, x.carrier) !== 'monetary')
+      .filter((x) => !m.edges.some((e) => e.origin === x.id && sinks.has(e.target)))
+      .map((x) => x.id)
+  );
 }
 
 /**
@@ -1381,16 +1881,8 @@ export function modelBrief(m: StudioModel, limit = 40): string {
     const unit = unitOf(c);
     return `${c.id} (${kindOf(c) ?? 'unknown'}${unit ? `, ${unit}` : ''})`;
   });
-  const unpaid = m.edges.filter((e) => e.visual?.transaction && !partnerOf(m, e)).map((e) => e.id);
-  const sinks = new Set(m.nodes.filter((x) => x.type === 'sink').map((x) => x.id));
-  const lossless = m.nodes
-    .filter(
-      (x) => symbolFor(x.type).holdsState && x.type !== 'sink' && !symbolFor(x.type).composite
-    )
-    // Money circulates and never goes to a heat sink (odum_reference “money”).
-    .filter((x) => kindOfCarrierId(m, x.carrier) !== 'monetary')
-    .filter((x) => !m.edges.some((e) => e.origin === x.id && sinks.has(e.target)))
-    .map((x) => x.id);
+  const unpaid = unpaidTransactions(m);
+  const lossless = losslessStorages(m);
   const more = (all: unknown[]) =>
     all.length > limit ? `; and ${all.length - limit} more (describe_model)` : '';
   return [

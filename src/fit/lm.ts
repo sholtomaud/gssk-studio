@@ -96,6 +96,11 @@ export class LevenbergMarquardt {
     return this.state.stop !== 'running';
   }
 
+  /** Residuals per evaluation (observations compared). */
+  get residualCount(): number {
+    return this.resid.length;
+  }
+
   private jac(theta: readonly number[]): number[][] {
     const J: number[][] = this.resid.map(() => []);
     theta.forEach((_, j) => {

@@ -30,7 +30,7 @@ import {
 export interface RunSeriesLike {
   times: ArrayLike<number>;
   nodes: readonly { id: string; label?: string; values: ArrayLike<number> }[];
-  flows: readonly { id: string; total: ArrayLike<number> }[];
+  flows: readonly { id: string; total?: ArrayLike<number> }[];
 }
 
 export interface MetricValue {
