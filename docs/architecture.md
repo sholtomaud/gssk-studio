@@ -172,26 +172,26 @@ whether the numbers are sound, which is a different question from whether they c
 The viewer computes R3 on every page load: it re-runs the capsule and compares. That is the
 demonstration for a publisher. The figure on the page re-runs itself and shows it matches.
 
-## 7. Article editing (M11)
+## 7. Article editing (M11, ADR 0035)
 
-Journals want their own classes (`elsarticle` for Elsevier), so the article is LaTeX. The studio
-adds `\gsskfigure{capsule}{run}`, a figure bound to a run manifest. When the PDF is built it
-renders from the recorded results, and the online article embeds the viewer instead.
+Journals want their own classes (`elsarticle` for Elsevier), so the article is LaTeX. The
+engine is [latex-emulator](https://github.com/sholtomaud/latex-emulator): it parses a documented
+LaTeX subset, renders it to HTML, MathML and paged-media CSS in an isolated iframe, and prints
+the PDF through the browser. Its layout is checked line by line against real pdflatex.
 
-The engine sits behind an `ArticleEngine` interface (compile a file tree to a PDF and a log, in a
-worker), loaded on demand like the code view:
-
-- **First: an existing TeX engine compiled to wasm** (SwiftLaTeX, BusyTeX), self-hosted with a
-  curated package bundle (the journal classes plus the common packages) so compiling needs no
-  network. Check each project's licence before shipping: some are GPL or AGPL, which matters for
-  a product you sell.
-- **Not first: a TeX engine written in Rust (tex-rs).** TeX itself (`tex.web`) is portable, but
-  LaTeX documents depend on the e-TeX, pdfTeX and XeTeX extensions and on their font and PDF
-  back ends, which make up most of the work. Tectonic (a Rust driver around the XeTeX engine)
-  shows what is involved. A Rust engine can replace the first one behind the same interface later,
-  if size, speed or licensing call for it.
-- **Optionally, Typst for drafts.** It is far smaller and compiles instantly. Submission still
-  goes through LaTeX.
+- **Embedded as web components** published from the emulator's repository: a document element
+  (preview and print) and an editor element (Monaco with diagnostics). The studio is their host:
+  it supplies a document's files and receives saves. Pinned by commit and SHA-256 like the
+  kernel, upgraded with `npm run emulator:update`, and loaded on demand like the code view.
+- **The Write pane** sits beside the diagram and results (#96). Documents live in the studio's
+  library and its backup folder, saved as a project folder pdflatex compiles.
+- **Figures and tables bound to runs** (#97) stay standard LaTeX: a figure is a plain
+  `\includegraphics{figures/<run-id>-levels}` in a `figure` float, and a table is generated
+  `tabular`/`booktabs` with a comment naming its source and hash. The binding to the run lives in
+  the studio, which marks a figure stale when the model changes.
+- **pdflatex is the submission check**, in CI, on exported project folders. A real TeX engine in
+  wasm (SwiftLaTeX, BusyTeX, a Rust TeX) is not planned: it would be tens of megabytes, give no
+  live diagnostics, and pdflatex in CI already proves a paper compiles.
 
 ## 8. The assistant (M12)
 
