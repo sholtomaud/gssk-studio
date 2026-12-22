@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "34807ae49471581b66eb681cd8afbc7eaaf8ec79b5fbeffbf00d63017da41c72",
+  "rootSha256": "4e05cff3d99f9090af679fc9f3da5f54ec453f8f2ed5133cc341ba0b8caf72d6",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -144,6 +144,11 @@
       "sha256": "5393603972d5cbe6ae4b2692ddac8d83b9918afc6220609b923da36ec749caa5"
     },
     {
+      "path": "tests/e2e/data-sources-keyless.spec.ts",
+      "zone": "tests",
+      "sha256": "bd216e8e70509a4c5d3e1cd21315fdd6a8088218708a6d88992571874f15d878"
+    },
+    {
       "path": "tests/e2e/data-sources.spec.ts",
       "zone": "tests",
       "sha256": "01e11746905eaf566ca632d08f07b4d0234538307f1671911757254e0a695b58"
@@ -276,7 +281,7 @@
     {
       "path": "tests/e2e/privacy.spec.ts",
       "zone": "tests",
-      "sha256": "900701508aa9bdfa3eee4bbc58040844794fcd15d4e55d8eb884572a29f54148"
+      "sha256": "783a052f2b3ae6d62ccd1213627b1e978948af6db79b3f18d35c26023d2759d6"
     },
     {
       "path": "tests/e2e/pulses.spec.ts",
@@ -637,6 +642,11 @@
       "path": "tests/unit/controls.test.ts",
       "zone": "tests",
       "sha256": "f949431600f6aca54a89973a92136125324a36e3d02b7f2f4166911390edb77f"
+    },
+    {
+      "path": "tests/unit/data-sources-keyless.test.ts",
+      "zone": "tests",
+      "sha256": "94fb9288cfd7c233bab0dbd3c7c341679f1e6036e7d1a59f91bbf9f92ef61d0e"
     },
     {
       "path": "tests/unit/data-sources.test.ts",

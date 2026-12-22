@@ -261,3 +261,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** ADR 0033: connect-src gains ws://*.local:* for devices on the local network (issue #105); privacy.spec asserts the new list; adds the Bluetooth and Wi-Fi tests. Needs allow-test-change and allow-harness-change
 - **Previous Attestation:** `cd89e52a684d0fd78582d8265e9ea76a711092999754d5c52b6ec09fae81ac71`
 - **Attestation SHA-256:** `c56cb8ead4dc524ef7d9526620a7f19fdaa30d92dfbc14a0896363a825711de8`
+
+## 2026-12-22T21:36:21Z — `d4e8a0f` (PASS)
+
+- **Commit:** `d4e8a0f`
+- **Timestamp:** `2026-12-22T21:36:21Z`
+- **Proof Lock Root SHA-256:** `4e05cff3d99f9090af679fc9f3da5f54ec453f8f2ed5133cc341ba0b8caf72d6`
+- **Verdict:** `PASS`
+- **Summary:** Keyless data sources (#55): privacy.spec lists the three new origins beside the devices' ws://*.local:*; new unit and e2e tests. Needs allow-test-change
+- **Previous Attestation:** `c56cb8ead4dc524ef7d9526620a7f19fdaa30d92dfbc14a0896363a825711de8`
+- **Attestation SHA-256:** `8598a6d3f4a8ef9e9c446d77db47a99830f20226fa1d5e91fb13017971ed7436`
