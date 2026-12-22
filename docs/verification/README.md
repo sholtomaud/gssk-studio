@@ -36,6 +36,21 @@ by 2× for Euler (first order), 16× for RK4 (fourth order) and 64× for `expm` 
 (a Padé (3,3) exponential is sixth order). Getting the right answer at one step size can be luck;
 the error falling at the right rate as the step shrinks cannot.
 
+## The report
+
+Every CI run also writes the results down (issue #102). Each check in the suite records a row as
+it runs: what it verifies (NFR-VER-001, or the open kernel request K-15 or K-16 it pins), the
+case, method and step, the quantity, the expected value and where that answer comes from, what
+the kernel gave, the tolerance, and pass or fail. The `kernel report` job turns them into
+`report.tex` and `report.pdf`, with a figure of the kernel's RK4 run against each closed form,
+and `report.csv` for a capsule's `tables/`, and uploads them with the JSON as the
+`kernel-verification-report` artifact. To make it locally:
+
+```bash
+VERIFY_REPORT=verification-report/report.json npx vitest run tests/kernel/verification.test.ts
+node scripts/report.ts verification-report/report.json verification-report --pdf
+```
+
 ## What it found
 
 Today's kernel (5.3.0, pinned) passes for Euler and RK4 on every case, conserves mass to rounding

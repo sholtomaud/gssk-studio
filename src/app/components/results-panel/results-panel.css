@@ -396,3 +396,63 @@
 :host .head .period[hidden] {
   display: none;
 }
+/* Emergy and its indices (issue #35) */
+:host .emergy-view {
+  padding: 0 8px 8px;
+}
+:host .emergy-view h3 {
+  font-size: 12px;
+  margin: 10px 0 4px;
+  color: var(--text-secondary);
+}
+:host .emergy-view th {
+  position: static;
+}
+:host .emergy-view tbody th,
+:host .emergy-view td:first-child {
+  text-align: left;
+}
+:host .emergy-view td.def {
+  text-align: left;
+  white-space: normal;
+  color: var(--text-muted);
+}
+:host .emergy-view .hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 6px 0;
+}
+
+:host .metric-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+:host .metric-form label[hidden] {
+  display: none;
+}
+:host .metric-form input[type='number'] {
+  width: 7em;
+}
+:host .metrics-table td {
+  text-align: left;
+  white-space: normal;
+}
+:host .metrics-table td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+:host .metrics-table td.problem {
+  color: var(--text-muted);
+  white-space: normal;
+}
+:host .bills-table td.flag {
+  color: var(--danger, #b42318);
+  font-weight: 600;
+}
+:host .bills-table td button {
+  margin-left: 4px;
+}

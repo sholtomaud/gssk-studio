@@ -13,6 +13,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GsskKernel } from '../../src/sim/gssk.ts';
 import { loadKernel } from './helpers.ts';
+import { verificationReport } from './report.ts';
+
+/** Every check also goes into the CI report (issue #102); the expects below are the tests. */
+const rec = verificationReport();
+const REQ = 'NFR-VER-001';
 
 let kernel: GsskKernel;
 beforeAll(async () => {
@@ -90,6 +95,7 @@ const drain = {
   nodes: [node('tank', 'storage', 10), node('out', 'sink', 0)],
   edges: [edge('drain', 'tank', 'out', 'linear', { k: 0.5 })],
   exact: (t: number) => 10 * Math.exp(-0.5 * t),
+  source: 'closed form V0·e^(−kt)',
   tEnd: 1,
 };
 
@@ -104,6 +110,7 @@ const fill = {
     edge('drain', 'tank', 'out', 'linear', { k: 0.5 }),
   ],
   exact: (t: number) => 6 + 4 * Math.exp(-0.5 * t),
+  source: 'closed form J/k + (V0 − J/k)·e^(−kt)',
   tEnd: 1,
 };
 
@@ -119,6 +126,7 @@ const rc = {
     edge('leak', 'cap', 'ground', 'linear', { k: 0.5 }),
   ],
   exact: (t: number) => 1 + 9 * Math.exp(-t),
+  source: 'closed form 1 + (q0 − 1)·e^(−t)',
   tEnd: 1,
 };
 
@@ -133,6 +141,7 @@ const logistic = {
     edge('crowd', 'N', 'dead', 'interaction', { k: 0.8 / 100, control_node: 'N' }),
   ],
   exact: (t: number) => 100 / (1 + (95 / 5) * Math.exp(-0.8 * t)),
+  source: 'closed form K / (1 + ((K − N0)/N0)·e^(−rt))',
   tEnd: 10,
 };
 
@@ -146,12 +155,55 @@ describe('verification: analytic solutions', () => {
       return at(r, target) - c.exact(lastT(r));
     };
 
+    const orders = (method: Method, e: [number, number, number], lo: number, hi: number) => {
+      [
+        [0.1, 0.05, e[0], e[1]],
+        [0.05, 0.025, e[1], e[2]],
+      ].forEach(([a, b, ea, eb]) =>
+        rec.row({
+          id: `${name}/${method}/order-${a}`,
+          requirement: REQ,
+          case: name,
+          method,
+          dt: null,
+          quantity: `order of accuracy (dt ${a} → ${b})`,
+          expected: method === 'rk4' ? 4 : 1,
+          source: c.source,
+          observed: order(ea!, eb!),
+          bound: { op: 'between', lo, hi },
+        })
+      );
+    };
+
     it(`${name}: RK4 matches the closed form and converges at fourth order`, () => {
       const [e1, e2, e3] = [0.1, 0.05, 0.025].map((dt) => error('rk4', dt)) as [
         number,
         number,
         number,
       ];
+      rec.row({
+        id: `${name}/rk4/relative-error`,
+        requirement: REQ,
+        case: name,
+        method: 'rk4',
+        dt: 0.1,
+        quantity: `relative error at t = ${c.tEnd}`,
+        expected: 0,
+        source: c.source,
+        observed: Math.abs(e1) / c.exact(c.tEnd),
+        bound: { op: '<', limit: 2e-6 },
+      });
+      orders('rk4', [e1, e2, e3], 3.8, 4.2);
+      const r = simulate(c.nodes, c.edges, 'rk4', 0.1, c.tEnd);
+      rec.comparison({
+        id: name,
+        label: `${name}: ${c.source}, against the kernel's RK4 at dt = 0.1`,
+        method: 'rk4',
+        dt: 0.1,
+        t: r.times,
+        observed: r.states.map((st) => st.get(target)!),
+        exact: r.times.map((t) => c.exact(t)),
+      });
       // The leading RK4 error term is about (k·dt)^5/120 a step.
       expect(Math.abs(e1) / c.exact(c.tEnd)).toBeLessThan(2e-6);
       expect(order(e1, e2)).toBeGreaterThan(3.8);
@@ -166,6 +218,7 @@ describe('verification: analytic solutions', () => {
         number,
         number,
       ];
+      orders('euler', [e1, e2, e3], 0.9, 1.1);
       expect(order(e1, e2)).toBeGreaterThan(0.9);
       expect(order(e1, e2)).toBeLessThan(1.1);
       expect(order(e2, e3)).toBeGreaterThan(0.9);
@@ -178,10 +231,39 @@ describe('verification: analytic solutions', () => {
       const r = simulate(drain.nodes, drain.edges, 'expm', dt, drain.tEnd);
       return at(r, 'tank') - drain.exact(lastT(r));
     }) as [number, number, number];
+    for (const [i, a, b] of [
+      [0, 1, 0.5],
+      [1, 0.5, 0.25],
+    ] as const) {
+      rec.row({
+        id: `drain/expm/order-${a}`,
+        requirement: REQ,
+        case: 'drain',
+        method: 'expm',
+        dt: null,
+        quantity: `order of accuracy (dt ${a} → ${b})`,
+        expected: 6,
+        source: 'closed form V0·e^(−kt); Padé (3,3) is sixth order',
+        observed: order(errors[i], errors[i + 1]!),
+        bound: { op: '>', limit: 5.8 },
+      });
+    }
     expect(order(errors[0], errors[1])).toBeGreaterThan(5.8);
     expect(order(errors[1], errors[2])).toBeGreaterThan(5.8);
     // At an ordinary step it is exact to rounding.
     const r = simulate(drain.nodes, drain.edges, 'expm', 0.05, drain.tEnd);
+    rec.row({
+      id: 'drain/expm/abs-error',
+      requirement: REQ,
+      case: 'drain',
+      method: 'expm',
+      dt: 0.05,
+      quantity: 'absolute error at t = 1',
+      expected: 0,
+      source: drain.source,
+      observed: Math.abs(at(r, 'tank') - drain.exact(lastT(r))),
+      bound: { op: '<', limit: 1e-12 },
+    });
     expect(Math.abs(at(r, 'tank') - drain.exact(lastT(r)))).toBeLessThan(1e-12);
   });
 
@@ -192,6 +274,18 @@ describe('verification: analytic solutions', () => {
       edge('drain', 'tank', 'out', 'linear', { k: 0.5 }),
     ];
     const r = simulate(nodes, edges, 'expm', 0.05, 1);
+    rec.row({
+      id: 'fill-linear/expm/abs-error',
+      requirement: REQ,
+      case: 'fill (linear inflow)',
+      method: 'expm',
+      dt: 0.05,
+      quantity: 'absolute error at t = 1',
+      expected: 0,
+      source: fill.source,
+      observed: Math.abs(at(r, 'tank') - fill.exact(lastT(r))),
+      bound: { op: '<', limit: 1e-12 },
+    });
     expect(Math.abs(at(r, 'tank') - fill.exact(lastT(r)))).toBeLessThan(1e-12);
   });
 
@@ -203,6 +297,18 @@ describe('verification: analytic solutions', () => {
       const r = simulate(fill.nodes, fill.edges, 'expm', dt, fill.tEnd);
       return at(r, 'tank') - fill.exact(lastT(r));
     }) as [number, number, number];
+    rec.row({
+      id: 'fill/expm/K-15-order',
+      requirement: 'K-15 (open)',
+      case: 'fill (constant inflow)',
+      method: 'expm',
+      dt: null,
+      quantity: 'order of accuracy (dt 0.1 → 0.05)',
+      expected: 1,
+      source: `${fill.source}; pins the kernel's first order until K-15 is fixed`,
+      observed: order(errors[0], errors[1]),
+      bound: { op: 'between', lo: 0.95, hi: 1.05 },
+    });
     expect(errors[0]).toBeGreaterThan(0.05);
     expect(order(errors[0], errors[1])).toBeCloseTo(1, 1);
     expect(order(errors[1], errors[2])).toBeCloseTo(1, 1);
@@ -218,6 +324,18 @@ describe('verification: analytic solutions', () => {
         const t = r.times[i]!;
         if (t < 3 - dt) expect(s.get('tank')).toBeCloseTo(10 - 2 * t, 9);
       });
+      rec.row({
+        id: `threshold/rk4/overshoot-${dt}`,
+        requirement: REQ,
+        case: 'threshold',
+        method: 'rk4',
+        dt,
+        quantity: 'sill (4) minus final level',
+        expected: null,
+        source: 'V = 10 − 2t to the sill, then stop, within one step',
+        observed: 4 - at(r, 'tank'),
+        bound: { op: 'between', lo: -1e-12, hi: 2 * dt + 1e-9 },
+      });
       expect(at(r, 'tank')).toBeLessThanOrEqual(4);
       expect(at(r, 'tank')).toBeGreaterThan(4 - 2 * dt - 1e-9);
       expect(at(r, 'tank') + at(r, 'out')).toBeCloseTo(10, 12);
@@ -231,6 +349,18 @@ describe('verification: analytic solutions', () => {
       const r = simulate(logistic.nodes, logistic.edges, 'expm', dt, logistic.tEnd);
       return at(r, 'N') - logistic.exact(lastT(r));
     }) as [number, number];
+    rec.row({
+      id: 'logistic/expm/order',
+      requirement: REQ,
+      case: 'logistic',
+      method: 'expm',
+      dt: null,
+      quantity: 'order of accuracy (dt 0.1 → 0.05)',
+      expected: 1,
+      source: `${logistic.source}; expm linearises nonlinear logic`,
+      observed: order(errors[0], errors[1]),
+      bound: { op: 'between', lo: 0.95, hi: 1.05 },
+    });
     expect(order(errors[0], errors[1])).toBeCloseTo(1, 1);
   });
 });
@@ -272,12 +402,49 @@ describe('verification: Lotka–Volterra keeps its invariant', () => {
 
   it('RK4 holds H to 1e-8 over several cycles, and the drift falls at fourth order', () => {
     const [d1, d2] = [drift('rk4', 0.02), drift('rk4', 0.01)] as [number, number];
+    const lv = 'invariant H = δx − γ ln x + βy − α ln y';
+    rec.row({
+      id: 'lotka-volterra/rk4/drift',
+      requirement: REQ,
+      case: 'Lotka–Volterra',
+      method: 'rk4',
+      dt: 0.02,
+      quantity: 'largest drift in H to t = 20',
+      expected: 0,
+      source: lv,
+      observed: d1,
+      bound: { op: '<', limit: 1e-8 },
+    });
+    rec.row({
+      id: 'lotka-volterra/rk4/order',
+      requirement: REQ,
+      case: 'Lotka–Volterra',
+      method: 'rk4',
+      dt: null,
+      quantity: 'order of the drift (dt 0.02 → 0.01)',
+      expected: 4,
+      source: lv,
+      observed: order(d1, d2),
+      bound: { op: '>', limit: 3.7 },
+    });
     expect(d1).toBeLessThan(1e-8);
     expect(order(d1, d2)).toBeGreaterThan(3.7);
   });
 
   it('Euler drifts, and halving the step halves the drift', () => {
     const [d1, d2] = [drift('euler', 0.02), drift('euler', 0.01)] as [number, number];
+    rec.row({
+      id: 'lotka-volterra/euler/order',
+      requirement: REQ,
+      case: 'Lotka–Volterra',
+      method: 'euler',
+      dt: null,
+      quantity: 'order of the drift (dt 0.02 → 0.01)',
+      expected: 1,
+      source: 'invariant H = δx − γ ln x + βy − α ln y',
+      observed: order(d1, d2),
+      bound: { op: 'between', lo: 0.9, hi: 1.3 },
+    });
     expect(order(d1, d2)).toBeGreaterThan(0.9);
     expect(order(d1, d2)).toBeLessThan(1.3);
   });
@@ -347,6 +514,24 @@ describe('verification: mass balance', () => {
   for (const method of ['euler', 'rk4', 'expm', 'auto'] as const) {
     it(`${method}: what is stored equals what came in, at every step`, () => {
       const r = simulate(MIXED_NODES, closedEdges, method, 0.05, 40);
+      let worst = 0;
+      r.states.forEach((s, i) => {
+        const stored = STOCKS.reduce((sum, id) => sum + s.get(id)!, 0);
+        const expected = start + 2 * r.times[i]!;
+        worst = Math.max(worst, Math.abs(stored - expected) / expected);
+      });
+      rec.row({
+        id: `mass-balance/${method}`,
+        requirement: REQ,
+        case: 'mass balance',
+        method,
+        dt: 0.05,
+        quantity: 'largest relative imbalance, every step to t = 40',
+        expected: 0,
+        source: 'stored = start + what came in (seven logics, one network)',
+        observed: worst,
+        bound: { op: '<', limit: 1e-12 },
+      });
       r.states.forEach((s, i) => {
         const stored = STOCKS.reduce((sum, id) => sum + s.get(id)!, 0);
         const expected = start + 2 * r.times[i]!;
@@ -361,13 +546,39 @@ describe('verification: mass balance', () => {
   });
 });
 
+const SCIPY = 'SciPy DOP853, rtol = atol = 1e-13 (docs/verification/reference-solution.py)';
+
 describe('verification: an independent solver agrees', () => {
   it('RK4 at dt = 0.01 matches SciPy to 1e-8 on every stock up to t = 40', () => {
+    rec.row({
+      id: 'reference/rk4/error',
+      requirement: REQ,
+      case: 'independent solver',
+      method: 'rk4',
+      dt: 0.01,
+      quantity: 'largest relative error, every stock and checkpoint',
+      expected: 0,
+      source: SCIPY,
+      observed: referenceError('rk4', 0.01),
+      bound: { op: '<', limit: 1e-8 },
+    });
     expect(referenceError('rk4', 0.01)).toBeLessThan(1e-8);
   });
 
   it('RK4 converges toward the reference as the step shrinks', () => {
     const [e1, e2] = [referenceError('rk4', 0.1), referenceError('rk4', 0.05)] as [number, number];
+    rec.row({
+      id: 'reference/rk4/order',
+      requirement: REQ,
+      case: 'independent solver',
+      method: 'rk4',
+      dt: null,
+      quantity: 'order of accuracy (dt 0.1 → 0.05)',
+      expected: 4,
+      source: SCIPY,
+      observed: order(e1, e2),
+      bound: { op: '>', limit: 3 },
+    });
     expect(e1).toBeLessThan(5e-6);
     // Fourth order away from the subtract clamp's corner, a little less across it.
     expect(order(e1, e2)).toBeGreaterThan(3);
@@ -375,6 +586,18 @@ describe('verification: an independent solver agrees', () => {
 
   it('Euler converges toward the reference at first order', () => {
     const [e1, e2] = [referenceError('euler', 0.1), referenceError('euler', 0.01)];
+    rec.row({
+      id: 'reference/euler/ratio',
+      requirement: REQ,
+      case: 'independent solver',
+      method: 'euler',
+      dt: null,
+      quantity: 'error ratio (dt 0.1 → 0.01)',
+      expected: 10,
+      source: SCIPY,
+      observed: e1 / e2,
+      bound: { op: 'between', lo: 9, hi: 11 },
+    });
     expect(e1 / e2).toBeGreaterThan(9);
     expect(e1 / e2).toBeLessThan(11);
     expect(e2).toBeLessThan(1e-3);
@@ -388,6 +611,18 @@ describe('verification: an independent solver agrees', () => {
     // When this fails, the kernel has fixed it: assert auto converges instead.
     const coarse = referenceError('auto', 0.01);
     const fine = referenceError('auto', 0.001);
+    rec.row({
+      id: 'reference/auto/K-16',
+      requirement: 'K-16 (open)',
+      case: 'independent solver',
+      method: 'auto',
+      dt: 0.001,
+      quantity: 'largest relative error (worse than at dt 0.01)',
+      expected: null,
+      source: `${SCIPY}; pins the kernel's behaviour until K-16 is fixed`,
+      observed: fine,
+      bound: { op: '>', limit: 1e-5 },
+    });
     expect(coarse).toBeLessThan(1e-8);
     expect(fine).toBeGreaterThan(1e-5);
   });

@@ -5,6 +5,7 @@
  * layout — moving a symbol must not change a run's identity.
  */
 import { conservedOf, unitOf } from './carriers.ts';
+import { compileBilling } from './billing.ts';
 import { capacityNodeId, ceilingOf, isSpill, refusedNodeId, refuseEdgeId } from './capacity.ts';
 import { PATTERN_THRESHOLD, patternEdgeId, patternNodeId } from './pattern.ts';
 import type { NodeType, StudioModel } from './types.ts';
@@ -100,6 +101,8 @@ export function toKernelModel(m: StudioModel): KernelModel {
     const member = t ? STATE_MEMBER[t] : undefined;
     return member ? memberId(id, member) : id;
   };
+  // Billed transactions (issue #79, ADR 0032): hidden amount owed, bill and payment.
+  const billing = compileBilling(m, (id) => level(id)!);
   return {
     metadata: { schema_version: 4, name: m.metadata.name },
     config: { ...m.config },
@@ -123,15 +126,20 @@ export function toKernelModel(m: StudioModel): KernelModel {
                   ? defined({ ...n.params, price_node: level(n.params.price_node) })
                   : undefined,
               forcing: n.forcing,
+              quality_input: n.quality_input,
+              output_mode: n.output_mode,
             })
       ),
       ...m.nodes
         .filter((n) => patterns.has(n.id))
         .map((n) => ({ id: patternNodeId(n.id), type: 'constant', value: 0, forcing: n.forcing })),
       ...caps.nodes,
+      ...billing.nodes,
     ],
     edges: [
       ...m.edges.flatMap((e) => {
+        const billed = billing.money.get(e.id);
+        if (billed) return [billed];
         const spill = isSpill(m, e);
         const edge = defined({
           id: e.id,
@@ -149,6 +157,7 @@ export function toKernelModel(m: StudioModel): KernelModel {
               }),
           forcing: e.forcing,
           coupled_edge: e.coupled_edge,
+          output_mode: e.output_mode,
         });
         const first = patterns.has(e.target) && m.edges.find((x) => x.target === e.target) === e;
         if (!first) return [edge];
@@ -164,6 +173,7 @@ export function toKernelModel(m: StudioModel): KernelModel {
         ];
       }),
       ...caps.edges,
+      ...billing.edges,
     ],
     // Without a carrier list the kernel gets none, so older models keep their hash.
     ...(m.carriers?.length

@@ -29,8 +29,11 @@ import {
   type ObservationSeries,
   type Point,
   type StudioModel,
+  type Tariff,
+  type ActualBill,
 } from '../../model/types.ts';
 import { layoutUnplaced } from './layout.ts';
+import { parseBilling, parseTariffs } from '../../model/billing-io.ts';
 
 /** A node added to a model; constructs that wrap a node expose this shape. */
 export interface NodeRef {
@@ -141,6 +144,8 @@ export interface CarrierInput {
 
 export interface ModelInput {
   description?: string;
+  /** What one unit of model time is, a UCUM code (`d`, `mo`, `a`): the time in every rate. */
+  timeUnit?: string;
   tStart?: number;
   tEnd?: number;
   dt?: number;
@@ -188,6 +193,7 @@ function ordered(e: ModelEdge): ModelEdge {
           transaction: {
             ...(v.transaction.purpose !== undefined ? { purpose: v.transaction.purpose } : {}),
             ...(v.transaction.tags?.length ? { tags: [...v.transaction.tags] } : {}),
+            ...(v.transaction.billing ? { billing: parseBilling(v.transaction.billing)! } : {}),
           },
         }
       : {}),
@@ -215,6 +221,8 @@ export class GsskModel {
   private readonly boundaries: Boundary[] = [];
   private readonly groups: { group: Group; collapsed?: boolean }[] = [];
   private readonly carriers: Carrier[] = [];
+  private readonly tariffs: Tariff[] = [];
+  private readonly bills: ActualBill[] = [];
   private readonly taken = new Set<string>();
 
   constructor(name: string, input: ModelInput = {}) {
@@ -316,6 +324,38 @@ export class GsskModel {
     if (input.coin !== undefined) c._coin = input.coin;
     if (input.money !== undefined) c._money = input.money;
     this.carriers.push(c);
+    return { id };
+  }
+
+  /**
+   * A seller's tariff for billed transactions (issue #79): usage price blocks,
+   * a fixed charge, dated changes. A billed transaction inherits its seller's.
+   */
+  addTariff(input: Omit<Tariff, 'id'> & { id?: string }): { readonly id: string } {
+    const id = input.id ?? uniqueId(input.label, new Set(this.tariffs.map((t) => t.id)));
+    if (this.tariffs.some((t) => t.id === id))
+      throw new Error(`Tariff “${id}” is already declared in this model.`);
+    const notes: string[] = [];
+    const [t] = parseTariffs([{ ...input, id }], notes);
+    if (!t) throw new Error(`Tariff “${id}”: ${notes.join(' ')}`);
+    this.tariffs.push(t);
+    return { id };
+  }
+
+  /** A bill actually received for a billed transaction's money flow (issue #80). */
+  addBill(input: Omit<ActualBill, 'id'> & { id?: string }): { readonly id: string } {
+    const id =
+      input.id ?? uniqueId(`${input.flow}_${input.at}`, new Set(this.bills.map((b) => b.id)));
+    if (this.bills.some((b) => b.id === id))
+      throw new Error(`Bill “${id}” is already declared in this model.`);
+    this.bills.push({
+      id,
+      flow: input.flow,
+      at: input.at,
+      amount: input.amount,
+      ...(input.usage !== undefined ? { usage: input.usage } : {}),
+      ...(input.source !== undefined ? { source: input.source } : {}),
+    });
     return { id };
   }
 
@@ -477,6 +517,7 @@ export class GsskModel {
         schema_version: 4,
         name: this.name,
         ...(c.description ? { description: c.description } : {}),
+        ...(c.timeUnit ? { _time_unit: c.timeUnit } : {}),
       },
       config: {
         t_start: c.tStart ?? DEFAULT_CONFIG.t_start,
@@ -501,6 +542,10 @@ export class GsskModel {
       // Who set each input (ADR 0016) is data, like observations: kept from the model this
       // replaces. A value the script changes becomes the person's when the edit is committed.
       ...(prev?._provenance ? { _provenance: structuredClone(prev._provenance) } : {}),
+      // Metrics (issue #67) are what is asked of a run, not structure: kept like provenance.
+      ...(prev?._metrics?.length ? { _metrics: structuredClone(prev._metrics) } : {}),
+      ...(this.tariffs.length ? { _tariffs: structuredClone(this.tariffs) } : {}),
+      ...(this.bills.length ? { _bills: structuredClone(this.bills) } : {}),
     };
     // As loading a file does: drop members that are not nodes, and empty groups.
     tidyGroups(model);

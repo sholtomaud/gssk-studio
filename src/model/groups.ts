@@ -77,7 +77,11 @@ export function groupShown(m: StudioModel, groupId: string): boolean {
 
 /** Where a packed group's symbol sits: the centre of the box around its nodes. */
 export function groupCentre(m: StudioModel, groupId: string): Point {
-  const ids = new Set(nodesIn(m, groupId));
+  return centreOf(m, new Set(nodesIn(m, groupId)));
+}
+
+/** The centre of the box around some nodes. */
+export function centreOf(m: StudioModel, ids: ReadonlySet<string>): Point {
   const pts = m.nodes.filter((n) => ids.has(n.id)).map((n) => n.visual);
   if (pts.length === 0) return { x: 0, y: 0 };
   const xs = pts.map((p) => p.x);
@@ -326,6 +330,12 @@ export function tidyGroups(m: StudioModel, rename?: { from: string; to: string }
   for (const g of groups) {
     if (rename) g.nodes = g.nodes.map((n) => (n === rename.from ? rename.to : n));
     g.nodes = g.nodes.filter((n) => nodes.has(n));
+    // A placed block's ports (ADR 0017) follow renames and go with their symbols.
+    if (g.ports) {
+      if (rename) for (const p of g.ports) if (p.node === rename.from) p.node = rename.to;
+      g.ports = g.ports.filter((p) => nodes.has(p.node));
+      if (g.ports.length === 0) delete g.ports;
+    }
   }
   for (;;) {
     const ids = new Set(groups.map((g) => g.id));

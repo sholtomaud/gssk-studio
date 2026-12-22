@@ -1,0 +1,13 @@
+{
+  "conceptrecid": "542200",
+  "id": 542310,
+  "files": [{ "id": "21fedcba-9876-5432-1fed-cba987654321", "filename": "model.gssk.json" }],
+  "links": {
+    "bucket": "https://sandbox.zenodo.org/api/files/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+    "html": "https://sandbox.zenodo.org/deposit/542310",
+    "self": "https://sandbox.zenodo.org/api/deposit/depositions/542310"
+  },
+  "metadata": { "prereserve_doi": { "doi": "10.5072/zenodo.542310", "recid": 542310 } },
+  "state": "unsubmitted",
+  "submitted": false
+}
