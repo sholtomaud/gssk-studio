@@ -17,6 +17,7 @@ import {
 import { finishSignIn, pendingSignIn, startSignIn } from '../../openrouter.ts';
 import { el } from '../../ui.ts';
 import '../backup-card/backup-card.ts';
+import '../data-sources-card/data-sources-card.ts';
 import template from './settings-page.html?raw';
 import style from './settings-page.css?raw';
 

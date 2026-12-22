@@ -1,0 +1,223 @@
+{
+  "format": "gssk-block",
+  "format_version": 1,
+  "id": "physio/thermal/two-compartment",
+  "version": "0.1.0",
+  "name": "Core and shell heat balance",
+  "description": "A passive two-compartment heat balance: metabolic heat into the core, conducted to the shell, and lost from the shell to the air. Model time is minutes; heat contents in kJ from 0 °C, so a temperature is a content divided by its heat capacity.",
+  "references": [
+    "Stolwijk JAJ, Hardy JD (1966). Temperature regulation in man: a theoretical study. Pflügers Arch 291(2):129–162.",
+    "Gagge AP, Stolwijk JAJ, Nishi Y (1971). An effective temperature scale based on a simple model of human physiological regulatory response. ASHRAE Trans 77(1):247–262."
+  ],
+  "population": "Resting adults in still air, with the active controls (sweating, shivering, blood flow to the skin) left out; not exercise, heat stress or illness.",
+  "time_unit": "min",
+  "config": {
+    "t_start": 0,
+    "t_end": 20000,
+    "dt": 1,
+    "method": "rk4"
+  },
+  "nodes": [
+    {
+      "id": "metabolism",
+      "type": "source",
+      "value": 5,
+      "visual": {
+        "x": 0,
+        "y": 0,
+        "label": "Metabolic heat"
+      }
+    },
+    {
+      "id": "core",
+      "type": "storage",
+      "value": 7400,
+      "visual": {
+        "x": 260,
+        "y": 0,
+        "label": "Core heat"
+      }
+    },
+    {
+      "id": "shell",
+      "type": "storage",
+      "value": 1650,
+      "visual": {
+        "x": 260,
+        "y": 240,
+        "label": "Shell heat"
+      }
+    },
+    {
+      "id": "air",
+      "type": "constant",
+      "value": 25,
+      "visual": {
+        "x": 0,
+        "y": 240,
+        "label": "Air temperature"
+      }
+    },
+    {
+      "id": "lost",
+      "type": "sink",
+      "value": 0,
+      "visual": {
+        "x": 520,
+        "y": 240,
+        "label": "Heat lost to the air"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "produce",
+      "origin": "metabolism",
+      "target": "core",
+      "logic": "constant",
+      "params": {
+        "k": 5
+      }
+    },
+    {
+      "id": "conduct_out",
+      "origin": "core",
+      "target": "shell",
+      "logic": "linear",
+      "params": {
+        "k": 0.004
+      }
+    },
+    {
+      "id": "conduct_back",
+      "origin": "shell",
+      "target": "core",
+      "logic": "linear",
+      "params": {
+        "k": 0.016
+      }
+    },
+    {
+      "id": "lose",
+      "origin": "shell",
+      "target": "lost",
+      "logic": "linear",
+      "params": {
+        "k": 0.005
+      }
+    },
+    {
+      "id": "gain",
+      "origin": "air",
+      "target": "shell",
+      "logic": "linear",
+      "params": {
+        "k": 0.25
+      }
+    }
+  ],
+  "ports": [
+    {
+      "node": "core",
+      "label": "Core heat",
+      "direction": "both"
+    },
+    {
+      "node": "shell",
+      "label": "Shell heat",
+      "direction": "both"
+    }
+  ],
+  "provenance": {
+    "node:metabolism:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Resting metabolic heat of an adult, about 80 W"
+    },
+    "node:core:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Starts at 37 °C: CC × 37."
+    },
+    "node:shell:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Starts at 33 °C: CS × 33."
+    },
+    "node:air:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "A synthetic test: still air at 25 °C."
+    },
+    "edge:produce:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Resting metabolic heat of an adult, about 80 W"
+    },
+    "edge:conduct_out:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Stolwijk & Hardy 1966: K/Cc, core–shell conductance over core heat capacity"
+    },
+    "edge:conduct_back:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Stolwijk & Hardy 1966: K/Cs, the same conductance over shell heat capacity"
+    },
+    "edge:lose:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Gagge et al. 1971: h/Cs, skin-to-air conductance over shell heat capacity"
+    },
+    "edge:gain:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Gagge et al. 1971: h, skin-to-air conductance"
+    }
+  },
+  "measures": [
+    {
+      "column": "core_heat_kJ",
+      "target": "core",
+      "unit": "kJ",
+      "label": "Core temperature × 200 kJ/°C"
+    },
+    {
+      "column": "shell_heat_kJ",
+      "target": "shell",
+      "unit": "kJ",
+      "label": "Skin temperature × 50 kJ/°C"
+    }
+  ],
+  "tests": [
+    {
+      "id": "steady-state",
+      "label": "Settles where heat in equals heat out",
+      "source": "Steady state of the model: Ts = Ta + M/h, Tc = Ts + M/K.",
+      "observations": [
+        {
+          "target": "core",
+          "times": [19000, 19100, 19200, 19300, 19400, 19500, 19600, 19700, 19800, 19900, 20000],
+          "values": [10250, 10250, 10250, 10250, 10250, 10250, 10250, 10250, 10250, 10250, 10250],
+          "unit": "kJ"
+        },
+        {
+          "target": "shell",
+          "times": [19000, 19100, 19200, 19300, 19400, 19500, 19600, 19700, 19800, 19900, 20000],
+          "values": [2250, 2250, 2250, 2250, 2250, 2250, 2250, 2250, 2250, 2250, 2250],
+          "unit": "kJ"
+        }
+      ],
+      "fitness": {
+        "stat": "rmse",
+        "max": 0.5
+      }
+    }
+  ]
+}

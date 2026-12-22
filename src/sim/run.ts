@@ -8,6 +8,7 @@ import { outsideBoundaries } from '../viz/pulses.ts';
 import { ceilingOf, refusedNodeId } from '../model/capacity.ts';
 import { symbolFor } from '../model/catalogue.ts';
 import { assumedCount } from '../model/provenance.ts';
+import { sourceCounts, type SourceCounts } from '../model/blocks.ts';
 import { canonicalJson, toKernelModel } from '../model/kernel-json.ts';
 import type { NodeType, StudioModel } from '../model/types.ts';
 import { streamsOf, type StreamRef } from '../devices/observations.ts';
@@ -70,6 +71,11 @@ export interface RunManifest {
   seed: string;
   /** Inputs the assistant set that nobody has replaced: how much of the result rests on guesses (ADR 0016). */
   assumedInputs: number;
+  /**
+   * How many inputs rest on cited data, calibration or assumption, and how
+   * many have no source at all (ADR 0017).
+   */
+  inputSources?: SourceCounts;
   /**
    * Steps whose result came from RK4 because auto mode's cross-check failed:
    * which method produced the numbers (NFR-HON-001). 0 outside auto mode.
@@ -407,6 +413,7 @@ export class RunSession {
         samples: n,
         seed: this.seed,
         assumedInputs: assumedCount(this.model),
+        inputSources: sourceCounts(this.model),
         rk4FallbackSteps: this.fallbackSteps,
         stepsTaken: this.blowUp ? this.blowUp.step - 1 : this.step,
         ...(streamsOf(this.model).length ? { streams: streamsOf(this.model) } : {}),
