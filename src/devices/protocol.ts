@@ -1,5 +1,5 @@
 /**
- * The one line protocol every transport speaks (issue #103, ADR 0031), so one
+ * The one line protocol every transport speaks (issue #103, ADR 0045), so one
  * firmware serves USB, Bluetooth, Wi-Fi and the SD card. One reading per line,
  * either `t,value[,unit]` or a JSON object `{"t":…,"value":…,"unit":…}`
  * (`v` for short). `t` is the device's own time in seconds; `value` is the

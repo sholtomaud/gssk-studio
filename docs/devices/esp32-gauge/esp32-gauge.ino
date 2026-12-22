@@ -1,4 +1,4 @@
-// Reference sketch for GSSK Studio devices (issue #103, ADR 0031). Not built in CI.
+// Reference sketch for GSSK Studio devices (issue #103, ADR 0045). Not built in CI.
 //
 // An ESP32 with an HC-SR04 ultrasonic sensor above a tank prints, once a
 // second, the distance from the sensor to the water surface in millimetres,
