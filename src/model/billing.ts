@@ -15,7 +15,7 @@
  * The pinned kernel has no scheduled transfer of a balance, so a window of
  * `WINDOW_STEPS` steps at K = 1/dt approximates one: a bill closes over the
  * window ending on its date, so it holds the period's usage give or take about
- * one step's, and a payment leaves e^−10 (under 0.005 %) of it unpaid (kernel request K-18, SPEC §17). The kernel
+ * one step's, and a payment leaves e^−10 (under 0.005 %) of it unpaid (kernel request K-19, SPEC §17). The kernel
  * cannot price by blocks either (K-9): a tiered tariff accrues at its first
  * block's price in the run, with a warning, while the Bills page prices each
  * period's usage block by block.
@@ -283,7 +283,7 @@ export function billingProblems(
       const blocks = [t.usage, ...(t.changes ?? []).map((c) => c.usage)];
       if (blocks.some((u) => u.length > 1))
         warn(
-          `the tariff “${t.label}” has price blocks: the run charges “${b.goods.id}” at the first block’s price (the kernel cannot price by blocks, K-18); the Bills page prices each block`
+          `the tariff “${t.label}” has price blocks: the run charges “${b.goods.id}” at the first block’s price (the kernel cannot price by blocks, K-19); the Bills page prices each block`
         );
       const fixed = (t.fixed ?? 0) !== 0 || (t.changes ?? []).some((c) => (c.fixed ?? 0) !== 0);
       if (fixed && fixedPerModelTime(m, t) === undefined)

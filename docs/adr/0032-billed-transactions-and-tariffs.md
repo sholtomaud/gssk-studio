@@ -45,7 +45,7 @@ flow out of the bank whose size is read from another storage.
   the period's usage, give or take one step's), starting on the payment date for a payment (which
   leaves e^−10 of the bill unpaid). The kernel test holds each payment to within 0.5 % of the
   period's usage × tariff + fixed charge. A step too coarse for the period (10·dt ≥ period) is an
-  error. Kernel request **K-18**: a scheduled transfer of a storage's balance, and block pricing.
+  error. Kernel request **K-19**: a scheduled transfer of a storage's balance, and block pricing.
 - **Block prices are the app's**, not the run's: the kernel cannot price a flow by how much has
   flowed this period, so a tiered tariff accrues at its first block's price in the run, with a
   warning, while bill reports (issue #80) price each period's usage block by block.
@@ -63,4 +63,4 @@ flow out of the bank whose size is read from another storage.
   as you go.
 - Energese can state it: `new ener.Tariff(m, …)` and `billing` on `ener.Transaction`, and a model's
   `timeUnit`, so a billed model round-trips through code.
-- When the kernel has K-18, `compileBilling` sends the event and the hidden windows go.
+- When the kernel has K-19, `compileBilling` sends the event and the hidden windows go.

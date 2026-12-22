@@ -328,7 +328,7 @@ non-monetary one way, money the other (Odum's ecological-economic convention).
 - **Checks** (FR-VAL-001): errors for a billed transaction with no tariff, a period of 0 or one
   the step cannot resolve (10·dt ≥ period), usage that is neither constant nor linear (K-5), and a
   fixed charge without a model time unit; warnings for no billing date in the run, a tiered tariff
-  (the run accrues at its first block's price, K-18) and a tariff in another currency than the
+  (the run accrues at its first block's price, K-19) and a tariff in another currency than the
   payment.
 - **Energese**: `new ener.Tariff(m, label, { seller, usage, fixed, currency, changes, … })`,
   `billing` on `ener.Transaction`, and the model's `timeUnit`.
@@ -1161,7 +1161,7 @@ and builds or changes the model with the person.
   F = k·Q_origin^n, with n a parameter, integrated by RK4 and linearised by `expm` as `limit`
   is. Until then the cistern example drains linearly, and its worksheet shows how to tell the
   two laws apart from measurements.
-- **K-18** No scheduled transfer of a storage's balance: settling a bill (move exactly what a
+- **K-19** No scheduled transfer of a storage's balance: settling a bill (move exactly what a
   storage holds, at an instant, on given dates) needs a forced rate of 1/dt over a window of
   steps, which leaves a residue and stiffens the run, and no logic prices a flow by blocks of what
   has flowed this period. Request: a scheduled `transfer` event (origin balance → target, on a
