@@ -117,8 +117,9 @@ export interface Provenance {
   /**
    * `data`: read from a data source (#52); `example`: a synthetic example
    * pattern, not a measurement (#71). Both name where from in `source`.
+   * `device`: streamed from a device (#103), named by `device`.
    */
-  by: 'assistant' | 'user' | 'calibration' | 'data' | 'example';
+  by: 'assistant' | 'user' | 'calibration' | 'data' | 'example' | 'device';
   /** ISO 8601 time it was set. */
   at: string;
   /** For the assistant: which provider and model, and why it chose the value. */
@@ -133,6 +134,37 @@ export interface Provenance {
   retrieved?: string;
   /** For data: the hash of the response the values came from. */
   hash?: string;
+  /** For cited data (ADR 0017): the dataset, and the table within it. */
+  dataset?: string;
+  table?: string;
+  /** For cited data: where it can be fetched or read. */
+  url?: string;
+  /** For cited data: the licence it is published under (CC BY 4.0). */
+  licence?: string;
+  /** For a published value: the reference it is taken from (author, year, figure or table). */
+  cite?: string;
+  /** For a device: the device record the values came from (#103). */
+  device?: DeviceRef;
+}
+
+/**
+ * What a device reading's provenance names (issue #103): the device, its
+ * firmware, its sensor and the measurement method that turned the raw reading
+ * into the value, as they were when the data was taken.
+ */
+export interface DeviceRef {
+  id: string;
+  name: string;
+  firmware: string;
+  firmwareHash?: string;
+  sensor: string;
+  quantity: string;
+  unit: string;
+  method: string;
+  /** The method's transform: value = gain × reading + offset. */
+  gain: number;
+  offset: number;
+  calibration?: string;
 }
 
 /** A picture of the model's own for the icon view (FR-EDIT-014): an image as a data URL. */
@@ -269,6 +301,88 @@ export interface Transaction {
   purpose?: string;
   /** Free labels for filtering. */
   tags?: string[];
+  /**
+   * Billed, not paid as you go (issue #79, ADR 0032): what is used builds up an
+   * amount owed at the seller's tariff, paid from the payer's money on billing
+   * dates. Unset: pay as you go.
+   */
+  billing?: Billing;
+}
+
+/**
+ * A bill actually received (issue #80): for a billed transaction's money flow,
+ * issued at a model time, for an amount and (from the meter) a usage. Real
+ * bills stay on the device (NFR-PRIV-002); examples are synthetic.
+ */
+export interface ActualBill {
+  id: string;
+  /** The money flow of the billed transaction it is for. */
+  flow: string;
+  /** Its billing date, in model time. */
+  at: number;
+  amount: number;
+  /** What the meter says was used over the period, in the goods' unit. */
+  usage?: number;
+  /** Where it came from: typed, a CSV file's name, or `example`. */
+  source?: string;
+}
+
+/** When a billed transaction is billed and paid (issue #79), in model time. */
+export interface Billing {
+  /** Model time between bills (3 for quarterly in months). */
+  period: number;
+  /** When the first bill is issued; later ones follow every period. */
+  first: number;
+  /** Model time from a bill to its payment (payment terms). Unset: paid as billed. */
+  terms?: number;
+  /** A tariff id that overrides the seller's (marked as an override in the inspector). */
+  tariff?: string;
+}
+
+/**
+ * One block of a usage price (issue #79): `price` per unit of what is bought,
+ * for usage in a billing period up to `up_to` units (cumulative); the last
+ * block has no `up_to`.
+ */
+export interface TariffBlock {
+  up_to?: number;
+  price: number;
+}
+
+/** A tariff's prices from a date (a price change, issue #79). */
+export interface TariffChange {
+  /** Model time the new prices apply from. */
+  from: number;
+  usage: TariffBlock[];
+  /** Fixed charge per `fixed_per` (a supply charge). */
+  fixed?: number;
+}
+
+/**
+ * A tariff (issue #79, ADR 0032): what a seller charges, a model-level object
+ * like a carrier. Attached to its seller (a symbol or a group); a billed
+ * transaction inherits its seller's tariff. Editor-only: it reaches the
+ * kernel only through the billed transactions it prices.
+ */
+export interface Tariff {
+  id: string;
+  label: string;
+  /** The symbol or group whose tariff it is. */
+  seller?: string;
+  /** What its prices are in: an ISO 4217 code or a coin (issue #72). */
+  currency?: string;
+  /** Usage price blocks, per unit of what is bought. */
+  usage: TariffBlock[];
+  /** Fixed charge per `fixed_per` (a daily supply charge). */
+  fixed?: number;
+  /** A UCUM time code; unset: per day (`d`). */
+  fixed_per?: string;
+  /** Prices from later dates. */
+  changes?: TariffChange[];
+  /** Where the prices come from (NFR-HON-001). */
+  source?: string;
+  /** Synthetic prices for an example, not a real tariff (NFR-PRIV-002). */
+  example?: boolean;
 }
 
 /** What a carrier measures (ADR 0015): SEEA's physical and monetary split, physical by SI dimension. */
@@ -454,6 +568,60 @@ export interface Group {
   parent?: string;
   /** Packed: drawn as one symbol, its flows across the edge combined. */
   collapsed: boolean;
+  /** Placed from a building block (ADR 0017): where it came from, so updates can be offered. */
+  _block?: PlacedBlock;
+  /** A placed block's interface: the symbols inside that flows from outside may reach. */
+  ports?: BlockPort[];
+}
+
+/** What a placed building block remembers (ADR 0017). */
+export interface PlacedBlock {
+  id: string;
+  version: string;
+  /** SHA-256 of the block file's content, without its checks and review. */
+  hash: string;
+  /** Its declared trust level when it was placed. */
+  trust?: TrustLevel;
+  /** Its classification codes (SNA, ANZSIC, ISIC, GICS, CPC, COICOP). */
+  codes?: BlockCodes;
+  /** The references its structure and parameters come from. */
+  references?: string[];
+  /** Who its sources studied, for a block that models people (physiology). */
+  population?: string;
+  /**
+   * Data columns that can calibrate it (issue #44): a column heading, and
+   * what it observes inside (a node id, `flow:<edge>`) or drives
+   * (`node:<id>:forcing`), with the placed ids.
+   */
+  measures?: { column: string; target: string; unit?: string; label?: string }[];
+}
+
+/** How far a block has earned trust (ADR 0017); each level includes the ones before it. */
+export const TRUST_LEVELS = ['unchecked', 'structural', 'runs', 'fitted', 'reviewed'] as const;
+export type TrustLevel = (typeof TRUST_LEVELS)[number];
+
+/** A symbol inside a block that flows from outside may connect to, and what they carry. */
+export interface BlockPort {
+  node: string;
+  label?: string;
+  carrier?: string;
+  direction: 'in' | 'out' | 'both';
+}
+
+/** Classification codes for a block, from the standards ADR 0015 uses (ADR 0017). */
+export interface BlockCodes {
+  /** SNA 2008 institutional sector, such as S.14 households. */
+  sna?: string;
+  /** ANZSIC 2006 industry. */
+  anzsic?: string;
+  /** ISIC Rev. 4 industry. */
+  isic?: string;
+  /** GICS sector, industry or sub-industry, for a listed company. */
+  gics?: string;
+  /** CPC products it trades. */
+  cpc?: string[];
+  /** COICOP 2018 household purposes. */
+  coicop?: string[];
 }
 
 export interface ModelConfig {
@@ -491,6 +659,91 @@ export interface ObservationSeries {
   unit?: string;
   /** The file it was imported from. */
   source?: string;
+  /** Each value's standard uncertainty, in `unit` (issue #100); fits may weight by it. */
+  sigma?: number[];
+  /** Each time's standard uncertainty, in model time (a stopwatch's reaction time). */
+  timeSigma?: number[];
+  /** The measurement method that turned raw readings into these values (issue #100, ADR 0041). */
+  method?: MethodProvenance;
+  /** The device it was streamed from (issue #103). */
+  device?: DeviceRef;
+}
+
+/**
+ * A repeatable experiment (issue #101, ADR 0042): a protocol (the worksheet)
+ * and its repeats, each with its own observations and calibration. In the
+ * capsule (#95) a repeat's observations are `data/repeat-<n>.csv` and its
+ * calibration `calibrations/repeat-<n>.json`.
+ */
+export interface Experiment {
+  /** The experiment format's version, for migrations. */
+  schema: 1;
+  /** The worksheet or protocol the repeats followed. */
+  protocol?: string;
+  /** What each repeat's calibration fits, so every repeat fits the same parameters. */
+  fit: { params: string[]; holdoutFrom?: number };
+  repeats: Repeat[];
+}
+
+export interface RepeatInfo {
+  /** The date it was done, YYYY-MM-DD. */
+  when: string;
+  /** Who did it (optional; a first name or a class, never needed). */
+  who?: string;
+  /** A pseudonymous site label ("Household A", "Class 7B"): same site again is a repeat, another is a replication. */
+  site?: string;
+  /** A coarse region (a suburb or town), never an address (NFR-PRIV-002). */
+  region?: string;
+  equipment?: string;
+  notes?: string;
+}
+
+export interface Repeat extends RepeatInfo {
+  /** 1, 2, 3 … in the order they were added. */
+  n: number;
+  /** Its observations; each records its measurement method. */
+  observations: ObservationSeries[];
+  /** Its own calibration (ADR 0026), kept apart from the model's values. */
+  calibration?: RepeatCalibration;
+}
+
+export interface RepeatCalibration {
+  /** When it was calibrated (ISO 8601). */
+  at: string;
+  params: { key: string; label: string; before: number; after: number; se: number | null }[];
+  /** NSE after calibration, averaged over the compared series, or null. */
+  nse: number | null;
+  runs: number;
+  stop: string;
+  holdoutFrom?: number;
+}
+
+/** A number with its UCUM unit. */
+export interface Quantity {
+  value: number;
+  unit: string;
+}
+
+/**
+ * How depth becomes volume: a straight-sided tank's cross-section, or a
+ * depth-to-volume table for an odd shape (rising depths, linear between).
+ */
+export type TankGeometry =
+  | { kind: 'prism'; area: Quantity }
+  | { kind: 'table'; depthUnit: string; volumeUnit: string; depths: number[]; volumes: number[] };
+
+/**
+ * The method, its version and every constant an import used: enough to redo
+ * the transform from the raw readings. Sensor calibration (raw → quantity)
+ * lives here, never in the model's own calibration (ADR 0026).
+ */
+export interface MethodProvenance {
+  id: string;
+  version: number;
+  constants: Record<string, Quantity>;
+  geometry?: TankGeometry;
+  /** The units the raw readings were entered in, by column. */
+  units?: Record<string, string>;
 }
 
 export interface StudioModel {
@@ -512,13 +765,86 @@ export interface StudioModel {
   };
   /** Editor-only: observed data to fit runs against (M3). */
   _observations?: ObservationSeries[];
+  /** Editor-only: a repeatable experiment, its repeats and their calibrations (issue #101). */
+  _experiment?: Experiment;
   /** Editor-only: the last Energese script applied, as provenance (ADR 0011). */
   _energese?: ScriptProvenance;
   /** Editor-only: who set each input, keyed `node:<id>:<field>` or `edge:<id>:<field>` (ADR 0016). */
   _provenance?: Record<string, Provenance>;
   /** Editor-only: exchange rates between currencies and coins (issue #72, ADR 0021). */
   _rates?: ExchangeRate[];
+  /** Editor-only: when the model is good enough (#58, ADR 0037). */
+  _acceptance?: AcceptanceCriterion[];
+  /** Editor-only: financial and sustainability metrics computed after each run (issue #67). */
+  _metrics?: MetricDefinition[];
+  /** Editor-only: sellers' tariffs for billed transactions (issue #79, ADR 0032). */
+  _tariffs?: Tariff[];
+  /** Editor-only: bills actually received, to compare with forecasts (issue #80). */
+  _bills?: ActualBill[];
 }
+
+/**
+ * A metric the model defines (issue #67, FR-MET-001): which formula, which
+ * run series it reads, and its parameters. Computed by app code after each
+ * run (`src/metrics/evaluate.ts`), never by the kernel or an LLM.
+ */
+export interface MetricDefinition {
+  id: string;
+  /** A kind from `src/metrics/catalogue.ts`. */
+  metric: string;
+  label?: string;
+  /** The series it reads: a node id, or `flow:<edge id>` for what a flow has moved. */
+  target?: string;
+  /** For alpha and beta: the benchmark series. */
+  benchmark?: string;
+  /** For emergy indices: the series whose totals over the run are R, N and F (sej). */
+  emergy?: { renewable?: string; nonRenewable?: string; purchased?: string };
+  /** Model time per period: cash flows and returns are taken once per period. */
+  period: number;
+  params?: Record<string, number>;
+}
+
+/** A fit statistic a criterion can test (FR-FIT-001; PBIAS in %, Moriasi et al. 2007). */
+export type AcceptanceStatistic = 'nse' | 'kge' | 'r2' | 'rmse' | 'mae' | 'pbias' | 'abs-pbias';
+
+/**
+ * When a model is good enough (#58, ADR 0037), written down by the person as
+ * part of the model. Only an active criterion counts: one the assistant
+ * proposes stays inactive until the person approves it (NFR-HON-002).
+ */
+export type AcceptanceCriterion = {
+  id: string;
+  name: string;
+  active: boolean;
+  /** Who set it, and for a suggested default, the citation (`source`). */
+  by: Provenance;
+} & (
+  | {
+      /** A statistic on the observations before `holdoutFrom` (all, without one). */
+      kind: 'fit';
+      obsId: string;
+      statistic: AcceptanceStatistic;
+      op: '>=' | '<=';
+      threshold: number;
+      holdoutFrom?: number;
+    }
+  | {
+      /** The same on the held-out observations, at or after `holdoutFrom`. */
+      kind: 'validation';
+      obsId: string;
+      statistic: AcceptanceStatistic;
+      op: '>=' | '<=';
+      threshold: number;
+      holdoutFrom: number;
+    }
+  | { kind: 'bounds'; target: string; min?: number; max?: number }
+  | { kind: 'balance'; tolerance: number }
+  | { kind: 'steady'; target: string; from: number; tolerance: number }
+  | { kind: 'peak'; target: string; window: [number, number] }
+  | { kind: 'period'; target: string; range: [number, number] }
+  | { kind: 'parsimony'; maxParams: number }
+  | { kind: 'identifiability'; maxCorrelation?: number; maxRelSe?: number }
+);
 
 /**
  * A hand-written script that built the model (FR-SDK-007). It travels with the

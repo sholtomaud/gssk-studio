@@ -232,12 +232,32 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Previous Attestation:** `a9adc4d2aeb2b671d7fe3f1d9eca88d51965fa0eeed8d17e18a2ebbe218270f8`
 - **Attestation SHA-256:** `91926d998551dc36da7bd607528670dcec758e279d619faed73cd0b8e2707228`
 
-## 2026-12-22T21:17:59Z — `73c6e71` (PASS)
+## 2026-12-22T21:35:30Z — `5e97fa8` (PASS)
 
-- **Commit:** `73c6e71`
-- **Timestamp:** `2026-12-22T21:17:59Z`
-- **Proof Lock Root SHA-256:** `ec44fc34c9e82699c04c101a5ee408c8f0d15abb92c9200a522a54decdafcbfe`
+- **Commit:** `5e97fa8`
+- **Timestamp:** `2026-12-22T21:35:30Z`
+- **Proof Lock Root SHA-256:** `64c8b224a9303a53b2eb26d69354c6efcc6a4b008cc91322732e1d48c3b33854`
 - **Verdict:** `PASS`
-- **Summary:** Data sources (#55): the CSP list in privacy.spec.ts gains the Environment Agency, USGS and CoinGecko origins (ADR 0040); new keyless-source tests
+- **Summary:** Re-seal for #67, #79, #80: new example adds a run snapshot entry and the example count in shell.spec.ts goes to 15; new test files added, with those of the PRs below it in the merge order
 - **Previous Attestation:** `91926d998551dc36da7bd607528670dcec758e279d619faed73cd0b8e2707228`
-- **Attestation SHA-256:** `be599d98891b0d7647d1dc7388398760801f4847147dd7620c8b074a228eedd6`
+- **Attestation SHA-256:** `b0b22c577f2d526a58c7e8ca882504028fc0cf74b242a95222b478ad64b851fc`
+
+## 2026-12-22T21:35:40Z — `8c36cac` (PASS)
+
+- **Commit:** `8c36cac`
+- **Timestamp:** `2026-12-22T21:35:40Z`
+- **Proof Lock Root SHA-256:** `b1fd8bf29b7fc591084c09f5a261ec38fdf1663c23b521400797dfef9a4edf51`
+- **Verdict:** `PASS`
+- **Summary:** Kernel verification report (#102): verification.test.ts records a row per check (its assertions unchanged), ci.yml gains the kernel report job; adds tests/unit/verify-report.test.ts. Needs allow-test-change and allow-harness-change
+- **Previous Attestation:** `b0b22c577f2d526a58c7e8ca882504028fc0cf74b242a95222b478ad64b851fc`
+- **Attestation SHA-256:** `cd89e52a684d0fd78582d8265e9ea76a711092999754d5c52b6ec09fae81ac71`
+
+## 2026-12-22T21:35:50Z — `2301cb2` (PASS)
+
+- **Commit:** `2301cb2`
+- **Timestamp:** `2026-12-22T21:35:50Z`
+- **Proof Lock Root SHA-256:** `34807ae49471581b66eb681cd8afbc7eaaf8ec79b5fbeffbf00d63017da41c72`
+- **Verdict:** `PASS`
+- **Summary:** ADR 0033: connect-src gains ws://*.local:* for devices on the local network (issue #105); privacy.spec asserts the new list; adds the Bluetooth and Wi-Fi tests. Needs allow-test-change and allow-harness-change
+- **Previous Attestation:** `cd89e52a684d0fd78582d8265e9ea76a711092999754d5c52b6ec09fae81ac71`
+- **Attestation SHA-256:** `c56cb8ead4dc524ef7d9526620a7f19fdaa30d92dfbc14a0896363a825711de8`

@@ -156,6 +156,11 @@ export function describeProvenance(p: Provenance | undefined): CardProvenance {
       text = `Read from data${from ? ` (${from})` : ''}${got}${hash}.`;
       break;
     }
+    case 'device': {
+      const which = [p.device?.name, p.device?.sensor].filter(Boolean).join(', ');
+      text = `Measured by a device${which ? ` (${which})` : ''}${when}.`;
+      break;
+    }
     case 'example':
       text = `Synthetic example value, not a measurement${p.source ? `, after ${p.source}` : ''}.`;
       break;

@@ -1,0 +1,82 @@
+:host dialog {
+  width: min(820px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-2);
+  padding: 0;
+}
+:host dialog::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+:host .wrap {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+}
+:host .wrap > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+:host .lede {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+:host .note,
+:host .who,
+:host .from {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+:host table.criteria {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+:host table.criteria th,
+:host table.criteria td {
+  text-align: left;
+  vertical-align: top;
+  padding: 6px;
+  border-bottom: 1px solid var(--border);
+}
+:host .verdict {
+  font-weight: 600;
+  white-space: nowrap;
+}
+:host .verdict.pass {
+  color: var(--series-3);
+}
+:host .verdict.fail {
+  color: var(--warning-text);
+}
+:host .verdict.na,
+:host .verdict.inactive,
+:host .verdict.notrun {
+  color: var(--text-muted);
+}
+:host .actions {
+  white-space: nowrap;
+}
+:host .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+:host fieldset.add {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+}
+:host .flag {
+  color: var(--warning-text);
+  font-size: 12px;
+  margin: 4px 0 0;
+}
+:host .flag:empty {
+  display: none;
+}

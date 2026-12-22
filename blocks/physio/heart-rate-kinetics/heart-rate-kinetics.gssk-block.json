@@ -1,0 +1,194 @@
+{
+  "format": "gssk-block",
+  "format_version": 1,
+  "id": "physio/exercise/heart-rate-kinetics",
+  "version": "0.1.0",
+  "name": "Heart-rate kinetics",
+  "description": "Heart rate approaching the steady state for the work rate (resting rate plus a gain times power) with a first-order time constant, on and off. Model time is seconds; heart rate in beats per minute.",
+  "references": [
+    "Hickson RC, Bomze HA, Holloszy JO (1978). Faster adjustment of O2 uptake to the energy requirement of exercise in the trained state. J Appl Physiol 44(6):877–881.",
+    "Stirling JR, Zakynthinaki MS, Saltin B (2005). A model of heart rate kinetics in response to exercise. J Nonlinear Math Phys 12(Suppl 2):718–731."
+  ],
+  "population": "Healthy adults in moderate, steady cycling below the lactate threshold; not heavy or severe exercise, where a slow component adds to the response.",
+  "time_unit": "s",
+  "config": {
+    "t_start": 0,
+    "t_end": 600,
+    "dt": 0.1,
+    "method": "rk4"
+  },
+  "nodes": [
+    {
+      "id": "rest",
+      "type": "constant",
+      "value": 70,
+      "visual": {
+        "x": 0,
+        "y": 0,
+        "label": "Resting heart rate"
+      }
+    },
+    {
+      "id": "power",
+      "type": "source",
+      "value": 0,
+      "visual": {
+        "x": 0,
+        "y": 220,
+        "label": "Power"
+      },
+      "forcing": {
+        "waveform": "step",
+        "t_on": 60,
+        "v0": 0,
+        "v1": 200
+      }
+    },
+    {
+      "id": "hr",
+      "type": "storage",
+      "value": 70,
+      "visual": {
+        "x": 260,
+        "y": 100,
+        "label": "Heart rate"
+      }
+    },
+    {
+      "id": "settle",
+      "type": "sink",
+      "value": 0,
+      "visual": {
+        "x": 480,
+        "y": 100,
+        "label": "Settling"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "rest_drive",
+      "origin": "rest",
+      "target": "hr",
+      "logic": "linear",
+      "params": {
+        "k": 0.025
+      }
+    },
+    {
+      "id": "work_drive",
+      "origin": "power",
+      "target": "hr",
+      "logic": "linear",
+      "params": {
+        "k": 0.0075
+      }
+    },
+    {
+      "id": "relax",
+      "origin": "hr",
+      "target": "settle",
+      "logic": "linear",
+      "params": {
+        "k": 0.025
+      }
+    }
+  ],
+  "ports": [
+    {
+      "node": "power",
+      "label": "Power",
+      "direction": "out"
+    },
+    {
+      "node": "hr",
+      "label": "Heart rate",
+      "direction": "both"
+    }
+  ],
+  "provenance": {
+    "node:rest:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Typical resting heart rate of healthy adults"
+    },
+    "node:power:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "No work before the forcing drives it."
+    },
+    "node:power:forcing": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "A synthetic test: a 200 W step at 60 s."
+    },
+    "node:hr:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Starts at rest."
+    },
+    "edge:rest_drive:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Stirling et al. 2005: 1/τ, τ ≈ 30–60 s for moderate work"
+    },
+    "edge:work_drive:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "g/τ, with g ≈ 0.3 (beats/min)/W for a trained adult on a cycle ergometer"
+    },
+    "edge:relax:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Stirling et al. 2005: 1/τ, equal to the drive’s, for a first-order response"
+    }
+  },
+  "measures": [
+    {
+      "column": "power_W",
+      "target": "node:power:forcing",
+      "unit": "W",
+      "label": "Power"
+    },
+    {
+      "column": "heart_rate_bpm",
+      "target": "hr",
+      "unit": "/min",
+      "label": "Heart rate"
+    }
+  ],
+  "tests": [
+    {
+      "id": "step-response",
+      "label": "A step in work rate",
+      "source": "Closed form of the model: HR = HR0 + g·P·(1 − e^(−(t − t_on)/τ)).",
+      "observations": [
+        {
+          "target": "hr",
+          "times": [
+            0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360,
+            380, 400, 420, 440, 460, 480, 500, 520, 540, 560, 580, 600
+          ],
+          "values": [
+            70, 70, 70, 70, 93.60816041724199, 107.92723352971346, 116.6121903910942,
+            121.87988300580324, 125.07490008256607, 127.01277589792817, 128.1881569946609,
+            128.90106166667596, 129.33346020770546, 129.59572318005488, 129.75479371369215,
+            129.85127486940002, 129.90979364842133, 129.94528708206673, 129.96681493779113,
+            129.97987224232585, 129.98779189785935, 129.9925954117548, 129.99550889020674,
+            129.99727600421426, 129.998347813039, 129.9989978979526, 129.9993921943841,
+            129.9996313472588, 129.99977640080968, 129.99986438023558, 129.9999177424548
+          ],
+          "unit": "/min"
+        }
+      ],
+      "fitness": {
+        "stat": "rmse",
+        "max": 0.05
+      }
+    }
+  ]
+}
