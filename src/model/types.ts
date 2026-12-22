@@ -161,6 +161,29 @@ export interface ModelNode {
   /** Drives the held value over time (sources and constants only, FR-FRC-001). */
   forcing?: Forcing;
   /**
+   * Transformity at the boundary (kernel field, Odum's position 4): emergy
+   * per unit of what a source or constant supplies, in sej/J, sej/g or sej
+   * per currency unit; 1 for sunlight. Set, it turns on the kernel's quality
+   * accounting and the studio's emergy checks (issues #35, #76).
+   */
+  quality_input?: number;
+  /**
+   * How its emergy passes to its products (kernel field): divided by energy
+   * (`partition`, a split) or whole to each (`replicate`, co-products).
+   * Unset: the kernel's default, partition; the checks ask (issue #76).
+   */
+  output_mode?: BranchMode;
+  /**
+   * Where a source's transformity comes from (issue #35): its table, year and
+   * baseline (NFR-HON-001). Editor-only; the kernel ignores `_` keys.
+   */
+  _quality_source?: string;
+  /**
+   * Which kind of emergy a source brings, for the indices (issue #35): R
+   * renewable, N local non-renewable, F purchased.
+   */
+  _emergy_class?: EmergyClass;
+  /**
    * What a storage's capacity means (issue #84, ADR 0025): a hard cap, a
    * spill, or no ceiling. Unset: `visual.capacity` is a reference level only.
    */
@@ -223,6 +246,8 @@ export interface Process {
   sink?: string;
   /** The other inputs, from the right: each drawn down in proportion (used) or only read. */
   controls: ProcessControl[];
+  /** How it makes its product, and its declared balance (issue #75). */
+  mechanism?: ProcessMechanism;
   /**
    * Each pathway's last rate (`product`, `heat`, `use:<control>`), so a
    * pathway the process drops while incomplete comes back with its k.
@@ -271,6 +296,66 @@ export interface Carrier {
   _coin?: string;
   /** Money whose currency or coin is not chosen yet (a legacy crypto carrier, issue #72). */
   _money?: MoneyKind;
+  /** The form of available energy it brings, for the interaction checks (issue #75). */
+  _energy_form?: EnergyForm;
+  /** Solid, liquid or gas (issue #75): a change of phase needs heat or radiation. */
+  _phase?: Phase;
+  /** Its chemical formula (`H2O`, `CO2`), for balances by species and element (issue #75). */
+  _species?: string;
+  /** What it does in a production process: brings energy, is made into the product, or steers. */
+  _role?: CarrierRole;
+}
+
+/** Forms of available energy a carrier brings (issue #75, ADR 0049); `none` for inert matter. */
+export const ENERGY_FORMS = [
+  'radiant',
+  'thermal',
+  'chemical',
+  'mechanical',
+  'electrical',
+  'none',
+] as const;
+export type EnergyForm = (typeof ENERGY_FORMS)[number];
+export const PHASES = ['solid', 'liquid', 'gas'] as const;
+export type Phase = (typeof PHASES)[number];
+/** A donor brings available energy; an ingredient is made into the product; a control steers. */
+export const CARRIER_ROLES = ['donor', 'ingredient', 'control'] as const;
+export type CarrierRole = (typeof CARRIER_ROLES)[number];
+
+/**
+ * How a process makes its product (issue #75, ADR 0049): one class from a
+ * closed list, each with preconditions the checks test against the carriers.
+ */
+export const MECHANISM_CLASSES = [
+  'radiative',
+  'heat',
+  'chemical',
+  'mechanical',
+  'biological',
+  'labour',
+  'control',
+] as const;
+export type MechanismClass = (typeof MECHANISM_CLASSES)[number];
+
+/**
+ * A process's mechanism and its declared balance (issue #75): diagram data,
+ * never sent to the kernel. Amounts are per the same period, in the
+ * carriers' units; energy in one unit throughout.
+ */
+export interface ProcessMechanism {
+  class: MechanismClass;
+  /** Where the mechanism and its numbers come from. */
+  citation?: string;
+  /** The library entry it was taken from. */
+  library?: string;
+  /** A reaction by chemical formula and coefficient; it must balance by element. */
+  reaction?: { reactants: Record<string, number>; products: Record<string, number> };
+  /** Mass in and out by species: in = product + leftover + loss. */
+  mass?: { in: Record<string, number>; out: Record<string, number> };
+  /** Energy in = energy in the product + used energy to the heat sink. */
+  energy?: { in: number; product: number; heat: number; unit?: string };
+  /** A heat engine's hot and cold temperatures in kelvin, for its Carnot limit. */
+  temperatures?: { hot: number; cold: number };
 }
 
 /** Fiat money (an ISO 4217 currency) or a crypto-asset (a coin), issue #72, ADR 0021. */
@@ -314,8 +399,17 @@ export interface ModelEdge {
   forcing?: Forcing;
   /** The paired counter-flow (kernel field): money one way, what it pays for the other. */
   coupled_edge?: string;
+  /** Overrides its origin's `output_mode` for this flow (kernel field, issue #76). */
+  output_mode?: BranchMode;
   visual?: EdgeVisual;
 }
+
+export const EMERGY_CLASSES = ['R', 'N', 'F'] as const;
+export type EmergyClass = (typeof EMERGY_CLASSES)[number];
+
+/** How emergy passes a branching (the kernel's output_mode): a split, or co-products. */
+export const BRANCH_MODES = ['partition', 'replicate'] as const;
+export type BranchMode = (typeof BRANCH_MODES)[number];
 
 /**
  * A flow on the diagram with at least one end not on a symbol (FR-EDIT-017,
