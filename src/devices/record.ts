@@ -1,5 +1,5 @@
 /**
- * The device record (issue #103, ADR 0031): what a stream of readings came
+ * The device record (issue #103, ADR 0045): what a stream of readings came
  * from, so every reading keeps its provenance (NFR-HON-001). A device is one
  * more kind of data source; the transports (USB, Bluetooth, Wi-Fi) and the SD
  * card all speak the same line protocol (`protocol.ts`).

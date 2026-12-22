@@ -655,7 +655,7 @@ boundaries and layout are not in it.
 - **FR-IO-004** Export the diagram as SVG or PNG (2×): a standalone picture with the theme's
   colours written in, without editing chrome (ports, handles, selection).
 
-- **FR-DEV-001** Devices (issue #103, ADR 0031): a Devices screen keeps device records
+- **FR-DEV-001** Devices (issue #103, ADR 0045): a Devices screen keeps device records
   (firmware version and hash, sensor, measurement method with its linear transform and
   calibration, sample rate). Every transport and the SD card speak one line protocol
   (`t,value,unit` or JSON lines, `docs/devices/`). Readings are kept in IndexedDB as they arrive
