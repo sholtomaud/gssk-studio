@@ -1,5 +1,5 @@
 /**
- * Emergy results and indices for a run (issue #35): the algebra (ADR 0032)
+ * Emergy results and indices for a run (issue #35): the algebra (ADR 0046)
  * on the run's flows at one sample, read as steady, and the sustainability
  * ratios of M.T. Brown and S. Ulgiati (1997, “Emergy-based indices and ratios
  * to evaluate sustainable use of resources”, Ecological Engineering 9, 51–69):

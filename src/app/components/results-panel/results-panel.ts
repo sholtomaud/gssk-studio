@@ -1165,7 +1165,7 @@ export class ResultsPanel extends BaseComponent {
   }
 
   /**
-   * Emergy by Odum's algebra on the run's last sample (issue #35, ADR 0032),
+   * Emergy by Odum's algebra on the run's last sample (issue #35, ADR 0046),
    * with the sustainability indices, their definitions and the run they came
    * from (NFR-HON-001). The kernel's own quality pass is not shown: it does
    * not follow the algebra yet (K-18).
@@ -1306,7 +1306,7 @@ export class ResultsPanel extends BaseComponent {
       ),
       el('p', {
         class: 'hint provenance',
-        text: `By Odum’s emergy algebra (ADR 0032) on this run’s flows at its last sample, read as steady; indices after ${INDEX_CITATION}. Run: kernel ${r.manifest.kernelVersion}, model ${r.manifest.modelHash.slice(0, 12)}, ${r.manifest.method}, dt ${r.manifest.dt}.`,
+        text: `By Odum’s emergy algebra (ADR 0046) on this run’s flows at its last sample, read as steady; indices after ${INDEX_CITATION}. Run: kernel ${r.manifest.kernelVersion}, model ${r.manifest.modelHash.slice(0, 12)}, ${r.manifest.method}, dt ${r.manifest.dt}.`,
       })
     );
   }

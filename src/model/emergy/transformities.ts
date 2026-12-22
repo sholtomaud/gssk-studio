@@ -1,7 +1,7 @@
 /**
  * Transformity presets for sources and constants (issue #35). Each value
  * names its table, its year and its baseline, because transformities move
- * with the global emergy baseline edition (ADR 0032). Values from a table are
+ * with the global emergy baseline edition (ADR 0046). Values from a table are
  * marked `checked: false` until someone has compared them with the printed
  * table: the inspector says so beside the value.
  */
