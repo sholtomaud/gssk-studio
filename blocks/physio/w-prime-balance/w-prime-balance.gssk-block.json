@@ -1,0 +1,257 @@
+{
+  "format": "gssk-block",
+  "format_version": 1,
+  "id": "physio/exercise/w-prime-balance",
+  "version": "0.1.0",
+  "name": "W′ balance",
+  "description": "W′ (the work capacity above critical power) drawn down above critical power and recovered below it, after Skiba’s W′ balance in its differential form. Model time is seconds; power in watts, W′ in joules. For a handgrip critical-force test, read force for power and impulse for work.",
+  "references": [
+    "Skiba PF, Chidnok W, Vanhatalo A, Jones AM (2012). Modeling the expenditure and reconstitution of work capacity above critical power. Med Sci Sports Exerc 44(8):1526–1532.",
+    "Skiba PF, Fulford J, Clarke DC, Vanhatalo A, Jones AM (2015). Intramuscular determinants of the ability to recover work capacity above critical power. Eur J Appl Physiol 115(4):703–713.",
+    "Monod H, Scherrer J (1965). The work capacity of a synergic muscular group. Ergonomics 8(3):329–338."
+  ],
+  "population": "Healthy, recreationally active or trained adults in laboratory cycling tests; not patients, children or older adults. Not a clinical model.",
+  "time_unit": "s",
+  "config": {
+    "t_start": 0,
+    "t_end": 600,
+    "dt": 0.1,
+    "method": "rk4"
+  },
+  "nodes": [
+    {
+      "id": "power",
+      "type": "source",
+      "value": 250,
+      "visual": {
+        "x": 0,
+        "y": 0,
+        "label": "Power"
+      },
+      "forcing": {
+        "waveform": "table",
+        "times": [0, 60],
+        "values": [400, 150],
+        "interpolation": "step",
+        "extrapolation": "hold"
+      }
+    },
+    {
+      "id": "cp",
+      "type": "constant",
+      "value": 250,
+      "visual": {
+        "x": 0,
+        "y": 220,
+        "label": "Critical power"
+      }
+    },
+    {
+      "id": "w_exp",
+      "type": "storage",
+      "value": 0,
+      "visual": {
+        "x": 260,
+        "y": 0,
+        "label": "W′ expended",
+        "capacity": 20000
+      }
+    },
+    {
+      "id": "deficit",
+      "type": "storage",
+      "value": 0,
+      "visual": {
+        "x": 260,
+        "y": 220,
+        "label": "Below CP"
+      }
+    },
+    {
+      "id": "recovered",
+      "type": "sink",
+      "value": 0,
+      "visual": {
+        "x": 480,
+        "y": 0,
+        "label": "W′ recovered"
+      }
+    },
+    {
+      "id": "tracked",
+      "type": "sink",
+      "value": 0,
+      "visual": {
+        "x": 480,
+        "y": 220,
+        "label": "Tracker out"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "draw",
+      "origin": "power",
+      "target": "w_exp",
+      "logic": "subtract",
+      "params": {
+        "k": 1,
+        "control_node": "cp"
+      }
+    },
+    {
+      "id": "recover",
+      "origin": "w_exp",
+      "target": "recovered",
+      "logic": "interaction",
+      "params": {
+        "k": 0.00005,
+        "control_node": "deficit"
+      }
+    },
+    {
+      "id": "track_in",
+      "origin": "cp",
+      "target": "deficit",
+      "logic": "subtract",
+      "params": {
+        "k": 1,
+        "control_node": "power"
+      }
+    },
+    {
+      "id": "track_out",
+      "origin": "deficit",
+      "target": "tracked",
+      "logic": "linear",
+      "params": {
+        "k": 1
+      }
+    }
+  ],
+  "ports": [
+    {
+      "node": "power",
+      "label": "Power",
+      "direction": "out"
+    },
+    {
+      "node": "w_exp",
+      "label": "W′ expended",
+      "direction": "both"
+    }
+  ],
+  "provenance": {
+    "node:power:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Held at critical power until a forcing (the session’s power) drives it."
+    },
+    "node:power:forcing": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "A synthetic test session: 60 s above CP, then recovery."
+    },
+    "node:cp:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Skiba et al. 2012, critical power of trained cyclists"
+    },
+    "node:w_exp:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Starts fully recovered: nothing expended."
+    },
+    "node:w_exp:capacity": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Skiba et al. 2012, W′ of trained cyclists (W′0)"
+    },
+    "node:deficit:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Starts at zero: the tracker settles within seconds."
+    },
+    "edge:draw:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "One joule of W′ per joule above CP: the model’s definition."
+    },
+    "edge:recover:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Skiba et al. 2015: recovery rate is (CP − P)/W′0, so k = 1/W′0"
+    },
+    "edge:track_in:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Tracker time constant 1 s: fast against recovery, slow enough for dt = 0.1 s."
+    },
+    "edge:track_out:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Tracker time constant 1 s, equal to its inflow’s."
+    }
+  },
+  "measures": [
+    {
+      "column": "power_W",
+      "target": "node:power:forcing",
+      "unit": "W",
+      "label": "Power (or force for a handgrip test)"
+    },
+    {
+      "column": "w_prime_expended_J",
+      "target": "w_exp",
+      "unit": "J",
+      "label": "W′ expended"
+    }
+  ],
+  "tests": [
+    {
+      "id": "skiba-closed-form",
+      "label": "Above CP, then recovery below it",
+      "source": "Closed form of the model: W′exp = (P − CP)·t above CP, then W′exp(60)·e^(−(CP − P)(t − 60)/W′0) below it (Skiba et al. 2015).",
+      "config": {
+        "t_start": 0,
+        "t_end": 600,
+        "dt": 0.1,
+        "method": "rk4"
+      },
+      "forcing": {
+        "node:power": {
+          "waveform": "table",
+          "times": [0, 60],
+          "values": [400, 150],
+          "interpolation": "step",
+          "extrapolation": "hold"
+        }
+      },
+      "observations": [
+        {
+          "target": "w_exp",
+          "times": [0, 10, 20, 30, 40, 50, 60],
+          "values": [0, 1500, 3000, 4500, 6000, 7500, 9000],
+          "unit": "J"
+        },
+        {
+          "target": "w_exp",
+          "times": [120, 180, 240, 300, 360, 420, 480, 540, 600],
+          "values": [
+            6667.36398613546, 4939.304724846238, 3659.126937665392, 2710.7479072098185,
+            2008.1714413358684, 1487.689993994279, 1102.107854276837, 816.4615796047126,
+            604.8496146577478
+          ],
+          "unit": "J"
+        }
+      ],
+      "fitness": {
+        "stat": "rmse",
+        "max": 30
+      }
+    }
+  ]
+}

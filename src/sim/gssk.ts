@@ -286,6 +286,42 @@ export class GsskInstance {
     return out;
   }
 
+  /**
+   * The kernel's quality accounting pass (Odum's position 4, issue #76): its
+   * "transformation ratio" per node, in nodeIds order, or null while no source
+   * has a quality_input. Not Odum's transformity in sej/J: see
+   * docs/kernel/K-18-emergy-algebra.md.
+   */
+  transformationRatios(): Float64Array | null {
+    const m = this.kernel.module;
+    const p = m._GSSK_GetTransformationRatio(this.p);
+    if (p === 0) return null;
+    return m.HEAPF64.slice(p >>> 3, (p >>> 3) + this.nodeIds.length);
+  }
+
+  /** Quality flow into each node (Tr × J summed over its inflows), or null when off. */
+  qualityFlows(): Float64Array | null {
+    const m = this.kernel.module;
+    const p = m._GSSK_GetQualityFlow(this.p);
+    if (p === 0) return null;
+    return m.HEAPF64.slice(p >>> 3, (p >>> 3) + this.nodeIds.length);
+  }
+
+  /** Quality flow on each edge, Tr[origin] × J, in edgeIds order; 0 when off. */
+  edgeQualityFlows(): Float64Array {
+    const m = this.kernel.module;
+    return Float64Array.from(this.edgeIds, (_, i) => m._GSSK_GetEdgeQualityFlow(this.p, i));
+  }
+
+  /** ∂Tr[node]/∂k[edge] from the kernel's quality system; 0 when off. */
+  transformitySensitivity(nodeId: string, edgeId: string): number {
+    return this.kernel.module._GSSK_GetTransformitySensitivity(
+      this.p,
+      this.nodeIndex(nodeId),
+      this.edgeIndex(edgeId)
+    );
+  }
+
   /** The composite instance that owns node `index`; '' if it was declared directly. */
   nodeComposite(index: number): string {
     const m = this.kernel.module;

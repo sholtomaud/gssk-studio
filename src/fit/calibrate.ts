@@ -17,6 +17,7 @@ import { cloneModel, type StudioModel } from '../model/types.ts';
 import { observationsInModelUnits, unitIssues } from '../model/unit-checks.ts';
 import type { GsskKernel } from '../sim/gssk.ts';
 import { columnsFor } from '../sim/run.ts';
+import { afterFit, screen, type IdentifiabilityReport } from './identifiability.ts';
 import { compareModels, parameterUncertainty, type Comparison } from './inference.ts';
 import { LevenbergMarquardt, type LmStop } from './lm.ts';
 import {
@@ -114,6 +115,8 @@ export interface CalibrationResult {
    * nesting is declared and a likelihood-ratio test applies.
    */
   comparison?: Comparison;
+  /** What the data could and could not pin down, at the optimum (#63). */
+  identifiability?: IdentifiabilityReport;
 }
 
 export const ASSUMPTIONS = [
@@ -300,6 +303,19 @@ export class CalibrationSession {
     return this.lm.done;
   }
 
+  /** Residuals in the fit (observations inside the run, before any hold-out). */
+  get residualCount(): number {
+    return this.lm.residualCount;
+  }
+
+  /**
+   * Identifiability at the current point (#63): before advancing, the screen
+   * of the starting values. One kernel run per parameter.
+   */
+  screen(): IdentifiabilityReport {
+    return screen(this.lm.jacobianAtOptimum(), this.params, 'before');
+  }
+
   get progress(): { iteration: number; maxIterations: number; sse: number } {
     return {
       iteration: this.lm.state.iteration,
@@ -420,6 +436,18 @@ export class CalibrationSession {
         ? { level: u.level, df: u.df, correlation: u.correlation, assumptions: ASSUMPTIONS }
         : null,
       comparison,
+      identifiability: afterFit(
+        Jopt,
+        this.params.map((p, j) => ({
+          key: p.key,
+          label: p.label,
+          scale: p.scale,
+          after: params[j]!.after,
+          se: params[j]!.se,
+          interval: params[j]!.interval,
+        })),
+        u?.correlation ?? null
+      ),
     };
   }
 }

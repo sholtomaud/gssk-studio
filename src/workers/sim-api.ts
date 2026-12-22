@@ -14,6 +14,8 @@ import {
 import type { FitParamSpec } from '../fit/parameters.ts';
 import { ShapeSession, type ShapeComparison, type ShapeOptions } from '../fit/shapes.ts';
 import { elasticities, type Elasticity } from '../fit/sensitivity.ts';
+import type { IdentifiabilityReport } from '../fit/identifiability.ts';
+import { profileParam, type Profile, type ProfileOptions } from '../fit/profile.ts';
 import { ensembleModel, type EnsembleOptions, type EnsembleResult } from '../sim/ensemble.ts';
 
 export interface ShapeProgress {
@@ -110,6 +112,23 @@ export function createSimApi(getKernel: () => Promise<GsskKernel>) {
       const result = currentCalibration(token).result();
       calibration = null;
       return result;
+    },
+    /** Identifiability of the chosen values at their starting point (#63). */
+    async calibrateScreen(
+      model: StudioModel,
+      specs: FitParamSpec[],
+      options: CalibrationOptions = {}
+    ): Promise<IdentifiabilityReport> {
+      return new CalibrationSession(await getKernel(), model, specs, 0, options).screen();
+    },
+    /** Profile likelihood of one value, the others refitted (#63). */
+    async profile(
+      model: StudioModel,
+      specs: FitParamSpec[],
+      spec: FitParamSpec,
+      options: ProfileOptions = {}
+    ): Promise<Profile> {
+      return profileParam(await getKernel(), model, specs, spec, options);
     },
     calibrateCancel(token: number): void {
       if (calibration?.token === token) calibration = null;
