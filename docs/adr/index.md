@@ -33,4 +33,5 @@
 | [0029](0029-control-lines-are-diagram-objects.md)               | A control line is an object: drawn, selected, reshaped and deleted                          |
 | [0030](0030-flows-in-and-out-chart-as-pulses.md)                | Flows in and out are charted as pulses per period, on their own axis                        |
 | [0034](0034-a-capsule-is-a-folder-that-zips.md)                 | A model capsule is a folder that zips, indexed by a hashed capsule.json                     |
+| [0031](0031-apps-on-a-shared-origin-share-storage.md)           | Apps on one Pages origin share storage: the studio keeps no secret there                    |
 | [0051](0051-archive-cited-models-to-zenodo-as-drafts.md)        | Proposed: archive models that pass cited criteria to Zenodo, as drafts the person publishes |
