@@ -13,6 +13,10 @@ const MIGRATIONS: readonly Migration[] = [
     models.createIndex('updatedAt', 'updatedAt');
     db.createObjectStore('kv');
   },
+  // Fetched data-source series, keyed by source|site|variable|range|step (ADR 0040).
+  (db) => {
+    db.createObjectStore('series');
+  },
 ];
 
 export const DB_VERSION = MIGRATIONS.length;
@@ -43,7 +47,7 @@ export function request<T>(req: IDBRequest<T>): Promise<T> {
 }
 
 export async function store(
-  name: 'models' | 'kv',
+  name: 'models' | 'kv' | 'series',
   mode: IDBTransactionMode
 ): Promise<IDBObjectStore> {
   const db = await openDb();

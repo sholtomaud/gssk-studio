@@ -1,0 +1,10 @@
+{
+  "conceptrecid": "542200",
+  "id": 542201,
+  "links": {
+    "latest_draft": "https://sandbox.zenodo.org/api/deposit/depositions/542310",
+    "self": "https://sandbox.zenodo.org/api/deposit/depositions/542201"
+  },
+  "state": "done",
+  "submitted": true
+}
