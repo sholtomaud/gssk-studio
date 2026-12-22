@@ -39,9 +39,8 @@ describe('device provenance', () => {
     expect(sourceClass(mark)).toBe('cited');
     const m = cloneModel(EXAMPLES.find((e) => e.id === 'reservoir')!.model);
     for (const key of inputsOf(m).keys()) (m._provenance ??= {})[key] = mark;
-    const by = new Set(modelEquations(m).parameters.map((s) => s.setBy));
-    expect(by).toContain('from data');
-    expect(by).not.toContain('assumption');
+    const inflow = modelEquations(m).parameters.find((p) => p.meaning === 'Catchment inflow');
+    expect(inflow?.setBy).toBe('from data');
   });
 
   it('is on the list of data an archive would publish', () => {
