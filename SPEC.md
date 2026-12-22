@@ -362,6 +362,23 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   never used to accept or reject a model; and transformity baselines, which every value must
   name.
 
+### 5.9 Which flows can interact (FR-INT-001, issue #75, ADR 0049)
+
+- **FR-INT-001** A process (ADR 0018) is checked by what its flows are and by the conservation
+  laws, not by units alone: an **energy donor** among its inputs; a **mechanism** from a closed
+  list (radiative absorption, heat transfer and phase change, chemical reaction, mechanical work,
+  biological production, labour and assets on materials, control by information or money) whose
+  preconditions the carriers meet; **mass** continuity by species and a reaction balanced by
+  element; **energy** in = product + used energy; the **second law** (a heat sink with flow,
+  product energy below energy in, efficiency below the mechanism's limit and Carnot); and on a
+  run Odum's **energy hierarchy**. Each passes, warns or fails with a reason.
+- Carriers carry `_energy_form`, `_phase`, `_species` and `_role`; a process carries its
+  `mechanism` with a citation and optional balance. Neither reaches the kernel.
+- In the checks (FR-VAL-001) a fail is a warning and a warn is info; a check with nothing to go on
+  is left out. The process inspector shows the mechanism and every check. The assistant's
+  `add_interaction` is refused on a fail; `describe_carrier`, `set_mechanism` and
+  `check_interaction` follow the method for a pairing outside the library.
+
 ## 6. Editor (FR-EDIT)
 
 - **FR-EDIT-001** Palette: every palette symbol, plus Boundary and Sensor. Click places the symbol

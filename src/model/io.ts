@@ -8,6 +8,7 @@ import { isNodeType } from './catalogue.ts';
 import { parseForcing } from './forcing.ts';
 import { tidyGroups } from './groups.ts';
 import { tidyProcesses } from './processes.ts';
+import { parseMechanism } from './interactions/check.ts';
 import { isIconHref } from './icons.ts';
 import { isFillColour } from './fill.ts';
 import { isCapacityKind } from './capacity.ts';
@@ -18,6 +19,12 @@ import {
   type Point,
   BRANCH_MODES,
   type BranchMode,
+  CARRIER_ROLES,
+  type CarrierRole,
+  ENERGY_FORMS,
+  type EnergyForm,
+  PHASES,
+  type Phase,
   DEFAULT_CONFIG,
   EDGE_LOGICS,
   METHODS,
@@ -372,6 +379,7 @@ export function normaliseModel(raw: unknown): ParseResult {
       ...(str(rp.input) ? { input: str(rp.input) } : {}),
       ...(str(rp.target) ? { target: str(rp.target) } : {}),
       ...(str(rp.sink) ? { sink: str(rp.sink) } : {}),
+      ...(parseMechanism(rp.mechanism) ? { mechanism: parseMechanism(rp.mechanism)! } : {}),
       ...(isObj(rp.rates)
         ? {
             rates: Object.fromEntries(
@@ -543,6 +551,13 @@ function parseCarriers(raw: unknown, notes: string[]): Carrier[] {
     const coin = str(rc._coin);
     if (coin) c._coin = coin;
     if (rc._money === 'fiat' || rc._money === 'crypto') c._money = rc._money;
+    // Physical description for the interaction checks (issue #75).
+    if (ENERGY_FORMS.includes(rc._energy_form as EnergyForm))
+      c._energy_form = rc._energy_form as EnergyForm;
+    if (PHASES.includes(rc._phase as Phase)) c._phase = rc._phase as Phase;
+    const species = str(rc._species);
+    if (species) c._species = species;
+    if (CARRIER_ROLES.includes(rc._role as CarrierRole)) c._role = rc._role as CarrierRole;
     // Crypto before issue #72 was a monetary count of tokens: now crypto with no coin chosen.
     if (!coin && !dti && c._kind === 'monetary' && c.unit === '{token}') {
       delete c.unit;
