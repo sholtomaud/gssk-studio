@@ -33,4 +33,4 @@
 | [0029](0029-control-lines-are-diagram-objects.md)               | A control line is an object: drawn, selected, reshaped and deleted                 |
 | [0030](0030-flows-in-and-out-chart-as-pulses.md)                | Flows in and out are charted as pulses per period, on their own axis               |
 | [0031](0031-apps-on-a-shared-origin-share-storage.md)           | Apps on one Pages origin share storage: the studio keeps no secret there           |
-| [0032](0032-billed-transactions-and-tariffs.md)                 | A billed transaction compiles to an amount owed, a bill and a payment              |
+| [0035](0035-latex-emulator-is-the-article-engine.md)            | latex-emulator is the article engine, embedded as pinned web components            |
