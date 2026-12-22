@@ -42,7 +42,7 @@ The truth is release 0.05 and evaporation 5e-4. The noise floor is σ = 0.5.
 - Seeds 71 and 72: SINDy proposes only 0.050·S, so no new flow.
 - Seed 70: SINDy proposes a small S² term (7e-5). Kernel recalibration sends it to 3.7e-7, with
   a 95 % interval from 3e-12 to 0.05. That is uninformed, and the identifiability screen
-  (ADR 0034) flags exactly this.
+  (ADR 0050) flags exactly this.
 
 **Timing**:
 

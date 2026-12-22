@@ -31,7 +31,7 @@ readings of a reservoir, with no dependency and no change to the app bundle.
    draw: a linear flow k·S, an interaction k·S·X (S·S for a quadratic loss), and later a limit.
    Each proposed term becomes an ordinary edge, recalibrated on the kernel with the existing
    calibration. It is marked `by: "calibration"` with the reason "proposed by structure search".
-   The identifiability screen (ADR 0034) and acceptance criteria (ADR 0037) then judge it like
+   The identifiability screen (ADR 0050) and acceptance criteria (ADR 0037) then judge it like
    any other fitted value. A term the recalibration cannot inform is dropped, not kept.
 3. **The training integrator is a surrogate, checked on every use.** The TypeScript RK4 used for
    training covers only the flow kinds in the library. Before a search trusts it, it is compared
