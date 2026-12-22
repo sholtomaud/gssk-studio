@@ -779,7 +779,7 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   shows (ADR 0020). Nothing changes until **Apply rates**, which is
   one undoable edit; applied rates are rounded to six significant figures.
 
-- **Identifiability** (FR-IDN-001, #63, ADR 0034). **Check identifiability** screens the chosen
+- **Identifiability** (FR-IDN-001, #63, ADR 0050). **Check identifiability** screens the chosen
   values at their starting point: each one's influence on the compared series (its column of the
   scaled Jacobian), values the observations do not see, and near-collinear groups (a singular
   value of the column-normalised Jacobian under 10⁻³ of the largest). Two rates that only appear

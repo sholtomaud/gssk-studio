@@ -1,4 +1,4 @@
-# ADR 0034 — Flag what the data cannot pin down, before and after a fit
+# ADR 0050 — Flag what the data cannot pin down, before and after a fit
 
 **Status**: accepted (#63)
 
@@ -35,7 +35,7 @@ meaningless. The person, or the iterate loop (#60), needs to know before trustin
 
 - Every calibration result now carries `identifiability`. It costs nothing extra: it reuses the
   Jacobian at the optimum computed for the uncertainty.
-- Profiles cost a full refit per point. They should move to the worker pool (#59, ADR 0033) once
+- Profiles cost a full refit per point. They should move to the worker pool (#59, ADR 0048) once
   that lands; until then a profile runs in the one sim worker.
 - Not yet done: pre-selecting only identifiable values in the calibration wizard (#32), and an
   acceptance criterion on identifiability (#58).

@@ -32,4 +32,4 @@
 | [0028](0028-import-sdmx-csv-files.md)                           | Public data arrives as a downloaded SDMX-CSV file, read by its periods             |
 | [0029](0029-control-lines-are-diagram-objects.md)               | A control line is an object: drawn, selected, reshaped and deleted                 |
 | [0030](0030-flows-in-and-out-chart-as-pulses.md)                | Flows in and out are charted as pulses per period, on their own axis               |
-| [0034](0034-flag-what-the-data-cannot-pin-down.md)              | Flag what the data cannot pin down, before and after a fit                         |
+| [0050](0050-flag-what-the-data-cannot-pin-down.md)              | Flag what the data cannot pin down, before and after a fit                         |
