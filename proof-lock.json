@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "64c8b224a9303a53b2eb26d69354c6efcc6a4b008cc91322732e1d48c3b33854",
+  "rootSha256": "b1fd8bf29b7fc591084c09f5a261ec38fdf1663c23b521400797dfef9a4edf51",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -16,7 +16,7 @@
     {
       "path": ".github/workflows/ci.yml",
       "zone": "harness",
-      "sha256": "d40b06ed7d50657ad0e3bfd290999de37f1232c7376daecd2adf0f0fd224fd18"
+      "sha256": "5372d9bf619ac06347b65b1ee61174ba11990a9dd4e41559617648a6ffa6f311"
     },
     {
       "path": ".github/workflows/uplift.yml",
@@ -501,7 +501,7 @@
     {
       "path": "tests/kernel/verification.test.ts",
       "zone": "tests",
-      "sha256": "5aa29353c58c9dd18ab86262112bf95361ee906f6df431bb392805aef81ea648"
+      "sha256": "6fe6de96bddf32da5c2c63eba82fb217d7a48100c35f28a1c4987e5df7b3e4ea"
     },
     {
       "path": "tests/unit/acceptance.test.ts",
@@ -917,6 +917,11 @@
       "path": "tests/unit/validate.test.ts",
       "zone": "tests",
       "sha256": "ef9f8c81aecdf3e0fd6998edce6768ef7e88e1014eeaf5b978059a96a61e98bb"
+    },
+    {
+      "path": "tests/unit/verify-report.test.ts",
+      "zone": "tests",
+      "sha256": "9505b8dc69a3c27f626d21a42c57ef21f743f5d4aea05177753711c5bc917483"
     },
     {
       "path": "tests/unit/viz.test.ts",
