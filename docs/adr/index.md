@@ -32,6 +32,7 @@
 | [0028](0028-import-sdmx-csv-files.md)                           | Public data arrives as a downloaded SDMX-CSV file, read by its periods                |
 | [0029](0029-control-lines-are-diagram-objects.md)               | A control line is an object: drawn, selected, reshaped and deleted                    |
 | [0030](0030-flows-in-and-out-chart-as-pulses.md)                | Flows in and out are charted as pulses per period, on their own axis                  |
+| [0031](0031-apps-on-a-shared-origin-share-storage.md)           | Apps on one Pages origin share storage: the studio keeps no secret there              |
 | [0041](0041-measurement-methods-are-data.md)                    | A measurement method is data: readings, units, a transform and an uncertainty         |
 | [0042](0042-experiments-keep-repeats-apart.md)                  | An experiment keeps each repeat's readings and calibration apart                      |
 | [0043](0043-worksheets-are-latex-from-the-method.md)            | A worksheet is LaTeX generated from the measurement method, and comes back through it |
