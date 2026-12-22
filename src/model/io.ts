@@ -4,7 +4,12 @@
  * returns a normalised studio model plus notes on anything it changed or
  * dropped — an import never silently rewrites a model (ADR 0006).
  */
+import { parseAcceptance } from './acceptance.ts';
+import { parseBilling, parseTariffs } from './billing-io.ts';
+import { parseBills } from './bills.ts';
+import { parseMetrics } from '../metrics/evaluate.ts';
 import { isNodeType } from './catalogue.ts';
+import { parseDocument } from './document.ts';
 import { parseForcing } from './forcing.ts';
 import { tidyGroups } from './groups.ts';
 import { tidyProcesses } from './processes.ts';
@@ -13,7 +18,9 @@ import { isIconHref } from './icons.ts';
 import { isFillColour } from './fill.ts';
 import { isCapacityKind } from './capacity.ts';
 import { isProvenanceBy } from './provenance.ts';
+import { parseDeviceRef } from '../devices/record.ts';
 import { uniqueId } from './ids.ts';
+import { placedBlockOf } from './block-meta.ts';
 import {
   controlsOf,
   type Point,
@@ -47,9 +54,17 @@ import {
   type ModelEdge,
   type ModelNode,
   type NodeType,
+  type Experiment,
+  type MethodProvenance,
+  type Repeat,
+  type RepeatCalibration,
+  type RepeatInfo,
   type ObservationSeries,
+  type Quantity,
+  type TankGeometry,
   type StudioModel,
 } from './types.ts';
+import { checkRegion, EXPERIMENT_SCHEMA } from '../measure/experiment.ts';
 
 export const FILE_EXTENSION = '.gssk.json';
 
@@ -80,6 +95,202 @@ const num = (v: unknown): number | undefined =>
   typeof v === 'number' && Number.isFinite(v) ? v : undefined;
 const isBranchMode = (v: unknown): v is BranchMode => BRANCH_MODES.includes(v as BranchMode);
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
+
+/** A list of finite numbers as long as the values, or undefined. */
+function numbers(v: unknown, n: number): number[] | undefined {
+  if (!Array.isArray(v) || v.length !== n) return undefined;
+  const out = v.map((x) => num(x));
+  return out.every((x): x is number => x !== undefined && x >= 0) ? out : undefined;
+}
+
+function quantity(v: unknown): Quantity | undefined {
+  if (!isObj(v) || num(v.value) === undefined || !str(v.unit)) return undefined;
+  return { value: num(v.value)!, unit: str(v.unit)! };
+}
+
+function geometryOf(v: unknown): TankGeometry | undefined {
+  if (!isObj(v)) return undefined;
+  if (v.kind === 'prism') {
+    const area = quantity(v.area);
+    return area ? { kind: 'prism', area } : undefined;
+  }
+  if (v.kind === 'table' && str(v.depthUnit) && str(v.volumeUnit) && Array.isArray(v.depths)) {
+    const depths = numbers(v.depths, v.depths.length);
+    const volumes = numbers(v.volumes, v.depths.length);
+    if (depths && volumes)
+      return {
+        kind: 'table',
+        depthUnit: str(v.depthUnit)!,
+        volumeUnit: str(v.volumeUnit)!,
+        depths,
+        volumes,
+      };
+  }
+  return undefined;
+}
+
+/** A measurement method's provenance (issue #100), as written, or undefined if malformed. */
+function methodOf(v: unknown): MethodProvenance | undefined {
+  if (!isObj(v) || !str(v.id) || num(v.version) === undefined || !isObj(v.constants))
+    return undefined;
+  const constants: Record<string, Quantity> = {};
+  for (const [k, q] of Object.entries(v.constants)) {
+    const x = quantity(q);
+    if (!x) return undefined;
+    constants[k] = x;
+  }
+  const geometry = v.geometry === undefined ? undefined : geometryOf(v.geometry);
+  if (v.geometry !== undefined && !geometry) return undefined;
+  const units: Record<string, string> = {};
+  if (isObj(v.units)) for (const [k, u] of Object.entries(v.units)) if (str(u)) units[k] = str(u)!;
+  return {
+    id: str(v.id)!,
+    version: num(v.version)!,
+    constants,
+    ...(geometry ? { geometry } : {}),
+    ...(Object.keys(units).length ? { units } : {}),
+  };
+}
+
+/** An observed series' uncertainties and method, each kept only when well-formed. */
+function observationUncertainty(
+  ro: Json,
+  n: number,
+  notes: string[]
+): Pick<ObservationSeries, 'sigma' | 'timeSigma' | 'method'> {
+  const label = String(ro.name ?? ro.id);
+  const out: Pick<ObservationSeries, 'sigma' | 'timeSigma' | 'method'> = {};
+  for (const k of ['sigma', 'timeSigma'] as const) {
+    if (ro[k] === undefined) continue;
+    const xs = numbers(ro[k], n);
+    if (xs) out[k] = xs;
+    else notes.push(`Observations “${label}”: their uncertainties were malformed and left out.`);
+  }
+  if (ro.method !== undefined) {
+    const m = methodOf(ro.method);
+    if (m) out.method = m;
+    else
+      notes.push(`Observations “${label}”: their measurement method was malformed and left out.`);
+  }
+  return out;
+}
+
+/** Observed series as written, each checked; malformed ones are left out with a note. */
+function observationsOf(
+  list: unknown,
+  known: ReadonlySet<string>,
+  taken: Set<string>,
+  notes: string[]
+): ObservationSeries[] {
+  const observations: ObservationSeries[] = [];
+  for (const ro of Array.isArray(list) ? list : []) {
+    if (!isObj(ro) || !Array.isArray(ro.times) || !Array.isArray(ro.values)) continue;
+    const times = ro.times.map((t) => num(t) ?? NaN);
+    const values = ro.values.map((v) => num(v) ?? NaN);
+    if (times.length !== values.length || times.some((t) => Number.isNaN(t))) {
+      notes.push(`Observations “${String(ro.name ?? ro.id)}” were malformed and left out.`);
+      continue;
+    }
+    const id = str(ro.id) ?? uniqueId('obs', taken);
+    const target = str(ro.target);
+    observations.push({
+      id,
+      name: str(ro.name) ?? id,
+      target: target && known.has(target) ? target : null,
+      times,
+      values,
+      ...(str(ro.unit) ? { unit: str(ro.unit) } : {}),
+      ...(str(ro.source) ? { source: str(ro.source) } : {}),
+      ...(parseDeviceRef(ro.device) ? { device: parseDeviceRef(ro.device)! } : {}),
+      ...observationUncertainty(ro, values.length, notes),
+    });
+  }
+  return observations;
+}
+
+/**
+ * A repeatable experiment (issue #101, ADR 0042). Schema 1 is the first; a
+ * newer one is left out with a note rather than guessed at. A repeat whose
+ * region looks like an address is left out (NFR-PRIV-002).
+ */
+function experimentOf(
+  raw: unknown,
+  known: ReadonlySet<string>,
+  notes: string[]
+): Experiment | undefined {
+  if (raw === undefined) return undefined;
+  if (!isObj(raw) || !Array.isArray(raw.repeats)) {
+    notes.push('The experiment was malformed and left out.');
+    return undefined;
+  }
+  const schema = num(raw.schema) ?? 1;
+  if (schema > EXPERIMENT_SCHEMA) {
+    notes.push(
+      `The experiment was written by a newer studio (schema ${schema}) and was left out; open it there.`
+    );
+    return undefined;
+  }
+  const fit = isObj(raw.fit) ? raw.fit : {};
+  const params = Array.isArray(fit.params)
+    ? fit.params.flatMap((p) => (str(p) ? [p as string] : []))
+    : [];
+  const repeats: Repeat[] = [];
+  for (const rr of raw.repeats) {
+    const n = isObj(rr) ? num(rr.n) : undefined;
+    if (!isObj(rr) || n === undefined || !str(rr.when)) {
+      notes.push('A repeat of the experiment was malformed and left out.');
+      continue;
+    }
+    const region = str(rr.region);
+    const bad = region ? checkRegion(region) : null;
+    if (bad) {
+      notes.push(`Repeat ${n} was left out: its region looks like an address.`);
+      continue;
+    }
+    const info: RepeatInfo = { when: str(rr.when)! };
+    for (const k of ['who', 'site', 'region', 'equipment', 'notes'] as const)
+      if (str(rr[k])) info[k] = str(rr[k])!;
+    const cal = isObj(rr.calibration) ? rr.calibration : undefined;
+    const calibration: RepeatCalibration | undefined =
+      cal && str(cal.at) && Array.isArray(cal.params)
+        ? {
+            at: str(cal.at)!,
+            params: cal.params.flatMap((p) =>
+              isObj(p) && str(p.key) && num(p.after) !== undefined
+                ? [
+                    {
+                      key: str(p.key)!,
+                      label: str(p.label) ?? str(p.key)!,
+                      before: num(p.before) ?? NaN,
+                      after: num(p.after)!,
+                      se: num(p.se) ?? null,
+                    },
+                  ]
+                : []
+            ),
+            nse: num(cal.nse) ?? null,
+            runs: num(cal.runs) ?? 0,
+            stop: str(cal.stop) ?? '',
+            ...(num(cal.holdoutFrom) !== undefined ? { holdoutFrom: num(cal.holdoutFrom)! } : {}),
+          }
+        : undefined;
+    repeats.push({
+      n,
+      ...info,
+      observations: observationsOf(rr.observations, known, new Set(), notes),
+      ...(calibration ? { calibration } : {}),
+    });
+  }
+  return {
+    schema: EXPERIMENT_SCHEMA,
+    ...(str(raw.protocol) ? { protocol: str(raw.protocol)! } : {}),
+    fit: {
+      params,
+      ...(num(fit.holdoutFrom) !== undefined ? { holdoutFrom: num(fit.holdoutFrom)! } : {}),
+    },
+    repeats,
+  };
+}
 
 export function parseModel(text: string): ParseResult {
   let raw: unknown;
@@ -331,6 +542,7 @@ export function normaliseModel(raw: unknown): ParseResult {
       nodes: members,
       collapsed: rg.collapsed === true,
       ...(str(rg.parent) ? { parent: str(rg.parent) } : {}),
+      ...placedBlockOf(rg, nodeIds),
     });
   }
 
@@ -437,28 +649,9 @@ export function normaliseModel(raw: unknown): ParseResult {
     flows.push(f);
   }
 
-  const observations: ObservationSeries[] = [];
   const known = new Set([...nodes.map((n) => n.id), ...edges.map((e) => `flow:${e.id}`)]);
-  for (const ro of Array.isArray(raw._observations) ? raw._observations : []) {
-    if (!isObj(ro) || !Array.isArray(ro.times) || !Array.isArray(ro.values)) continue;
-    const times = ro.times.map((t) => num(t) ?? NaN);
-    const values = ro.values.map((v) => num(v) ?? NaN);
-    if (times.length !== values.length || times.some((t) => Number.isNaN(t))) {
-      notes.push(`Observations “${String(ro.name ?? ro.id)}” were malformed and left out.`);
-      continue;
-    }
-    const id = str(ro.id) ?? uniqueId('obs', taken);
-    const target = str(ro.target);
-    observations.push({
-      id,
-      name: str(ro.name) ?? id,
-      target: target && known.has(target) ? target : null,
-      times,
-      values,
-      ...(str(ro.unit) ? { unit: str(ro.unit) } : {}),
-      ...(str(ro.source) ? { source: str(ro.source) } : {}),
-    });
-  }
+  const observations = observationsOf(raw._observations, known, taken, notes);
+  const experiment = experimentOf(raw._experiment, known, notes);
 
   // Who set each input (ADR 0016): kept as written, for inputs that exist.
   const provenance: Record<string, Provenance> = {};
@@ -477,8 +670,15 @@ export function normaliseModel(raw: unknown): ParseResult {
         'series',
         'retrieved',
         'hash',
+        'dataset',
+        'table',
+        'url',
+        'licence',
+        'cite',
       ] as const)
         if (str(rp[f])) mark[f] = str(rp[f])!;
+      const device = parseDeviceRef(rp.device);
+      if (device) mark.device = device;
       provenance[k] = mark;
     }
   }
@@ -489,6 +689,11 @@ export function normaliseModel(raw: unknown): ParseResult {
 
   const carriers = parseCarriers(raw.carriers, notes);
   const rates = parseRates(raw._rates, notes);
+  const acceptance = parseAcceptance(raw._acceptance, notes);
+  const metrics = parseMetrics(raw._metrics, notes);
+  const tariffs = parseTariffs(raw._tariffs, notes);
+  const bills = parseBills(raw._bills, new Set(edges.map((e) => e.id)), notes);
+  const document = parseDocument(raw._document);
   const model: StudioModel = {
     metadata: {
       schema_version: 4,
@@ -508,9 +713,15 @@ export function normaliseModel(raw: unknown): ParseResult {
       ...(flows.length ? { flows } : {}),
     },
     ...(observations.length ? { _observations: observations } : {}),
+    ...(experiment ? { _experiment: experiment } : {}),
     ...(script && scriptHash ? { _energese: { source: script, modelHash: scriptHash } } : {}),
     ...(Object.keys(provenance).length ? { _provenance: provenance } : {}),
     ...(rates.length ? { _rates: rates } : {}),
+    ...(acceptance.length ? { _acceptance: acceptance } : {}),
+    ...(metrics.length ? { _metrics: metrics } : {}),
+    ...(tariffs.length ? { _tariffs: tariffs } : {}),
+    ...(bills.length ? { _bills: bills } : {}),
+    ...(document ? { _document: document } : {}),
   };
   tidyGroups(model);
   tidyProcesses(model);
@@ -528,6 +739,8 @@ function parseTransaction(raw: unknown): Transaction | undefined {
     const tags = raw.tags.filter((x): x is string => typeof x === 'string' && x.trim() !== '');
     if (tags.length) t.tags = tags;
   }
+  const billing = parseBilling(raw.billing);
+  if (billing) t.billing = billing;
   return t;
 }
 

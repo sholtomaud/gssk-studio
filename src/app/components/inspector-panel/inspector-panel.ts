@@ -89,6 +89,18 @@ import {
   updateTransaction,
 } from '../../../model/transactions.ts';
 import {
+  addTariff,
+  billedTransactions,
+  blocksText,
+  changesText,
+  parseBlocksText,
+  parseChangesText,
+  removeTariff,
+  setBilling,
+  tariffsOf,
+  updateTariff,
+} from '../../../model/billing.ts';
+import {
   canForceNode,
   defaultForcing,
   describeForcing,
@@ -123,6 +135,8 @@ import {
   type StudioModel,
   type Waveform,
   controlsOf,
+  type Billing,
+  type Tariff,
 } from '../../../model/types.ts';
 import type { Issue } from '../../../model/validate.ts';
 import { checkInteraction, MECHANISMS } from '../../../model/interactions/check.ts';
@@ -135,11 +149,30 @@ import {
 } from '../../../model/types.ts';
 import { emergyInUse } from '../../../model/emergy/model.ts';
 import { presetSource, TRANSFORMITY_PRESETS } from '../../../model/emergy/transformities.ts';
-import { TIME_UNITS } from '../../../model/units.ts';
+import { TIME_UNITS, timeUnitOf } from '../../../model/units.ts';
 import { symbolIcon } from '../../symbol-icon.ts';
 import { findLoose, looseGaps } from '../../../model/flows.ts';
-import { el, formatNumber, icon, iconButton, svg, toast } from '../../ui.ts';
+import { downloadText, el, formatNumber, icon, iconButton, svg, toast } from '../../ui.ts';
+import {
+  blockFileName,
+  blockFromGroup,
+  serialiseBlock,
+  sourceCounts,
+  TRUST_TEXT,
+} from '../../../model/blocks.ts';
+import { slugify } from '../../../model/ids.ts';
+import '../readings-dialog/readings-dialog.ts';
+import type { ReadingsDialog } from '../readings-dialog/readings-dialog.ts';
+import '../experiment-section/experiment-section.ts';
+import type { ExperimentSection } from '../experiment-section/experiment-section.ts';
 import { observationsFromCsv, observationTargets } from '../../../fit/observations.ts';
+import {
+  importMeasures,
+  isSidecar,
+  parseSidecar,
+  placedMeasures,
+  type Sidecar,
+} from '../../../fit/physio.ts';
 import { isSdmxCsv, observationsFromSdmx } from '../../../fit/sdmx.ts';
 import type { EditDetail, Playback } from '../diagram-canvas/diagram-canvas.ts';
 import { switchState } from '../../../model/switch.ts';
@@ -156,6 +189,7 @@ import {
 } from '../../../model/pattern.ts';
 import { SYMBOL_SCALE } from '../../../diagram/geometry.ts';
 import { kernelHash, toKernelModel } from '../../../model/kernel-json.ts';
+import { equationsDocument } from '../../../model/equations.ts';
 import {
   addControl,
   describeProcess,
@@ -812,7 +846,86 @@ export class InspectorPanel extends BaseComponent {
         }),
         el('div', { class: 'actions' }, del)
       ),
+      this.blockSection(m, id, inside),
       this.crossingSection(m, [...flowsIn, ...flowsOut], inside)
+    );
+  }
+
+  /**
+   * A group as a building block (ADR 0017): a placed block's origin, trust,
+   * codes, ports and the sources of its inputs; and saving any group as a
+   * block file.
+   */
+  private blockSection(m: StudioModel, id: string, inside: ReadonlySet<string>): HTMLElement {
+    const g = findGroup(m, id)!;
+    const b = g._block;
+    const sub = cloneModel(m);
+    sub.nodes = m.nodes.filter((n) => inside.has(n.id));
+    sub.edges = m.edges.filter((e) => inside.has(e.origin) && inside.has(e.target));
+    const counts = sourceCounts(sub);
+    const sources = el('p', {
+      class: 'hint',
+      name: 'block-sources',
+      text: `Inputs inside: ${counts.cited} cited, ${counts.calibration} calibrated, ${counts.assumption} assumed, ${counts.unsourced} with no source.`,
+    });
+    const codes = b?.codes
+      ? Object.entries(b.codes)
+          .map(([k, v]) => `${k.toUpperCase()} ${Array.isArray(v) ? v.join(', ') : v}`)
+          .join(' · ')
+      : '';
+    const ports = (g.ports ?? []).map((p) =>
+      el('li', {
+        text: `${findNode(m, p.node)?.visual.label ?? p.node}: ${p.direction === 'both' ? 'in and out' : p.direction}${p.carrier ? `, ${p.carrier}` : ''}`,
+      })
+    );
+    let blockId = b?.id ?? slugify(g.label);
+    let version = b?.version ?? '0.1.0';
+    const save = el('button', { type: 'button', name: 'save-block', text: 'Save as block' });
+    save.title = 'Download this group as a building block file (.gssk-block.json)';
+    save.onclick = () => {
+      const cur = this._model ?? m;
+      const { block, problems } = blockFromGroup(cur, id, {
+        id: blockId.trim() || slugify(g.label),
+        version: version.trim() || '0.1.0',
+        ...(b?.codes ? { codes: b.codes } : {}),
+        ...(b?.references ? { references: b.references } : {}),
+        ...(b?.population ? { population: b.population } : {}),
+      });
+      if (problems.length) {
+        toast(`A block must stand alone. ${problems.join(' ')}`);
+        return;
+      }
+      downloadText(blockFileName(block), serialiseBlock(block));
+    };
+    return el(
+      'section',
+      { class: 'block-info' },
+      el('h3', { text: 'Building block' }),
+      b
+        ? el(
+            'div',
+            {},
+            el('p', { class: 'block-id', text: `${b.id} · version ${b.version}` }),
+            el('p', {
+              class: 'block-trust',
+              name: 'block-trust',
+              text: `Trust: ${b.trust ?? 'unchecked'}. ${TRUST_TEXT[b.trust ?? 'unchecked']}`,
+            }),
+            codes ? el('p', { class: 'hint', text: codes }) : null,
+            b.population ? el('p', { class: 'hint', text: `Studied: ${b.population}` }) : null,
+            ...(b.references ?? []).map((r) => el('p', { class: 'hint', text: r }))
+          )
+        : el('p', {
+            class: 'hint',
+            text: 'Save this group as a block file that you, or a block library, can place in other models.',
+          }),
+      ports.length
+        ? el('div', {}, el('span', { class: 'hint', text: 'Ports' }), el('ul', {}, ...ports))
+        : null,
+      sources,
+      this.textField('Block id', blockId, (v) => (blockId = v), 'block-id'),
+      this.textField('Version', version, (v) => (version = v), 'block-version'),
+      el('div', { class: 'actions' }, save)
     );
   }
 
@@ -1075,6 +1188,48 @@ export class InspectorPanel extends BaseComponent {
     return el('div', { class: 'actions' }, b);
   }
 
+  /** The model's equations as LaTeX, stamped with its hash (issue #111). */
+  private equationsButton(m: StudioModel): HTMLElement {
+    const b = el('button', { type: 'button', name: 'equations', text: 'See the equations' });
+    b.onclick = () => {
+      const pre = el('pre', { class: 'json latex', tabindex: '0', text: '…' });
+      let text = '';
+      void kernelHash(m).then((hash) => {
+        text = equationsDocument(m, hash);
+        pre.textContent = text;
+      });
+      const copy = el('button', { type: 'button', text: 'Copy LaTeX' });
+      copy.onclick = () =>
+        void navigator.clipboard?.writeText(text).then(
+          () => toast('Copied the equations as LaTeX.'),
+          () => toast('Could not copy; select the text instead.')
+        );
+      const close = iconButton('x', 'Close');
+      const dialog = el(
+        'dialog',
+        { class: 'kernel-json equations', 'aria-label': 'The model’s equations' },
+        el(
+          'header',
+          {},
+          el('h2', { text: 'The model’s equations' }),
+          el('span', { class: 'spacer' }),
+          copy,
+          close
+        ),
+        el('p', {
+          class: 'hint',
+          text: 'One balance per stock and each flow from its logic, written from what the kernel runs, with a table of every symbol. Standard LaTeX: amsmath and booktabs.',
+        }),
+        pre
+      );
+      close.onclick = () => dialog.close();
+      dialog.addEventListener('close', () => dialog.remove());
+      this.form.append(dialog);
+      dialog.showModal();
+    };
+    return el('div', { class: 'actions' }, b);
+  }
+
   /** Several symbols: align, distribute, delete (FR-EDIT-011, FR-EDIT-012). */
   private multiForm(m: StudioModel, ids: string[]): void {
     const cur = () => this._model ?? m;
@@ -1210,7 +1365,8 @@ export class InspectorPanel extends BaseComponent {
           class: 'hint',
           text: `${m.nodes.length} symbols · ${m.edges.length} flows. Select a symbol or flow to edit it.`,
         }),
-        this.kernelButton(m, 'See what the kernel runs')
+        this.kernelButton(m, 'See what the kernel runs'),
+        this.equationsButton(m)
       ),
       el(
         'section',
@@ -1274,7 +1430,9 @@ export class InspectorPanel extends BaseComponent {
       ...[this.inputsSection(m)].filter((x) => x !== null),
       this.carriersSection(m),
       this.ratesSection(m),
+      this.tariffsSection(m),
       this.observationsSection(m),
+      this.experimentSection(),
       ...(iconsOf(m).length ? [this.iconsSection(m)] : [])
     );
   }
@@ -1986,8 +2144,9 @@ export class InspectorPanel extends BaseComponent {
         ),
         el('p', {
           class: 'hint',
-          text:
-            fixed !== undefined && money && goods
+          text: marked.visual?.transaction?.billing
+            ? 'Billed: the price is the tariff’s, and the money flow’s own rate is not used while billed (ADR 0032).'
+            : fixed !== undefined && money && goods
               ? `Implied price at these rates: ${formatNumber(fixed)} ${priceUnit(m, money, goods)}. Each flow keeps its own rate until the kernel prices the pair (K-9).`
               : 'Each flow keeps its own rate until the kernel prices the pair (K-9); during a run the diagram shows the implied price.',
         })
@@ -2001,8 +2160,210 @@ export class InspectorPanel extends BaseComponent {
         this.counterFlowForm(m, marked)
       );
     }
-    section.append(purposeSel, fine, tags, el('div', { class: 'actions' }, off));
+    section.append(purposeSel, fine, tags);
+    if (partner) section.append(this.billingFields(m, marked));
+    section.append(el('div', { class: 'actions' }, off));
     return section;
+  }
+
+  /**
+   * Pay as you go or billed (issue #79, ADR 0032): a billed transaction builds
+   * up an amount owed at its seller's tariff and pays it on billing dates.
+   */
+  private billingFields(m: StudioModel, marked: ModelEdge): HTMLElement {
+    const cur = () => this._model ?? m;
+    const billing = marked.visual?.transaction?.billing;
+    const wrap = el('div', { class: 'billing' });
+    const mode = this.selectField(
+      'Payment',
+      billing ? 'billed' : 'payg',
+      [
+        { value: 'payg', label: 'Pay as you go' },
+        { value: 'billed', label: 'Billed: an amount owed, paid on billing dates' },
+      ],
+      (v) => {
+        const unit = timeUnitOf(cur());
+        // Quarterly by default, in the model's time unit where it has one.
+        const period = unit ? (91.3125 * 86400) / unit.factor : 3;
+        this.emit(
+          setBilling(cur(), marked.id, v === 'billed' ? { period, first: period } : undefined),
+          v === 'billed' ? `Bill ${marked.id}` : `Pay as you go for ${marked.id}`
+        );
+        this.renderForm(true);
+      },
+      'billing'
+    );
+    wrap.append(mode);
+    if (!billing) return wrap;
+    const set = (patch: Partial<Billing>, label: string, field: string) => {
+      const b = cur().edges.find((x) => x.id === marked.id)?.visual?.transaction?.billing;
+      if (!b) return;
+      const next: Billing = { ...b, ...patch };
+      if (next.terms === undefined) delete next.terms;
+      this.emit(setBilling(cur(), marked.id, next), label, field);
+    };
+    const unitCode = cur().metadata._time_unit;
+    const tu = unitCode ? ` (${unitCode})` : '';
+    const billed = billedTransactions(m).find(
+      (b) => b.goods.id === marked.id || b.money.id === marked.id
+    );
+    const tariffSel = this.selectField(
+      'Tariff',
+      billing.tariff ?? '',
+      [
+        {
+          value: '',
+          label:
+            billed?.from && billed.from.kind !== 'override'
+              ? `From ${billed.from.label}: ${billed.tariff?.label ?? ''}`
+              : 'The seller’s (none attached)',
+        },
+        ...tariffsOf(m).map((t) => ({ value: t.id, label: `Override: ${t.label}` })),
+      ],
+      (v) => {
+        set(v ? { tariff: v } : { tariff: undefined }, 'Bill tariff', 'bill-tariff');
+        this.renderForm(true);
+      },
+      'bill-tariff'
+    );
+    wrap.append(
+      this.numberField(
+        `Billing period${tu}`,
+        billing.period,
+        (v) => v !== undefined && v > 0 && set({ period: v }, 'Billing period', 'bill-period'),
+        { name: 'bill-period' }
+      ),
+      this.numberField(
+        `First bill at${tu}`,
+        billing.first,
+        (v) => v !== undefined && set({ first: v }, 'First bill', 'bill-first'),
+        { name: 'bill-first' }
+      ),
+      this.numberField(
+        `Paid after${tu}`,
+        billing.terms,
+        (v) => set({ terms: v }, 'Payment terms', 'bill-terms'),
+        { name: 'bill-terms', optional: true }
+      ),
+      tariffSel,
+      el('p', {
+        class: 'hint',
+        text: billed?.tariff
+          ? `${billed.from?.kind === 'override' ? 'Overridden here' : `Inherited from ${billed.from?.label}`}. Usage × ${blocksText(billed.tariff.usage)} per unit builds up an amount owed; each bill pays it from “${billed.money.origin}” to “${billed.money.target}”. The code view shows how it compiles.`
+          : 'Attach a tariff to the seller under Tariffs (select nothing), or choose one here.',
+      })
+    );
+    return wrap;
+  }
+
+  /** Sellers' tariffs (issue #79, ADR 0032): usage blocks, a fixed charge, dated changes. */
+  private tariffsSection(m: StudioModel): HTMLElement {
+    const cur = () => this._model ?? m;
+    const sellers = [
+      { value: '', label: '— none —' },
+      ...m.nodes.map((n) => ({ value: n.id, label: n.visual.label ?? n.id })),
+      ...(m._diagram.groups ?? []).map((g) => ({ value: g.id, label: `Group: ${g.label}` })),
+    ];
+    const rows = tariffsOf(m).map((t) => {
+      const set = (label: string, field: string, f: (x: Tariff) => void) =>
+        this.emit(updateTariff(cur(), t.id, f), label, `tariff:${t.id}:${field}`);
+      const del = el('button', { type: 'button', text: 'Remove tariff', name: 'remove-tariff' });
+      del.onclick = () => {
+        this.emit(removeTariff(cur(), t.id), `Remove tariff ${t.label}`);
+        this.renderForm(true);
+      };
+      const blocks = this.textField(
+        'Usage price per unit (blocks: 2 up to 10; 4)',
+        blocksText(t.usage),
+        (v) => {
+          const b = parseBlocksText(v);
+          if (b) set('Tariff usage price', 'usage', (x) => (x.usage = b));
+        },
+        'tariff-usage'
+      );
+      const changes = this.textField(
+        'Price changes (one per line: 6: 3.5 | fixed 1)',
+        changesText(t.changes),
+        (v) => {
+          const c = parseChangesText(v);
+          if (c) set('Tariff price changes', 'changes', (x) => (x.changes = c));
+        },
+        'tariff-changes',
+        true
+      );
+      const example = el('input', { type: 'checkbox', name: 'tariff-example' });
+      example.checked = t.example === true;
+      example.onchange = () =>
+        set('Tariff example', 'example', (x) =>
+          example.checked ? (x.example = true) : delete x.example
+        );
+      return el(
+        'fieldset',
+        { class: 'tariff', 'data-tariff': t.id },
+        el('legend', { text: t.label }),
+        this.textField(
+          'Name',
+          t.label,
+          (v) => set('Tariff name', 'label', (x) => (x.label = v)),
+          'tariff-label'
+        ),
+        this.selectField(
+          'Seller',
+          t.seller ?? '',
+          sellers,
+          (v) => {
+            set('Tariff seller', 'seller', (x) => (v ? (x.seller = v) : delete x.seller));
+            this.renderForm(true);
+          },
+          'tariff-seller'
+        ),
+        this.textField(
+          'Currency',
+          t.currency ?? '',
+          (v) =>
+            set('Tariff currency', 'currency', (x) =>
+              v.trim() ? (x.currency = v.trim().toUpperCase()) : delete x.currency
+            ),
+          'tariff-currency'
+        ),
+        blocks,
+        this.numberField(
+          `Fixed charge per ${t.fixed_per ?? 'd'}`,
+          t.fixed,
+          (v) =>
+            set('Tariff fixed charge', 'fixed', (x) =>
+              v === undefined ? delete x.fixed : (x.fixed = v)
+            ),
+          { name: 'tariff-fixed', optional: true }
+        ),
+        changes,
+        this.textField(
+          'Source',
+          t.source ?? '',
+          (v) =>
+            set('Tariff source', 'source', (x) => (v.trim() ? (x.source = v) : delete x.source)),
+          'tariff-source'
+        ),
+        el('label', { class: 'check' }, example, el('span', { text: 'Synthetic example prices' })),
+        el('div', { class: 'actions' }, del)
+      );
+    });
+    const add = el('button', { type: 'button', text: 'Add tariff', name: 'add-tariff' });
+    add.onclick = () => {
+      this.emit(addTariff(cur(), { label: 'Tariff', usage: [{ price: 1 }] }).model, 'Add tariff');
+      this.renderForm(true);
+    };
+    return el(
+      'section',
+      { class: 'tariffs' },
+      el('h3', { text: 'Tariffs' }),
+      el('p', {
+        class: 'hint',
+        text: 'What a seller charges for billed transactions: a usage price per unit, in blocks if it rises with use, a fixed charge, and new prices from later dates. A billed transaction takes its seller’s tariff.',
+      }),
+      ...rows,
+      el('div', { class: 'actions' }, add)
+    );
   }
 
   /** Draw the money flow that pays for a marked flow (FR-TRX-001). */
@@ -2336,35 +2697,93 @@ export class InspectorPanel extends BaseComponent {
     );
   }
 
+  /** Repeats of an experiment, each calibrated on its own readings (issue #101). */
+  private experimentSection(): HTMLElement {
+    const sec = document.createElement('experiment-section') as ExperimentSection;
+    sec.current = () => this._model;
+    sec.onEdit = (model, label) => {
+      this.emit(model, label);
+      this.renderForm(true);
+    };
+    sec.render();
+    return sec;
+  }
+
   /** Observed data to fit runs against (FR-OBS-001). */
   private observationsSection(m: StudioModel): HTMLElement {
     const cur = () => this._model ?? m;
-    const file = el('input', { type: 'file', accept: '.csv,text/csv,text/plain', hidden: '' });
+    const file = el('input', {
+      type: 'file',
+      accept: '.csv,text/csv,text/plain,.json,application/json',
+      multiple: '',
+      hidden: '',
+      name: 'observations-file',
+    });
     const importBtn = el('button', { type: 'button' }, icon('upload'), 'Import CSV');
+    importBtn.title =
+      'A CSV of observations; with a placed block, also its .provenance.json sidecar (issue #46)';
     importBtn.onclick = () => file.click();
-    file.onchange = async () => {
-      const f = file.files?.[0];
-      file.value = '';
-      if (!f) return;
-      try {
-        const text = await f.text();
-        // Issue #32: an SDMX-CSV download (ABS Data Explorer, Eurostat…) is read by its periods.
-        const sdmx = isSdmxCsv(text) ? observationsFromSdmx(text, cur(), f.name) : null;
-        const added = sdmx ? sdmx.series : observationsFromCsv(text, cur(), f.name);
-        const next = cloneModel(cur());
-        next._observations = [...(next._observations ?? []), ...added];
-        this.emit(next, `Import ${f.name}`);
-        const unmapped = added.filter((o) => !o.target).length;
-        const timing = sdmx
-          ? ` SDMX periods from ${sdmx.origin} at t = ${formatNumber(cur().config.t_start)}, in ${sdmx.timeUnit}s.`
-          : '';
-        toast(
-          `Imported ${added.length} series from ${f.name}${unmapped ? `; ${unmapped} need a target` : ''}.${timing}`
-        );
-        this.renderForm(true);
-      } catch (err) {
-        toast(`Couldn't read ${f.name}: ${err instanceof Error ? err.message : String(err)}`);
+    // Issues #99 and #100: a worksheet out, raw readings back in through a measurement method.
+    const enter = el('button', { type: 'button' }, icon('table'), 'Enter readings…');
+    enter.onclick = () => {
+      const host = this.closest('studio-page') ?? document.body;
+      let dlg = host.querySelector<ReadingsDialog>(':scope > readings-dialog');
+      if (!dlg) {
+        dlg = document.createElement('readings-dialog') as ReadingsDialog;
+        host.append(dlg);
       }
+      dlg.onApply = (next, label) => {
+        this.emit(next, label);
+        this.renderForm(true);
+      };
+      dlg.open(cur());
+    };
+    file.onchange = async () => {
+      const files = [...(file.files ?? [])];
+      file.value = '';
+      if (files.length === 0) return;
+      const texts = await Promise.all(files.map(async (x) => ({ f: x, text: await x.text() })));
+      const side = texts.find((x) => isSidecar(x.f.name, x.text));
+      let sidecar: Sidecar | null = null;
+      try {
+        sidecar = side ? parseSidecar(side.text) : null;
+      } catch {
+        sidecar = null;
+      }
+      const csvs = texts.filter((x) => x !== side);
+      if (csvs.length === 0) {
+        toast('Choose the CSV with its sidecar: the sidecar alone has no data.');
+        return;
+      }
+      for (const { f, text } of csvs) {
+        try {
+          // Issue #46: a model with placed blocks maps columns by their measures.
+          if (placedMeasures(cur()).size > 0 || sidecar) {
+            const { model, notes } = importMeasures(cur(), text, f.name, sidecar);
+            this.emit(model, `Import ${f.name}`);
+            toast(
+              `Imported ${f.name}${sidecar ? ` from ${sidecar.source}` : ''}.${notes.length ? ` ${notes.join(' ')}` : ''}`
+            );
+            continue;
+          }
+          // Issue #32: an SDMX-CSV download (ABS Data Explorer, Eurostat…) is read by its periods.
+          const sdmx = isSdmxCsv(text) ? observationsFromSdmx(text, cur(), f.name) : null;
+          const added = sdmx ? sdmx.series : observationsFromCsv(text, cur(), f.name);
+          const next = cloneModel(cur());
+          next._observations = [...(next._observations ?? []), ...added];
+          this.emit(next, `Import ${f.name}`);
+          const unmapped = added.filter((o) => !o.target).length;
+          const timing = sdmx
+            ? ` SDMX periods from ${sdmx.origin} at t = ${formatNumber(cur().config.t_start)}, in ${sdmx.timeUnit}s.`
+            : '';
+          toast(
+            `Imported ${added.length} series from ${f.name}${unmapped ? `; ${unmapped} need a target` : ''}.${timing}`
+          );
+        } catch (err) {
+          toast(`Couldn't read ${f.name}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+      this.renderForm(true);
     };
     const targets = [{ value: '', label: '— not compared —' }, ...observationTargets(m)];
     const rows = (m._observations ?? []).map((o) => {
@@ -2403,7 +2822,10 @@ export class InspectorPanel extends BaseComponent {
         `obs-unit-${o.id}`
       );
       unit.classList.add('obs-unit');
-      return el('div', { class: 'obs-row' }, select, unit, del);
+      const from = o.source
+        ? el('p', { class: 'hint obs-source', text: `From ${o.source}` })
+        : null;
+      return el('div', {}, el('div', { class: 'obs-row' }, select, unit, del), from);
     });
     return el(
       'section',
@@ -2416,7 +2838,7 @@ export class InspectorPanel extends BaseComponent {
             class: 'hint',
             text: 'Import a CSV of measured data: model time in the first column, one series per column. Headings that match a symbol are compared with it.',
           }),
-      el('div', { class: 'actions' }, importBtn, file)
+      el('div', { class: 'actions' }, importBtn, enter, file)
     );
   }
 

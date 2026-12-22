@@ -231,3 +231,53 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Seal the archive tests (#69): tests/unit/archive.test.ts and tests/e2e/archive.spec.ts
 - **Previous Attestation:** `a9adc4d2aeb2b671d7fe3f1d9eca88d51965fa0eeed8d17e18a2ebbe218270f8`
 - **Attestation SHA-256:** `91926d998551dc36da7bd607528670dcec758e279d619faed73cd0b8e2707228`
+
+## 2026-12-22T21:35:30Z — `5e97fa8` (PASS)
+
+- **Commit:** `5e97fa8`
+- **Timestamp:** `2026-12-22T21:35:30Z`
+- **Proof Lock Root SHA-256:** `64c8b224a9303a53b2eb26d69354c6efcc6a4b008cc91322732e1d48c3b33854`
+- **Verdict:** `PASS`
+- **Summary:** Re-seal for #67, #79, #80: new example adds a run snapshot entry and the example count in shell.spec.ts goes to 15; new test files added, with those of the PRs below it in the merge order
+- **Previous Attestation:** `91926d998551dc36da7bd607528670dcec758e279d619faed73cd0b8e2707228`
+- **Attestation SHA-256:** `b0b22c577f2d526a58c7e8ca882504028fc0cf74b242a95222b478ad64b851fc`
+
+## 2026-12-22T21:35:40Z — `8c36cac` (PASS)
+
+- **Commit:** `8c36cac`
+- **Timestamp:** `2026-12-22T21:35:40Z`
+- **Proof Lock Root SHA-256:** `b1fd8bf29b7fc591084c09f5a261ec38fdf1663c23b521400797dfef9a4edf51`
+- **Verdict:** `PASS`
+- **Summary:** Kernel verification report (#102): verification.test.ts records a row per check (its assertions unchanged), ci.yml gains the kernel report job; adds tests/unit/verify-report.test.ts. Needs allow-test-change and allow-harness-change
+- **Previous Attestation:** `b0b22c577f2d526a58c7e8ca882504028fc0cf74b242a95222b478ad64b851fc`
+- **Attestation SHA-256:** `cd89e52a684d0fd78582d8265e9ea76a711092999754d5c52b6ec09fae81ac71`
+
+## 2026-12-22T21:35:50Z — `2301cb2` (PASS)
+
+- **Commit:** `2301cb2`
+- **Timestamp:** `2026-12-22T21:35:50Z`
+- **Proof Lock Root SHA-256:** `34807ae49471581b66eb681cd8afbc7eaaf8ec79b5fbeffbf00d63017da41c72`
+- **Verdict:** `PASS`
+- **Summary:** ADR 0033: connect-src gains ws://*.local:* for devices on the local network (issue #105); privacy.spec asserts the new list; adds the Bluetooth and Wi-Fi tests. Needs allow-test-change and allow-harness-change
+- **Previous Attestation:** `cd89e52a684d0fd78582d8265e9ea76a711092999754d5c52b6ec09fae81ac71`
+- **Attestation SHA-256:** `c56cb8ead4dc524ef7d9526620a7f19fdaa30d92dfbc14a0896363a825711de8`
+
+## 2026-12-22T21:36:21Z — `d4e8a0f` (PASS)
+
+- **Commit:** `d4e8a0f`
+- **Timestamp:** `2026-12-22T21:36:21Z`
+- **Proof Lock Root SHA-256:** `4e05cff3d99f9090af679fc9f3da5f54ec453f8f2ed5133cc341ba0b8caf72d6`
+- **Verdict:** `PASS`
+- **Summary:** Keyless data sources (#55): privacy.spec lists the three new origins beside the devices' ws://*.local:*; new unit and e2e tests. Needs allow-test-change
+- **Previous Attestation:** `c56cb8ead4dc524ef7d9526620a7f19fdaa30d92dfbc14a0896363a825711de8`
+- **Attestation SHA-256:** `8598a6d3f4a8ef9e9c446d77db47a99830f20226fa1d5e91fb13017971ed7436`
+
+## 2026-12-22T21:37:40Z — `5f13ed5` (PASS)
+
+- **Commit:** `5f13ed5`
+- **Timestamp:** `2026-12-22T21:37:40Z`
+- **Proof Lock Root SHA-256:** `9cfa86f783626cb2009f22ed5edee372490c9a75c4338f320717d4032370b75c`
+- **Verdict:** `PASS`
+- **Summary:** The Write pane (#96): package.json scripts, vite.config.ts and bundle-size.ts gain latex-emulator's vendored build and its own 1,800 kB budget; the other limits are unchanged. New unit and e2e tests. Needs allow-harness-change
+- **Previous Attestation:** `8598a6d3f4a8ef9e9c446d77db47a99830f20226fa1d5e91fb13017971ed7436`
+- **Attestation SHA-256:** `d7129c5a0438235f1d2c1dc1cd1b91085144e9978f5ce93dc50a60d2473d8aa2`

@@ -42,8 +42,8 @@ warning, and its text is still shown.
    `gssk:update`.
 4. **Loaded on demand** like the code view (ADR 0013): the Write pane and the emulator build into
    their own chunk, fetched the first time someone opens the pane and cached by the service
-   worker then. They are not precached and not part of the first-load budget (NFR-PERF-001). They
-   get a budget of their own when the pane lands (#96). The emulator's build bundles its own
+   worker then. They are not precached and not part of the first-load budget (NFR-PERF-001). Their
+   own budget is NFR-PERF-004. The emulator's build bundles its own
    copy of its curated Monaco 0.57.0; sharing the code view's copy is a later optimisation
    (emulator ADR 0032).
 5. **The preview keeps the emulator's isolated iframe and its print path**, so the studio's CSS
@@ -86,3 +86,23 @@ warning, and its text is still shown.
 - The CSP stays as it is: the emulator runs from the studio's own origin and makes no network
   calls of its own beyond what its host allows. Any relaxation it needs is recorded in the
   pane's PR.
+
+## Implementation notes (#96)
+
+- The pinned build lives in `vendor/latex-emulator/` with `EMULATOR_PIN.json` (commit and each
+  file's SHA-256). `npm run emulator:update -- <commit>` builds it from the emulator repository
+  (`build:embed`) and re-pins; `npm run emulator:verify` and `tests/unit/emulator-pin.test.ts`
+  check it, so CI checks it with the unit tests.
+- The build is never re-bundled: the `emulator` plugin in `vite.config.ts` serves it byte for byte
+  at `assets/write/latex-emulator/` (from `vendor/` in dev, as build assets in a build), and the
+  pane imports it from there at run time. The pane's own chunk goes to `assets/write/` too. The
+  service worker caches `assets/write/` on first use, like `assets/code/`.
+- The paper is stored with the model as editor-only `_document` (`src/model/document.ts`), not
+  in a separate store: that gives it undo, autosave, backup and export with the model for free,
+  and the model hash ignores it. A project-folder export compiled by pdflatex in CI is still to
+  do.
+- The CSP is unchanged. The emulator's library build had inlined Monaco's codicon font as a
+  `data:` URL, which `default-src 'self'` blocks; the emulator now writes it to a file
+  (sholtomaud/latex-emulator#114).
+- Two Monacos can be loaded in one session (the code view's and the emulator's). Both set
+  `MonacoEnvironment` to Monaco's generic editor worker, so either serves both.

@@ -40,6 +40,13 @@ export function publicationList(
         data: true,
       });
     }
+    if (p.by === 'device') {
+      out.push({
+        file: model,
+        what: `Input ${key} measured by the device${p.device ? ` “${p.device.name}”` : ''}`,
+        data: true,
+      });
+    }
     if (p.by === 'assistant' && p.why) {
       out.push({ file: model, what: `The assistant’s reason for ${key}: “${p.why}”`, data: false });
     }

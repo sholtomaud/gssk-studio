@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { extname, join, normalize, relative, sep } from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
 import { ALLOWED_ORIGINS } from './src/assistant/egress.ts';
+import { DEVICE_ORIGINS } from './src/devices/websocket.ts';
 
 /**
  * The code view (ADR 0013) — Monaco, tsrs and their workers — loads on demand.
@@ -13,8 +14,23 @@ const CODE_DIR = 'assets/code';
 const CODE =
   /monaco-editor|@tsrs|\/src\/code\/|code-view|code-client|\/src\/app\/monaco\.ts|(compiler|script)\.worker/;
 const inCode = (ids: readonly string[]) => ids.some((id) => CODE.test(id));
+/**
+ * The Write pane (ADR 0035) loads on demand too: latex-emulator's prebuilt
+ * components, pinned in vendor/latex-emulator (scripts/emulator-verify.ts),
+ * are served as they are from assets/write/latex-emulator/, and the pane's
+ * own chunk sits beside them. Neither the first-load budget nor the
+ * precache counts them.
+ */
+const WRITE_DIR = 'assets/write';
+const EMULATOR_DIR = 'vendor/latex-emulator';
+const EMULATOR_URL = `${WRITE_DIR}/latex-emulator`;
+const WRITE = /write-pane/;
 const jsName = (ids: readonly string[]) =>
-  inCode(ids) ? `${CODE_DIR}/[name]-[hash].js` : 'assets/[name]-[hash].js';
+  inCode(ids)
+    ? `${CODE_DIR}/[name]-[hash].js`
+    : ids.some((id) => WRITE.test(id))
+      ? `${WRITE_DIR}/[name]-[hash].js`
+      : 'assets/[name]-[hash].js';
 const output = {
   entryFileNames: (c: { facadeModuleId: string | null; name: string }) =>
     jsName([c.facadeModuleId ?? c.name]),
@@ -39,7 +55,8 @@ const CSP = [
   "script-src 'self' 'wasm-unsafe-eval' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
-  `connect-src 'self' ${ALLOWED_ORIGINS.join(' ')}`,
+  // Devices on the local network: ws:// to .local names only (ADR 0033).
+  `connect-src 'self' ${[...ALLOWED_ORIGINS, ...DEVICE_ORIGINS].join(' ')}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
@@ -59,6 +76,49 @@ function csp(): Plugin {
   };
 }
 
+const MIME: Record<string, string> = {
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+};
+
+/**
+ * Serve the pinned emulator at EMULATOR_URL: from vendor/ in dev, and as
+ * build assets, byte for byte, in a build. It is never re-bundled.
+ */
+function emulator(): Plugin {
+  let base = '/';
+  return {
+    name: 'gssk-studio:emulator',
+    configResolved(config) {
+      base = config.base;
+    },
+    configureServer(server) {
+      const prefix = `${base}${EMULATOR_URL}/`;
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? '').split('?')[0]!;
+        if (!path.startsWith(prefix)) return next();
+        const file = normalize(join(EMULATOR_DIR, decodeURIComponent(path.slice(prefix.length))));
+        if (!file.startsWith(EMULATOR_DIR + sep) || !existsSync(file) || !statSync(file).isFile())
+          return next();
+        res.setHeader('Content-Type', MIME[extname(file)] ?? 'application/octet-stream');
+        res.end(readFileSync(file));
+      });
+    },
+    generateBundle() {
+      if (!existsSync(EMULATOR_DIR)) return;
+      for (const f of listFiles(EMULATOR_DIR)) {
+        this.emitFile({
+          type: 'asset',
+          fileName: `${EMULATOR_URL}/${relative(EMULATOR_DIR, f).split(sep).join('/')}`,
+          source: readFileSync(f),
+        });
+      }
+    },
+  };
+}
+
 function listFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? listFiles(join(dir, e.name)) : [join(dir, e.name)]
@@ -67,7 +127,7 @@ function listFiles(dir: string): string[] {
 
 /**
  * NFR-STO-005: after the build, write a service worker that precaches every
- * emitted file (including gssk.wasm), and a 404.html so static hosts serve
+ * emitted file outside the on-demand code and Write panes (including gssk.wasm), and a 404.html so static hosts serve
  * the app shell for deep links.
  */
 function offline(): Plugin {
@@ -82,7 +142,13 @@ function offline(): Plugin {
       writeFileSync(join(outDir, '404.html'), readFileSync(join(outDir, 'index.html')));
       const files = listFiles(outDir)
         .map((f) => relative(outDir, f).split(sep).join('/'))
-        .filter((f) => f !== 'sw.js' && !f.endsWith('.map') && !f.startsWith(`${CODE_DIR}/`))
+        .filter(
+          (f) =>
+            f !== 'sw.js' &&
+            !f.endsWith('.map') &&
+            !f.startsWith(`${CODE_DIR}/`) &&
+            !f.startsWith(`${WRITE_DIR}/`)
+        )
         .sort();
       const hash = createHash('sha256');
       for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));
@@ -103,7 +169,7 @@ function offline(): Plugin {
 
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
-  plugins: [csp(), offline()],
+  plugins: [csp(), emulator(), offline()],
   worker: { format: 'es', rolldownOptions: { output } },
   build: {
     target: 'es2022',

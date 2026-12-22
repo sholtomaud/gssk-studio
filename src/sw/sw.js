@@ -7,7 +7,8 @@ const CACHE = `gssk-studio-${VERSION}`;
 const scope = new URL(self.registration.scope);
 const url = (path) => new URL(path, scope).href;
 const SHELL = url('index.html');
-const CODE = url('assets/code/');
+// The code view (ADR 0013) and the Write pane (ADR 0035) load on demand.
+const ON_DEMAND = [url('assets/code/'), url('assets/write/')];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -51,9 +52,9 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
-  if (target.href.startsWith(CODE)) {
-    // The code view (ADR 0013) is not precached: cached on first use instead,
-    // so a first visit does not download Monaco and tsrs.wasm unasked.
+  if (ON_DEMAND.some((dir) => target.href.startsWith(dir))) {
+    // Not precached: cached on first use instead, so a first visit does not
+    // download Monaco, tsrs.wasm or latex-emulator unasked.
     event.respondWith(
       caches.open(CACHE).then((cache) =>
         cache.match(req).then(

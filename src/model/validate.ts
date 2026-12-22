@@ -16,9 +16,11 @@ import { processesOf, processGaps } from './processes.ts';
 import { canForceNode, forcingProblems } from './forcing.ts';
 import { convertBlocker } from './flow-forcing.ts';
 import { capacityProblems } from './capacity.ts';
+import { billingProblems } from './billing.ts';
 import { unitIssues } from './unit-checks.ts';
 import { emergyIssues } from './emergy/model.ts';
 import { interactionIssues } from './interactions/check.ts';
+import { portProblems } from './blocks.ts';
 import { controlsOf, type StudioModel } from './types.ts';
 
 /** An info item is neither wrong nor risky, only worth knowing (an assumed value, ADR 0016). */
@@ -355,6 +357,14 @@ export function validate(m: StudioModel): Issue[] {
   for (const p of capacityProblems(m))
     (p.severity === 'error' ? err : warn)('capacity', p.message, p.ref);
 
+  // Billed transactions (issue #79, ADR 0032): a tariff, a period the step resolves, priceable usage.
+  for (const p of billingProblems(m))
+    (p.severity === 'error' ? err : warn)(
+      'billing',
+      `${p.message[0]!.toUpperCase()}${p.message.slice(1)}.`,
+      { kind: 'edge', id: p.edge }
+    );
+
   // Interaction processes (ADR 0018): complete, and a divisor or subtraction takes one control.
   for (const p of processesOf(m)) {
     const name = p.label ?? p.id;
@@ -381,6 +391,9 @@ export function validate(m: StudioModel): Issue[] {
 
   // Which flows can interact (issue #75, ADR 0049): mechanism and conservation, not units alone.
   issues.push(...interactionIssues(m));
+
+  // Connections to placed building blocks (ADR 0017): ports and their carriers.
+  issues.push(...portProblems(m));
 
   // NFR-HON-002: say how much of the model rests on the assistant's guesses.
   const assumed = assumedCount(m);

@@ -214,6 +214,7 @@ export async function runLoop(opts: {
         history,
         userText,
         ctx,
+        tools: LOOP_TOOLS,
         ...(opts.onStep ? { onStep: opts.onStep } : {}),
         ...(opts.onDraft ? { onDraft: opts.onDraft } : {}),
         onActivity: (a) => {

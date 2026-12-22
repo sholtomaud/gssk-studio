@@ -83,8 +83,11 @@ export class AssistantPanel extends BaseComponent {
   runModel: ((m: StudioModel) => Promise<RunSummary>) | null = null;
   /** Calibrates rates on the kernel through the app's worker; set by the studio. */
   calibrate: ToolContext['calibrate'] | null = null;
+  forecast: ToolContext['forecast'] | null = null;
   /** Checks and runs an Energese script in the sandbox; set by the studio. */
   runEnergese: ToolContext['runEnergese'] | null = null;
+  /** Runs a model and returns its series, for the acceptance criteria (#58); set by the studio. */
+  runSeries: ToolContext['runSeries'] | null = null;
   /** Runs a model and gives its NSE against each observation series, by id; set by the studio. */
   fitModel: ((m: StudioModel) => Promise<Map<string, number>>) | null = null;
   private iterateBtn!: HTMLButtonElement;
@@ -219,7 +222,9 @@ export class AssistantPanel extends BaseComponent {
       author: { provider: ready.cfg.kind, model: ready.cfg.model },
       ...(this.runModel ? { run: this.runModel } : {}),
       ...(this.calibrate ? { calibrate: this.calibrate } : {}),
+      ...(this.forecast ? { forecast: this.forecast } : {}),
       ...(this.runEnergese ? { runEnergese: this.runEnergese } : {}),
+      ...(this.runSeries ? { runSeries: this.runSeries } : {}),
       ...(this.lastRun ? { lastRun: this.lastRun } : {}),
     };
     this.input.value = '';

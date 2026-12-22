@@ -105,6 +105,8 @@ export interface AdapterContext {
   get: (url: string, purpose: string) => Promise<GatedResponse>;
   /** For a source whose address the person sets (the local server). */
   base?: string;
+  /** The clock, in epoch milliseconds; tests fix it. */
+  now?: () => number;
 }
 
 export interface Adapter {

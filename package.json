@@ -21,6 +21,8 @@
     "bundle-size": "node scripts/bundle-size.ts",
     "gssk:verify": "node scripts/gssk-verify.ts",
     "gssk:update": "sh scripts/gssk-update.sh",
+    "emulator:verify": "node scripts/emulator-verify.ts",
+    "emulator:update": "sh scripts/emulator-update.sh",
     "sdk:types": "node scripts/sdk-types.ts"
   },
   "devDependencies": {

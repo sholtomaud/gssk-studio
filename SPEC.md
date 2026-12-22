@@ -309,6 +309,61 @@ non-monetary one way, money the other (Odum's ecological-economic convention).
   money flow takes `logic: "price"` with a constant, a price node or a forced price, and payer
   exhaustion stops the purchase.
 
+### 5.6.1 Billed transactions and tariffs (FR-TRX-002, issue #79, ADR 0032)
+
+- **Billing on a transaction** (the flow's inspector, **Payment**): _pay as you go_ (the default)
+  or _billed_, with a billing period, the first bill's time and payment terms, in model time
+  (quarterly in the model's time unit when it has one), and a tariff that overrides the seller's.
+  The diamond carries a small bill mark, its tooltip the schedule.
+- **Tariffs** (the model's inspector, **Tariffs**): a name, a seller (a symbol or a group), a
+  currency, usage price blocks (`2 up to 10; 4`: per unit, cumulative per billing period), a fixed
+  charge per day, dated price changes (`12: 3 | fixed 0.42`), a source, and whether the prices
+  are a synthetic example. A billed transaction inherits the tariff of the symbol it pays, else of
+  the one it buys from, else of a group around either; the inspector says "Inherited from …" or
+  "Overridden here".
+- **What it compiles to**, in the kernel JSON only: an amount owed filled at usage × price plus
+  the fixed charge, moved into a bill on each billing date, and paid from the payer's money to the
+  seller's on each payment date by the money flow itself (ADR 0032). The results chart each
+  billed transaction's **owed** (by default) and **bill due**.
+- **Checks** (FR-VAL-001): errors for a billed transaction with no tariff, a period of 0 or one
+  the step cannot resolve (10·dt ≥ period), usage that is neither constant nor linear (K-5), and a
+  fixed charge without a model time unit; warnings for no billing date in the run, a tiered tariff
+  (the run accrues at its first block's price, K-19) and a tariff in another currency than the
+  payment.
+- **Energese**: `new ener.Tariff(m, label, { seller, usage, fixed, currency, changes, … })`,
+  `billing` on `ener.Transaction`, and the model's `timeUnit`.
+- **Example**: **Water billed quarterly** bills the home's water each quarter at a synthetic
+  utility tariff, attached to the Water utility group, with a price rise after a year.
+- `tests/kernel/billing.test.ts`: with constant usage the bank account falls only on payment
+  dates, each payment is the quarter's usage × price + the daily charge within 0.5 %, and money is
+  conserved.
+
+### 5.6.2 Bill forecasts against actual bills (FR-BIL-001, issue #80)
+
+- **Bills** (the results panel's Bills view): one row per billed transaction and billing period
+  in the run, by company (the tariff's seller): the forecast usage (what the goods flow moved over
+  the period in the run), the forecast amount (that usage at the tariff, block by block, plus the
+  fixed charge, computed by the studio), a band, and, once entered, the actual usage and amount,
+  the difference, and whether it falls in the band. A bill outside the band says so in words.
+- **Band**: usage ± a stated percentage (10 % by default), priced the same way. It is an
+  assumption, labelled as one, until forecasts carry uncertainty bands (#64).
+- **Price changes and blocks**: a period is split where the tariff's prices change; each part's
+  block limits are pro-rated by its share of the period.
+- **Actual bills** (`_bills`: a money flow, billing date in model time, amount, usage and source)
+  are typed in or imported from a CSV file (`at`, `amount`, optionally `usage`), and stay with the
+  model on the device (NFR-PRIV-002); undo takes them back. Their meter readings become an
+  observation of the goods flow (`bills_<flow>`: each period's mean rate at its middle, in the
+  goods' unit per model time), with a sensor on the flow as the meter, so Fit and Calibrate use
+  them (FR-OBS-001). Amounts are compared, not fitted: they follow from usage through the tariff.
+- **Report**: each row exports a standalone HTML report (print it for a PDF) with the usage, every
+  tariff line, the forecast, the band, the actual bill and the provenance of each number: the run
+  and its kernel, the tariff and its source, and the band's assumption (NFR-HON-001).
+- **Energese**: `new ener.Bill(m, flow, { at, amount, usage, source })`.
+- **Example**: Water billed quarterly carries seven synthetic bills, one a leak quarter (12–15)
+  that the Bills view flags.
+- Not yet: bills over a forecast horizon past the run (#64), binding bills to a live data source
+  (#52), and the report in the model card (#65).
+
 ### 5.7 Who set an input (M12, FR-PROV-001, ADR 0016)
 
 An LLM never produces a result (NFR-HON-002), but the assistant may set an input: a node's
@@ -548,8 +603,14 @@ Odum's diagrams zoom: a storage drawn once at one scale is many storages at the 
   Phone and internet, Living and Renewals inside it. Bills are constant flows; a renewal is
   paid from a forced source, the seller's bill due on a repeating table (FR-FRC-001, ADR 0024),
   and Renewals holds those sources too.
-- Later (M7b): save a group as a reusable symbol (a kernel `archetypes` template), and unpack a
-  built-in composite (producer, consumer) into the members the kernel runs.
+- **Building blocks** (M7b, ADR 0017): a group, selected, can be saved as a block file
+  (`.gssk-block.json`) with an id and a version; its ports are the symbols inside that flows across
+  its edge reach, each with the flow's carrier. **Block** in the palette places a block file as a
+  packed group with fresh ids that remembers where it came from (id, version, hash, trust level,
+  classification codes). The inspector shows a placed block's trust level, codes, ports and how
+  many inputs inside are cited, calibrated, assumed or have no source. A flow into a placed block
+  that misses its ports is a warning; one with the wrong carrier for its port blocks fitting.
+- Later (M7b): unpack a built-in composite (producer, consumer) into the members the kernel runs.
 
 ## 7. Simulation (FR-SIM)
 
@@ -715,6 +776,34 @@ boundaries and layout are not in it.
   calibrated inputs, acceptance criteria and their results (none until #58), each run with its
   fit (FR-FIT-001), the model checks' warnings as known limitations, the kernel version and
   SHA-256, the model hash, authors and licence. Every capsule carries it under `card/`.
+- **FR-IO-006** The model's equations in standard LaTeX (issue #111, `src/model/equations.ts`):
+  one `align` balance per stock, labelled `eq:<stock id>`, each flow written from its logic
+  (the kernel schema's EdgeLogic formulas), switches as k·s·Q with their on/off state s,
+  composites' respiration and metabolism, forcing waveforms as functions of t, initial levels,
+  and a `booktabs` table of every symbol (meaning, value, unit, and whether it is an
+  assumption, given, calibrated or from data). Written from `toKernelModel`, so the rewrites for
+  kernel gaps (patterns, ceilings) appear as what they are. Each flow is one expression tree,
+  printed and evaluated: `tests/kernel/equations.test.ts` holds the evaluated right-hand sides to
+  the kernel's derivatives for every bundled example. Symbols the generator cannot write yet
+  (interaction, gain, receiver, exchange and box nodes) are listed, never guessed. "See the
+  equations" in the inspector shows it with its model hash and copies it; the assistant reads it
+  with `get_equations`. Still to do (#111): per-symbol overrides, rendered MathML in the Write
+  pane, and Insert into a document (#96).
+
+### 9.1a Papers: the Write pane (FR-DOC, M11, ADR 0035)
+
+- **FR-DOC-001** The studio's Write view (beside Diagram and Code) holds the model's paper:
+  latex-emulator's editor (Monaco with LaTeX diagnostics and spelling) beside its printable
+  preview. A model without a paper starts from an elsarticle preprint titled after the model,
+  with its description as the abstract; it is stored only once edited. The paper is standard
+  LaTeX, kept with the model as editor-only `_document` (`.tex` and `.bib` files), so it is
+  saved, undone, backed up and exported with the model and never changes the model hash.
+- **FR-DOC-002** Download PDF prints the preview's pages through the browser, named after the
+  paper's title, with no studio chrome. The emulator loads on demand from this origin (no other
+  request), under the studio's CSP unchanged.
+- **FR-DOC-003** Still to do: figures and tables bound to runs (#97), the equations inserted
+  from the model (#111), a project-folder export compiled by pdflatex in CI, and the cistern
+  paper (#98).
 
 ### 9.2 Model capsules (FR-CAP, M9, ADR 0034)
 
@@ -739,6 +828,29 @@ boundaries and layout are not in it.
   client creates a draft deposition (or a new version under the same concept DOI), uploads the
   bundle and fills its metadata, and never publishes; the person publishes on zenodo.org. Until
   Zenodo's origins join the CSP (ADR 0051 step 2), nothing is sent.
+
+- **FR-DEV-001** Devices (issue #103, ADR 0045): a Devices screen keeps device records
+  (firmware version and hash, sensor, measurement method with its linear transform and
+  calibration, sample rate). Every transport and the SD card speak one line protocol
+  (`t,value,unit` or JSON lines, `docs/devices/`). Readings are kept in IndexedDB as they arrive
+  and appended in chunks to the backup folder as `data/<device>/<yyyy-mm-dd>.csv`. An SD card's
+  CSV is imported through the method's transform. Readings join a model as an observation
+  series carrying the device record; marks may be `by: "device"`; every run manifest lists the
+  device streams. Nothing connects without a click and the browser's permission
+  (NFR-PRIV-003). A seeded simulated device needs no hardware.
+- **FR-DEV-002** USB with Web Serial (issue #106): a baud-rate picker and "Connect over USB…",
+  which opens the browser's port chooser; Chrome and Edge on desktop only, with a message and
+  the SD-card import elsewhere. No CSP change.
+- **FR-DEV-003** Bluetooth LE with Web Bluetooth (issue #104, ADR 0047): "Pair over Bluetooth…"
+  lists only devices with the GSSK service; notifications carry the line protocol in MTU-sized
+  chunks; a dropped link reconnects three times before giving up; each card shows the
+  connection state and the rate readings arrive at. Chrome and Edge, desktop and Android; a
+  message and the SD-card import elsewhere. No CSP change.
+- **FR-DEV-004** Wi-Fi with a WebSocket on the local network (issue #105, ADR 0033): type the
+  device's `.local` name and "Connect over Wi-Fi" opens `ws://<name>.local:81/` from the click,
+  behind Chrome's local-network permission; only `.local` names and localhost are reached, and
+  anything else is refused before connecting. A denied permission says how to allow it again.
+  A localhost bridge serves other browsers.
 
 ### 9.1 Code: the Energese SDK (FR-SDK, M8)
 
@@ -807,6 +919,28 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   person downloaded: nothing is fetched (NFR-PRIV-003), and real data stays out of the
   repository (the fixture is synthetic, shaped like the ABS Monthly Household Spending
   Indicator).
+- **FR-OBS-004** **Measurement methods** (issue #100, ADR 0041). A catalogue of methods turns
+  raw readings into model quantities: **ruler and clock** (depth at clock times → volume
+  through the tank's cross-section or a depth-to-volume table), **stopwatch** (flush to the
+  float valve shutting → the full volume at that moment), **jug or bucket** (litres over a timed
+  interval → mean inflow at its middle), **ultrasonic level** (mount height − calibrated
+  distance → depth → volume) and **flow meter** (pulses × the meter constant over an interval
+  → inflow rate). Each lists its reading columns and constants with UCUM units; readings in
+  another unit of the same kind convert, others are refused. Constants are grouped as site,
+  **sensor calibration** (raw → quantity, kept with the observations) and reading uncertainty,
+  apart from model calibration (§12.1). Every value carries its standard uncertainty
+  (`sigma`, and `timeSigma` for a stopwatch). An import records the method's id, version,
+  constants, geometry and reading units on the series as provenance, writes values in the
+  target's unit and times in the run's time unit.
+- **FR-OBS-005** **Worksheets and entering readings** (issue #99, ADR 0043). Observations →
+  **Enter readings…** picks a measurement method and what it measures. **Worksheet (.tex)**
+  downloads a printable LaTeX article: name, date and site boxes, a safety box (never mains
+  wiring), the numbered protocol with a box per step, the constants to measure first, the
+  model's prediction at each planned time from a fresh run (with its model hash and kernel), and
+  a blank reading table in the method's columns and units. The dialog's grid mirrors that table;
+  **Add readings** turns the filled rows into an observed series through the method (FR-OBS-004),
+  or into the next repeat of the experiment (FR-EXP-001). Printing inside the studio waits for
+  the Write pane (#96).
 - **FR-OBS-002** Observations are drawn over the series they measure as hollow markers in its
   colour (hollow vs line as the second encoding), with a "○ observed" key.
 - **FR-FIT-001** Fit view in Results: for each compared series, the run is linearly interpolated
@@ -815,6 +949,17 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   r² (squared Pearson correlation), with their definitions. None is a significance test, so no
   p-value is shown (gssk-dia's `1 − R²` was not one).
 - The Reservoir example carries synthetic gauge readings (the run with a fixed ±4 % pattern).
+
+- **FR-EXP-001** **Repeatable experiments** (issue #101, ADR 0042). With observations
+  loaded, **Start experiment** (inspector, nothing selected) makes them repeat 1, with a date,
+  a site label and an optional region (never an address, NFR-PRIV-002). **Add repeat (CSV)**
+  adds the next repeat from its own readings. **Calibrate repeats** fits the same parameters
+  to each repeat's readings alone (in the worker, one undoable edit) and stores each result
+  with its repeat, not on the model. A **spread table** shows each parameter per repeat, its
+  mean and sample SD, downloadable as a `booktabs` table labelled `tab:repeats`. **Compare**
+  puts a repeat's readings in Observations for the Fit view. The repeats' sites place them on
+  M9's ladder (repeatable at one site, replicable across sites). Stored as `_experiment` until
+  the capsule (#95) writes `data/repeat-<n>.csv` and `calibrations/repeat-<n>.json`.
 
 ## 12. Calibration, sensitivity and ensembles
 
@@ -925,15 +1070,130 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   tooltip gives the band at the hovered time. It says plainly that every run is perturbed (the
   mean is not the run) and that only rates are varied.
 - The kernel holds three doubles per step per kernel node, so an ensemble over 4 million cells is
-  refused in words. It is one kernel call in the worker, without progress (ADR 0009).
+  refused in words. It runs without progress (ADR 0009), on the worker pool (§12.5): up to 25
+  runs is one kernel call with the person's seed; more are cut into chunks of at most 25, chunk
+  i seeded from (seed, i), and merged (min of mins, max of maxes, run-weighted mean). The
+  manifest lists the chunks and their seeds.
 - Every run manifest now records the kernel RNG seed, since jitter forcing draws from it.
+
+### 12.5 Sim worker pool (FR-POOL-001, #59, ADR 0048)
+
+- Ensembles, sensitivity and multi-start calibration run on a **pool of sim workers**, one fewer
+  than `navigator.hardwareConcurrency` (1–8), each with its own verified kernel. The pool and its
+  workers load on first use, so first load is unchanged.
+- **Results never depend on the pool's size** (NFR-DET-001): work is cut by its own size (chunks
+  of runs, one rate per task, one start per task), each piece carries its seed, and results are
+  merged in a fixed order. Kernel tests hold 1 and 3 workers to identical answers;
+  `node scripts/bench-pool.ts` measures the speed-up with real threads and checks the same.
+- **Multi-start calibration**: the dialog's **Starts** (1–32) and **Seed**. Start 1 is the
+  model's own values; start i draws each value from a seeded stream, a log-scale one × 4^u, a
+  linear one ± u·max(|x|, 1)/2 with u uniform on [−1, 1], clamped to its bounds. The best misfit
+  wins (ties to the first), and the result says how many starts reached it and how far apart
+  their values are, or that the fit has other local optima. A start the kernel cannot run from
+  fails alone.
+- **Cancel** terminates every worker running a task (a kernel run cannot be interrupted
+  otherwise); new work starts fresh workers.
+- A single-start calibration still runs in one worker, its Jacobian columns one after another;
+  dispatching them to the pool is a follow-up (#59).
+
+### 12.6 Forecasts with uncertainty bands (FR-FCST-001, #64, ADR 0052)
+
+- In a calibration's result, **Forecast** runs the calibrated model to a horizon (**To t =**,
+  default the run's end) and draws, per observed series, the median with **50 % and 90 %
+  prediction bands**, the observations (held-out ones hollow) and a dashed line where the fitted
+  data end (the hold-out time, or the last fitted observation).
+- **Parameter uncertainty**: **Samples** (20–1000, default 200) parameter sets from the fit's
+  linearised normal distribution (#45), on ln x for log-scale values and x otherwise, clamped to
+  their bounds, each a real kernel run. **Observation noise**: each run plus Gaussian noise with
+  the series' residual σ̂ = RMSE·√(N/(N − p)). Both seeded from **Seed** (NFR-DET-001).
+- Bands say what they include and leave out: future inputs continue as the model's forcings (no
+  input scenarios are sampled) and the model structure is taken as right. A parameter set the
+  kernel cannot run is counted, not drawn.
+- **Back-test**: with a hold-out, the caption scores how many held-out points fall in the 90 %
+  and 50 % bands. On synthetic reservoir data the 90 % band holds 92 % of 204 held-out points
+  over twelve noise realisations (`tests/kernel/forecast.test.ts`).
+- The assistant's `forecast` tool fits the named rates, forecasts without changing the draft,
+  and returns the median and intervals at the data end and the horizon, the coverage, and what
+  the bands include: the only forecast figures it may quote.
+
+### 12.7 Bayesian workflow (FR-BAY-001, #66, ADR 0036)
+
+- In a calibration's result, **Bayesian posterior** sets a **prior** per fitted value:
+  log-normal (median, ×÷ at about 95 %), normal (mean, sd) or uniform (lowest, highest). The
+  default is weakly informative: log-normal within ×10 of the starting value for a positive value,
+  normal ± 2·max(|x|, 1) otherwise. The residual scale σ (in each series' spread) is sampled too,
+  log-normal around 0.2. **Likelihood**: Gaussian, or Student-t (ν = 4) for outlier-heavy series.
+- **Prior predictive** runs 100 draws from the priors on the kernel and draws the band against
+  the data, to catch absurd priors before sampling.
+- **Sample posterior**: adaptive Metropolis (Haario et al. 2001), **Chains** (2–8) each seeded
+  from (seed, chain), **Warm-up** steps adapting the proposal then frozen, **Draws** kept. Chains
+  start near the least-squares fit, dispersed by twice its linearised standard errors. Every step
+  is a kernel run, in the sim worker with progress and Cancel.
+- **Diagnostics**: split-R̂ and effective sample size per value and for σ, and trace plots. A
+  posterior is **refused** unless every R̂ < 1.01 and ESS ≥ 100; the result then names what
+  failed and shows no posterior figures. Otherwise it shows medians and 90 % credible intervals,
+  the **posterior predictive** band (150 draws with observation noise) against the fitted and
+  held-out data with their coverage, and **WAIC** beside least squares' AIC.
+- On synthetic reservoir data the posterior's 90 % intervals contain the true rates with R̂ < 1.01
+  (`tests/kernel/posterior.test.ts`). The posterior is not yet applied to the model, nor fed to
+  forecasts (#64); both are follow-ups.
+
+### 12.8 Acceptance criteria (FR-ACC-001, issue #58, ADR 0037)
+
+- A model carries acceptance criteria: a fit statistic (NSE, KGE, r², RMSE, MAE, PBIAS or
+  |PBIAS|) against an observation series, optionally from a hold-out time; validation on
+  held-out observations; bounds on a series; storage balance; a steady state from a time; a
+  peak inside a window; an oscillation period inside a range; at most N fitted values; and
+  identifiable fitted values (largest |correlation|, largest relative standard error).
+- **Acceptance…** in the fit view of Results opens the criteria with pass, fail or n/a against
+  the current run, the figure and where it comes from. The model is accepted when every active
+  criterion passes. Criteria are saved with the model and undo like any edit.
+- **Suggest from the data** adds NSE ≥ 0.5 and |PBIAS| ≤ 25 % for each compared series (Moriasi
+  et al. 2007), inactive until approved. A criterion the assistant proposes is inactive and
+  marked as its own until the person approves it; only approved and user-set criteria count.
+- The assistant reads (`get_acceptance`), evaluates (`evaluate_acceptance`) and proposes
+  (`propose_acceptance`) criteria.
+
+### 12.9 Metrics (FR-MET-001, issue #67)
+
+Financial and sustainability metrics as defined outputs of a run, computed by app code
+(`src/metrics/`), each shown with its formula, the series and parameters it read, and its source
+(NFR-HON-001).
+
+- **Defined on the model** in `_metrics` (never sent to the kernel, so the model hash is
+  unchanged): a metric kind, the series it reads (a symbol's level, or `flow:<id>` for what a flow
+  moved), a period in model time, and its parameters. Adding or removing one is an undoable edit.
+- **Reading a series**: a level is sampled at the start and at each whole period's end. Cash flows
+  (NPV, IRR, ROI, payback, profit factor, expectancy) are its change in each period, after an
+  optional initial outlay at t = 0; returns (Sharpe, Sortino, drawdown, Calmar, alpha, beta) are
+  the simple returns between period ends.
+- **Metrics**: NPV, IRR, ROI, payback and discounted payback; Sharpe (Sharpe 1994), Sortino
+  (Sortino & Price 1994), maximum drawdown, Calmar (Young 1991), Jensen's alpha and beta against a
+  benchmark series; profit factor and expectancy, each period's change a trade; emergy yield
+  ratio, environmental loading ratio, emergy sustainability index, emergy investment ratio and
+  percent renewable (Brown & Ulgiati 1997), from the totals over the run of three series the
+  person classifies as renewable R, non-renewable N and purchased F, in sej. Transformity, specific
+  emergy and the emergy money ratio are pure functions waiting on emergy accounting (#35).
+- A metric with no value (an IRR whose flows never change sign, a payback not reached, a
+  benchmark that does not vary, a run shorter than a period) says why instead of showing a number.
+- **Where**: the results panel's **Metrics** view lists the model's metrics on the current run and
+  defines new ones. The assistant's `compute_metric` runs the model and returns the app's figure
+  with its formula, inputs and source, and may save the metric to the model; it may quote only
+  that figure (NFR-HON-002).
+- **Tests**: `tests/unit/metrics.test.ts` checks NPV and IRR against Microsoft Excel's documented
+  examples, maximum drawdown against Investopedia's, and the rest against worked examples whose
+  arithmetic the test spells out.
+- **Not yet**: a metric's distribution over an ensemble (the kernel's ensemble keeps only an
+  envelope, #64), a metric as an acceptance criterion (#58), and metrics in the model card (#65).
 
 ## 13. External services (M6, opt-in, planned)
 
 - **NFR-PRIV-003** No silent network. Nothing leaves the app's origin unless the person turns the
-  assistant on and agrees to the call (§13.1). The build's CSP `connect-src` is `'self'` plus the
-  assistant's providers (`ALLOWED_ORIGINS`): localhost on any port, the Anthropic, OpenAI and
-  Gemini APIs, and OpenRouter. E2e tests assert that list, that building and running send nothing foreign, and
+  assistant on and agrees to the call (§13.1), or connects a device from a click (FR-DEV-004).
+  The build's CSP `connect-src` is `'self'` plus the assistant's providers (`ALLOWED_ORIGINS`):
+  localhost on any port, the Anthropic, OpenAI and Gemini APIs, and OpenRouter; the data
+  sources' origins (FR-DATA-001); and devices on
+  the local network by `.local` name (`ws://*.local:*`, `DEVICE_ORIGINS`, ADR 0033). E2e tests assert that list, that building and running send nothing foreign, and
   that an Energese script reaches nothing, localhost included (ADR 0013).
 - A future service (a live data source, an AI write-up of a run) must be enabled by the user,
   consented per call, listed in the CSP at build time, and its key held in memory or encrypted at
@@ -960,6 +1220,11 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
     a three-endpoint JSON protocol, so nothing leaves the machine.
   - **Cache.** Fetched series are kept in IndexedDB (store `series`), beside the models, and used
     before fetching again (NFR-PRIV-002).
+  - **Sources** (issue #55): the local data server; the Environment Agency's flood-monitoring API
+    (river flow and level, rainfall; England; OGL v3.0); USGS Water Data (daily discharge, gauge
+    height, precipitation; public domain); CoinGecko's keyless API (crypto prices in AUD, USD,
+    EUR, GBP; the last 365 days). Each offers only series in a unit it can read as UCUM or a
+    currency, and resamples to an hour, day or month (sum for totals, mean otherwise).
 - **NFR-HON-002** An LLM never produces a result: every outcome shown comes from a kernel run
   with its run id. It may propose structure and set inputs (a rate, an initial value, a
   capacity), each marked as an assumption with its provenance until a person or calibration
@@ -1102,9 +1367,18 @@ and builds or changes the model with the person.
   independent solver (SciPy DOP853) on a network using seven of the eight edge logics. Each
   method's observed order of accuracy is asserted (Euler 1, RK4 4, expm 6 on linear systems).
   Where the kernel falls short, the test pins today's behaviour and names a K- request.
+- **NFR-VER-002** Every CI run writes the verification results as a report a paper can cite
+  (issue #102): one row per check (id, requirement or K-number, method, dt, quantity, expected
+  value and its source, observed value, tolerance, pass or fail), a header (kernel version,
+  repository, commit and SHA-256, studio commit, date, Node.js), and a figure per analytic
+  case. The `kernel report` job uploads `report.json`, `report.tex` (`article`, `booktabs`,
+  `pgfplots`), `report.csv` (for a capsule's `tables/`) and `report.pdf`.
 - **NFR-PERF-001** First-load JS ≤ 400 kB gzipped, excluding wasm (`npm run bundle-size`).
 - **NFR-PERF-003** The code view's JS ≤ 1,100 kB gzipped, excluding `tsrs.wasm`; loaded on
   demand from `assets/code/`, never precached (ADR 0013).
+- **NFR-PERF-004** The Write pane's JS (latex-emulator with its editor, language worker and
+  dictionaries) ≤ 1,800 kB gzipped; loaded on demand from `assets/write/`, never precached
+  (ADR 0035).
 - **NFR-PERF-002** The studio adds at most 10 % to the kernel's own stepping time for a run
   (sampling, manifest, diagnostics). Measured at M1: a 20-node chain, 100,000 Euler steps, 6.2 s
   in `runModel` against 6.4 s for the bare `GSSK_Step` loop — the cost is the kernel's (K-4).
@@ -1213,6 +1487,11 @@ and builds or changes the model with the person.
   [docs/kernel/K-18-emergy-algebra.md](docs/kernel/K-18-emergy-algebra.md). Until then the
   studio computes emergy with its own oracle (ADR 0046); `tests/kernel/emergy-algebra.test.ts`
   pins the kernel's figures and will fail when they change.
+- **K-19** No scheduled transfer of a storage's balance: settling a bill (move exactly what a
+  storage holds, at an instant, on given dates) needs a forced rate of 1/dt over a window of
+  steps, which leaves a residue and stiffens the run, and no logic prices a flow by blocks of what
+  has flowed this period. Request: a scheduled `transfer` event (origin balance → target, on a
+  list of times), and a block-price logic. Until then billed transactions use the window (ADR 0032) and a tiered tariff accrues at its first block's price in the run.
 
 ## 18. Repository layout
 
@@ -1230,7 +1509,7 @@ See [AGENTS.md](AGENTS.md#layout).
 | M5  | Forcing functions and ensembles (§12)                                                                                                              | done                                             |
 | M6  | Opt-in services: live data sources, AI run write-up, report/PDF export (§13)                                                                       | planned                                          |
 | M7a | Zoom groups: pack and unpack symbols, nested, with combined flows (§6.1)                                                                           | done                                             |
-| M7b | Building blocks: packed groups saved as cited, tested blocks with typed ports, from a library repository (ADR 0017); unpacking built-in composites | proposed                                         |
+| M7b | Building blocks: packed groups saved as cited, tested blocks with typed ports, from a library repository (ADR 0017); unpacking built-in composites | studio part done; library and composites to come |
 | M8  | Energese SDK: builder, constructs, code generation, round trip (§9.1); code view (ADR 0013)                                                        | done                                             |
 | M9  | Repeatability index and an embeddable model viewer (docs/architecture.md)                                                                          | planned                                          |
 | M10 | Publishing: GitHub and Zenodo through a token proxy (ADR 0014)                                                                                     | planned                                          |

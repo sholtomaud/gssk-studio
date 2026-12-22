@@ -42,6 +42,10 @@ const ATOMS: Record<string, { factor: number; dim: Dim; metric: boolean }> = {
   l: { factor: 1e-3, dim: { m: 3 }, metric: true },
   t: { factor: 1e6, dim: { g: 1 }, metric: true },
   '[gal_us]': { factor: 3.785411784e-3, dim: { m: 3 }, metric: false },
+  // UCUM's international foot, cubic foot and inch (USGS reports ft³/s, ft and in).
+  '[ft_i]': { factor: 0.3048, dim: { m: 1 }, metric: false },
+  '[cft_i]': { factor: 0.028316846592, dim: { m: 3 }, metric: false },
+  '[in_i]': { factor: 0.0254, dim: { m: 1 }, metric: false },
   J: { factor: 1000, dim: J, metric: true },
   W: { factor: 1000, dim: { g: 1, m: 2, s: -3 }, metric: true },
   N: { factor: 1000, dim: { g: 1, m: 1, s: -2 }, metric: true },

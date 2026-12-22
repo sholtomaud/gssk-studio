@@ -40,6 +40,8 @@ import {
 } from '../../../model/emergy/indices.ts';
 import { downloadText, el, formatNumber, icon, iconButton, svg } from '../../ui.ts';
 import type { Playback } from '../diagram-canvas/diagram-canvas.ts';
+import { metricsView } from './metrics-view.ts';
+import { billsView } from './bills-view.ts';
 import style from './results-panel.css?raw';
 
 const M = { l: 56, r: 16, t: 14, b: 26 };
@@ -86,6 +88,23 @@ function seriesOf(r: RunResult): Series[] {
         byDefault: false,
         role: 'level' as const,
       })),
+    // Billed transactions (issue #79): the amount owed fills between bills, the bill until paid.
+    ...(r.bills ?? []).flatMap((b) => [
+      {
+        id: `owed:${b.id}`,
+        label: `${b.id}: owed`,
+        values: b.owed,
+        byDefault: true,
+        role: 'level' as const,
+      },
+      {
+        id: `due:${b.id}`,
+        label: `${b.id}: bill due`,
+        values: b.due,
+        byDefault: false,
+        role: 'level' as const,
+      },
+    ]),
   ];
 }
 
@@ -113,7 +132,8 @@ export class ResultsPanel extends BaseComponent {
   private readonly slots = new SlotAssigner();
   private sample = 0;
   /** What the plot area shows: the chart, its numbers, or fit to observations. */
-  private view: 'chart' | 'table' | 'fit' | 'sens' | 'emergy' = 'chart';
+  private view: 'chart' | 'table' | 'fit' | 'sens' | 'emergy' | 'metrics' | 'bills' = 'chart';
+  private readonly billState = { uncertainty: 0.1 };
   /** Elasticities for the current run, once asked for (FR-SEN-001). */
   private sens: { result: RunResult; key: string; data: Elasticity[] | string } | null = null;
   /** The request in flight, so a redraw does not ask twice. */
@@ -145,6 +165,8 @@ export class ResultsPanel extends BaseComponent {
   private fitBtn!: HTMLButtonElement;
   private sensBtn!: HTMLButtonElement;
   private emergyBtn!: HTMLButtonElement;
+  private metricsBtn!: HTMLButtonElement;
+  private billsBtn!: HTMLButtonElement;
   /** A kept run, drawn dashed under the current one (FR-RES-006). */
   private baseline: RunResult | null = null;
   /** The model being edited, for its currencies and exchange rates (issue #72). */
@@ -177,6 +199,12 @@ export class ResultsPanel extends BaseComponent {
     this.emergyBtn = iconButton('sun', 'Emergy and sustainability indices');
     this.emergyBtn.setAttribute('aria-pressed', 'false');
     this.emergyBtn.onclick = () => this.setView(this.view === 'emergy' ? 'chart' : 'emergy');
+    this.metricsBtn = iconButton('sigma', 'Metrics: NPV, IRR, Sharpe, emergy indices…');
+    this.metricsBtn.setAttribute('aria-pressed', 'false');
+    this.metricsBtn.onclick = () => this.setView(this.view === 'metrics' ? 'chart' : 'metrics');
+    this.billsBtn = iconButton('transaction', 'Bills: forecast against actual bills');
+    this.billsBtn.setAttribute('aria-pressed', 'false');
+    this.billsBtn.onclick = () => this.setView(this.view === 'bills' ? 'chart' : 'bills');
     this.baselineBtn = iconButton('pin', 'Keep this run as a baseline to compare against');
     this.baselineBtn.setAttribute('aria-pressed', 'false');
     this.baselineBtn.onclick = () => {
@@ -242,6 +270,8 @@ export class ResultsPanel extends BaseComponent {
         this.fitBtn,
         this.sensBtn,
         this.emergyBtn,
+        this.metricsBtn,
+        this.billsBtn,
         this.tableBtn,
         this.csvBtn
       )
@@ -516,8 +546,10 @@ export class ResultsPanel extends BaseComponent {
     );
   }
 
-  private setView(v: 'chart' | 'table' | 'fit' | 'sens' | 'emergy'): void {
+  private setView(v: 'chart' | 'table' | 'fit' | 'sens' | 'emergy' | 'metrics' | 'bills'): void {
     this.view = v;
+    this.billsBtn.setAttribute('aria-pressed', String(v === 'bills'));
+    this.metricsBtn.setAttribute('aria-pressed', String(v === 'metrics'));
     this.sensBtn.setAttribute('aria-pressed', String(v === 'sens'));
     this.emergyBtn.setAttribute('aria-pressed', String(v === 'emergy'));
     this.tableBtn.setAttribute('aria-pressed', String(v === 'table'));
@@ -775,6 +807,32 @@ export class ResultsPanel extends BaseComponent {
     if (this.view === 'fit') return this.drawFit(r);
     if (this.view === 'sens') return this.drawSensitivity(r, series);
     if (this.view === 'emergy') return this.drawEmergy(r);
+    if (this.view === 'bills') {
+      this.plot.append(
+        billsView(
+          this.money,
+          r,
+          this.billState,
+          (model, label) =>
+            this.dispatchEvent(
+              new CustomEvent('diagram-edit', { detail: { model, label }, bubbles: true })
+            ),
+          () => this.drawPlot()
+        )
+      );
+      return;
+    }
+    if (this.view === 'metrics') {
+      // Metrics are defined on the model (issue #67): a new definition is an undoable edit.
+      this.plot.append(
+        metricsView(this.money, r, this.periods(r).current.value, (model, label) =>
+          this.dispatchEvent(
+            new CustomEvent('diagram-edit', { detail: { model, label }, bubbles: true })
+          )
+        )
+      );
+      return;
+    }
     const W = this.plot.clientWidth;
     const H = this.plot.clientHeight;
     if (W < 50 || H < 50) return;
@@ -1435,7 +1493,15 @@ export class ResultsPanel extends BaseComponent {
     );
     calibrate.onclick = () =>
       this.dispatchEvent(new CustomEvent('calibrate-request', { bubbles: true }));
-    this.plot.append(el('div', { class: 'fit-actions' }, calibrate));
+    const acceptance = el(
+      'button',
+      { type: 'button', class: 'acceptance' },
+      icon('check'),
+      'Acceptance…'
+    );
+    acceptance.onclick = () =>
+      this.dispatchEvent(new CustomEvent('acceptance-request', { bubbles: true }));
+    this.plot.append(el('div', { class: 'fit-actions' }, calibrate, acceptance));
     this.plot.append(
       el(
         'div',
