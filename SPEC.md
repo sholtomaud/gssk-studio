@@ -654,6 +654,14 @@ boundaries and layout are not in it.
   (ADR 0006).
 - **FR-IO-004** Export the diagram as SVG or PNG (2×): a standalone picture with the theme's
   colours written in, without editing chrome (ports, handles, selection).
+- **FR-IO-005** Export a **model card** (issue #65) as Markdown, printable HTML, or a zip bundle
+  of the model, the card (Markdown, HTML and JSON with the same content) and its Energese code,
+  with the observed data only in the "with data" bundle. The card is generated from the model and
+  its current run: purpose (the model's description), scope and boundary, symbols and flows,
+  every input with its value and provenance (§5.7; an unmarked input says so), the data used,
+  calibrated inputs, acceptance criteria and their results (none until #58), each run with its
+  fit (FR-FIT-001), the model checks' warnings as known limitations, the kernel version and
+  SHA-256, the model hash, authors and licence. Every capsule carries it under `card/`.
 
 ### 9.2 Model capsules (FR-CAP, M9, ADR 0034)
 

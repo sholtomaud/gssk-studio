@@ -16,6 +16,8 @@ import {
   type ExtraFile,
 } from '../capsule/capsule.ts';
 import { readCapsuleFolder, writeCapsuleFolder, type CapsuleDir } from '../capsule/folder.ts';
+import { modelCard } from '../card/card.ts';
+import { cardHtml, cardJson, cardMarkdown } from '../card/render.ts';
 import { kernelHash } from '../model/kernel-json.ts';
 import type { StudioModel } from '../model/types.ts';
 import type { RunResult } from '../sim/run.ts';
@@ -85,21 +87,38 @@ export async function capsuleFiles(req: ExportRequest): Promise<CapsuleFiles> {
   if (req.diagramSvg !== undefined) {
     figures.push({ path: 'figures/diagram.svg', bytes: new TextEncoder().encode(req.diagramSvg) });
   }
+  const created = new Date().toISOString();
+  const kernel = first
+    ? { version: first.kernelVersion, sha256: first.kernelSha256 }
+    : { version: pin.version, sha256: pin.sha256['gssk.wasm'] };
+  const licence = req.meta?.licence ?? DEFAULT_LICENCE;
+  // The model card (issue #65) travels in the capsule, drawn again on each export.
+  const card = await modelCard(req.model, {
+    runs,
+    kernel,
+    generated: created,
+    licence,
+    ...(req.meta?.authors ? { authors: req.meta.authors } : {}),
+  });
+  const enc = new TextEncoder();
+  const cards: ExtraFile[] = [
+    { path: 'card/model-card.md', bytes: enc.encode(cardMarkdown(card)), role: 'card' },
+    { path: 'card/model-card.html', bytes: enc.encode(cardHtml(card)), role: 'card' },
+    { path: 'card/model-card.json', bytes: enc.encode(cardJson(card)), role: 'card' },
+  ];
   return buildCapsule({
     id: req.meta?.id ?? crypto.randomUUID(),
     title: req.model.metadata.name,
     ...(req.model.metadata.description ? { description: req.model.metadata.description } : {}),
-    licence: req.meta?.licence ?? DEFAULT_LICENCE,
-    created: new Date().toISOString(),
+    licence,
+    created,
     ...(req.meta?.authors ? { authors: req.meta.authors } : {}),
     generator: { name: 'gssk-studio', version: '0.1.0' },
-    kernel: first
-      ? { version: first.kernelVersion, sha256: first.kernelSha256 }
-      : { version: pin.version, sha256: pin.sha256['gssk.wasm'] },
+    kernel,
     model: req.model,
     ...(req.energese !== undefined ? { energese: req.energese } : {}),
     runs,
-    figures,
+    figures: [...figures, ...cards],
   });
 }
 
