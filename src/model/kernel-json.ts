@@ -123,6 +123,8 @@ export function toKernelModel(m: StudioModel): KernelModel {
                   ? defined({ ...n.params, price_node: level(n.params.price_node) })
                   : undefined,
               forcing: n.forcing,
+              quality_input: n.quality_input,
+              output_mode: n.output_mode,
             })
       ),
       ...m.nodes
@@ -149,6 +151,7 @@ export function toKernelModel(m: StudioModel): KernelModel {
               }),
           forcing: e.forcing,
           coupled_edge: e.coupled_edge,
+          output_mode: e.output_mode,
         });
         const first = patterns.has(e.target) && m.edges.find((x) => x.target === e.target) === e;
         if (!first) return [edge];

@@ -16,6 +16,8 @@ import { uniqueId } from './ids.ts';
 import {
   controlsOf,
   type Point,
+  BRANCH_MODES,
+  type BranchMode,
   DEFAULT_CONFIG,
   EDGE_LOGICS,
   METHODS,
@@ -67,6 +69,7 @@ type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown): number | undefined =>
   typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+const isBranchMode = (v: unknown): v is BranchMode => BRANCH_MODES.includes(v as BranchMode);
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 
 export function parseModel(text: string): ParseResult {
@@ -154,6 +157,11 @@ export function normaliseModel(raw: unknown): ParseResult {
       if (pn) p.price_node = pn;
       if (Object.keys(p).length) node.params = p;
     }
+    const quality = num(rn.quality_input);
+    if (quality !== undefined && quality >= 0) node.quality_input = quality;
+    else if (rn.quality_input !== undefined)
+      notes.push(`“${id}”: its transformity (quality_input) is not a number ≥ 0 and was left out.`);
+    if (isBranchMode(rn.output_mode)) node.output_mode = rn.output_mode;
     const nf = parseForcing(rn.forcing);
     if (nf) node.forcing = nf;
     else if (rn.forcing !== undefined)
@@ -220,6 +228,7 @@ export function normaliseModel(raw: unknown): ParseResult {
       notes.push(`Flow “${id}”: its forcing was not understood and was left out.`);
     const coupled = str(re.coupled_edge);
     if (coupled) edge.coupled_edge = coupled;
+    if (isBranchMode(re.output_mode)) edge.output_mode = re.output_mode;
     const v = isObj(re.visual) ? re.visual : {};
     const pt = (p: unknown) =>
       isObj(p) && num(p.x) !== undefined && num(p.y) !== undefined

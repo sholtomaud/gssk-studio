@@ -258,12 +258,12 @@ Odum and Odum, _Modeling for All Scales_ (2000), Appendix A, Fig. A.2 and Table 
 block's script in `GNSYSLIB.lix`), pass a four-slot array along every connector between blocks.
 Each slot maps onto the studio and the kernel:
 
-| Index | Slot             | Direction (Fig. A.2)                                        | Meaning                                                               | Here                                                                   |
-| ----- | ---------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| 0     | **Code**         | forward                                                     | what flows (the carrier); −1 is unconnected                           | `carrier` on nodes and edges; a palette flow type                      |
-| 1     | **Force**        | backward, from the receiving block to the sender            | the driving quantity, such as the storage's Q that drives the outflow | implicit: the kernel reads the origin's level                          |
-| 2     | **Flow**         | forward (backward on the output side for pull-driven flows) | the rate J                                                            | the edge's J                                                           |
-| 3     | **Transformity** | forward                                                     | the quality of what flows (sej/J)                                     | kernel `quality_input` and quality accounting (not yet in the UI, #35) |
+| Index | Slot             | Direction (Fig. A.2)                                        | Meaning                                                               | Here                                                                         |
+| ----- | ---------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 0     | **Code**         | forward                                                     | what flows (the carrier); −1 is unconnected                           | `carrier` on nodes and edges; a palette flow type                            |
+| 1     | **Force**        | backward, from the receiving block to the sender            | the driving quantity, such as the storage's Q that drives the outflow | implicit: the kernel reads the origin's level                                |
+| 2     | **Flow**         | forward (backward on the output side for pull-driven flows) | the rate J                                                            | the edge's J                                                                 |
+| 3     | **Transformity** | forward                                                     | the quality of what flows (sej/J)                                     | kernel `quality_input` and quality accounting (§5.8; not yet in the UI, #35) |
 
 In Table A.1 an unconnected input connector is set to `code = −1, force = flow = transformity = 0`.
 The studio's rule is the same: a flow with a loose end is not part of the model (FR-EDIT-017).
@@ -337,6 +337,30 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   it is the badge a symbol bound to live data shows (#52). The same mark and words appear in the
   symbol's inspector header, and in an **Inputs** table in the model's inspector that lists
   every input with where it comes from.
+
+### 5.8 Emergy (FR-EMG-001, issue #76, ADR 0046)
+
+- **FR-EMG-001** Emergy follows Odum's **emergy algebra** (H.T. Odum 1996, _Environmental
+  Accounting_, ch. 6; M.T. Brown and R.A. Herendeen 1996): all the emergy into a unit goes to its
+  products and none to used energy; co-products each carry it whole; a split divides it by
+  energy; nothing is counted twice around a loop, and where paths from one source meet again,
+  split branches add and co-products count only the largest. The studio's reference is track
+  summing (Tennenbaum 1988; Le Corre and Truffet 2012) in `src/model/emergy/`, run on a run's
+  flows read as steady, with money left out (a payment's emergy is its goods' over an em$ ratio).
+- A source's or constant's **transformity** is the kernel's `quality_input`; a branching's label
+  is the kernel's `output_mode` on the unit or on each flow: `partition` (a split) or `replicate`
+  (co-products). Both are saved and sent to the kernel, and change the model hash only when set.
+- **Checks** (FR-VAL-001), once any source has a transformity: a unit whose output branches with
+  no label is a warning (`emergy-branch`); a source or constant that feeds the model with no
+  transformity is a warning (`emergy-source`). On a run, a product whose transformity is below
+  its main input's breaks Odum's energy hierarchy and is reported.
+- The kernel's quality pass is cross-checked against the algebra on a worked corpus
+  (`tests/fixtures/emergy/corpus.ts`); it differs downstream of the sources (K-18).
+- **Open questions**, documented and not enforced: dynamic emergy (storages and depreciation,
+  Odum 1996 ch. 13); Giannantoni's incipient differential calculus (Giannantoni 2002), which the
+  kernel's `incipient` method (a Padé `expm`) is not; the maximum empower principle, a hypothesis
+  never used to accept or reject a model; and transformity baselines, which every value must
+  name.
 
 ## 6. Editor (FR-EDIT)
 
@@ -1118,6 +1142,13 @@ and builds or changes the model with the person.
   F = k·Q_origin^n, with n a parameter, integrated by RK4 and linearised by `expm` as `limit`
   is. Until then the cistern example drains linearly, and its worksheet shows how to tell the
   two laws apart from measurements.
+- **K-18** The quality accounting pass does not follow Odum's emergy algebra: used energy to a
+  heat sink carries quality, sources' transformities add unweighted by flow, node-level
+  `replicate` is ignored, and a feedback loop counts twice. It agrees only on flows out of a
+  source. Request, with the measured differences and acceptance tests, in
+  [docs/kernel/K-18-emergy-algebra.md](docs/kernel/K-18-emergy-algebra.md). Until then the
+  studio computes emergy with its own oracle (ADR 0046); `tests/kernel/emergy-algebra.test.ts`
+  pins the kernel's figures and will fail when they change.
 
 ## 18. Repository layout
 

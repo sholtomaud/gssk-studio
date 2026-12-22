@@ -161,6 +161,19 @@ export interface ModelNode {
   /** Drives the held value over time (sources and constants only, FR-FRC-001). */
   forcing?: Forcing;
   /**
+   * Transformity at the boundary (kernel field, Odum's position 4): emergy
+   * per unit of what a source or constant supplies, in sej/J, sej/g or sej
+   * per currency unit; 1 for sunlight. Set, it turns on the kernel's quality
+   * accounting and the studio's emergy checks (issues #35, #76).
+   */
+  quality_input?: number;
+  /**
+   * How its emergy passes to its products (kernel field): divided by energy
+   * (`partition`, a split) or whole to each (`replicate`, co-products).
+   * Unset: the kernel's default, partition; the checks ask (issue #76).
+   */
+  output_mode?: BranchMode;
+  /**
    * What a storage's capacity means (issue #84, ADR 0025): a hard cap, a
    * spill, or no ceiling. Unset: `visual.capacity` is a reference level only.
    */
@@ -314,8 +327,14 @@ export interface ModelEdge {
   forcing?: Forcing;
   /** The paired counter-flow (kernel field): money one way, what it pays for the other. */
   coupled_edge?: string;
+  /** Overrides its origin's `output_mode` for this flow (kernel field, issue #76). */
+  output_mode?: BranchMode;
   visual?: EdgeVisual;
 }
+
+/** How emergy passes a branching (the kernel's output_mode): a split, or co-products. */
+export const BRANCH_MODES = ['partition', 'replicate'] as const;
+export type BranchMode = (typeof BRANCH_MODES)[number];
 
 /**
  * A flow on the diagram with at least one end not on a symbol (FR-EDIT-017,
