@@ -834,7 +834,7 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   manifest lists the chunks and their seeds.
 - Every run manifest now records the kernel RNG seed, since jitter forcing draws from it.
 
-### 12.5 Sim worker pool (FR-POOL-001, #59, ADR 0033)
+### 12.5 Sim worker pool (FR-POOL-001, #59, ADR 0048)
 
 - Ensembles, sensitivity and multi-start calibration run on a **pool of sim workers**, one fewer
   than `navigator.hardwareConcurrency` (1–8), each with its own verified kernel. The pool and its

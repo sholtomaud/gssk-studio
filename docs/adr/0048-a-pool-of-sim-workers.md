@@ -1,4 +1,4 @@
-# ADR 0033 — A pool of sim workers, with answers independent of its size
+# ADR 0048 — A pool of sim workers, with answers independent of its size
 
 **Status**: accepted (#59)
 
