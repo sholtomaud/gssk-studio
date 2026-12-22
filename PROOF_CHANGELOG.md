@@ -201,3 +201,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Household budget pays its bills to payees outside the household boundary (not heat sinks), so the e2e test that unpacks it clicks the Landlord storage instead of the Rent heat sink.
 - **Previous Attestation:** `0369d71c241fcb7467af2a47ef5933cbdbf06d29ef7da1990d3657f7eca7232b`
 - **Attestation SHA-256:** `098f13df7a718f4205b541f9a66f9af51b26a4d05bced71d9c510213b8af8e81`
+
+## 2026-12-21T22:39:06Z — `783ecf1` (PASS)
+
+- **Commit:** `783ecf1`
+- **Timestamp:** `2026-12-21T22:39:06Z`
+- **Proof Lock Root SHA-256:** `98ffd934101dd6f2ae587457bbc9189a0074dbb1837f789c474c8b7d241efc4f`
+- **Verdict:** `PASS`
+- **Summary:** ADR 0033: connect-src gains ws://*.local:* for devices on the local network (issue #105); privacy.spec asserts the new list.
+- **Previous Attestation:** `098f13df7a718f4205b541f9a66f9af51b26a4d05bced71d9c510213b8af8e81`
+- **Attestation SHA-256:** `3c4c019c716b8a1e4d0617ee99b17f1990db5bae702ff05032361baab37b05b8`

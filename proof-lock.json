@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "153110df841caf686163c1ba5c3663d98ac8e117780a481e6ee1b0786211a617",
+  "rootSha256": "98ffd934101dd6f2ae587457bbc9189a0074dbb1837f789c474c8b7d241efc4f",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -99,6 +99,26 @@
       "sha256": "5393603972d5cbe6ae4b2692ddac8d83b9918afc6220609b923da36ec749caa5"
     },
     {
+      "path": "tests/e2e/devices-ble.spec.ts",
+      "zone": "tests",
+      "sha256": "e599c94a1d6f9852a703dc79268dc89cd9f41236717d521ce1df9ed4ad3b9401"
+    },
+    {
+      "path": "tests/e2e/devices-serial.spec.ts",
+      "zone": "tests",
+      "sha256": "a64a4bcb09a81b385e483924899fc4cfb27a071a62b2b8562ada5d3079c40a13"
+    },
+    {
+      "path": "tests/e2e/devices-wifi.spec.ts",
+      "zone": "tests",
+      "sha256": "ee08bd7dfa42c5f26ff23b569a93bef2f85c7189cd74188006b0e8b529edc7e0"
+    },
+    {
+      "path": "tests/e2e/devices.spec.ts",
+      "zone": "tests",
+      "sha256": "652817cedf216a6588366e678101647cd51060116a94f2aa5acccd0a33608c06"
+    },
+    {
       "path": "tests/e2e/export-level-fill.spec.ts",
       "zone": "tests",
       "sha256": "0f9a3f40b3566f1594983f362025ab89977c8d294382d9b76353de55e42c41c4"
@@ -156,7 +176,12 @@
     {
       "path": "tests/e2e/privacy.spec.ts",
       "zone": "tests",
-      "sha256": "14058b41a77d9b9f87a8b74dc5e0911dbf17c8ed56542318ccfea1b3af4cde95"
+      "sha256": "900701508aa9bdfa3eee4bbc58040844794fcd15d4e55d8eb884572a29f54148"
+    },
+    {
+      "path": "tests/e2e/pulses.spec.ts",
+      "zone": "tests",
+      "sha256": "0d21c083caedf96a9bbd9708bec4b706cbbd471a30827f282fc8e6f9dbbbb501"
     },
     {
       "path": "tests/e2e/sdmx.spec.ts",
@@ -244,6 +269,11 @@
       "sha256": "67fdb338a59ecfe79c84a1e874411ee54ae58984e0d3083b205c8edd149cfcaa"
     },
     {
+      "path": "tests/kernel/device-streams.test.ts",
+      "zone": "tests",
+      "sha256": "4f92b6922f67513715c220d9dac5645bb20b59b14125fb06000d8b13539d245d"
+    },
+    {
       "path": "tests/kernel/energese.test.ts",
       "zone": "tests",
       "sha256": "6177646dc4e58d88d6eb3b1f70cca4a184834c5c123a64d70ac2627414917bf7"
@@ -252,6 +282,11 @@
       "path": "tests/kernel/flow-forcing.test.ts",
       "zone": "tests",
       "sha256": "76f52b216320ef1d9c813be41828e2a15315e082d8716b45dfa96698c5838e01"
+    },
+    {
+      "path": "tests/kernel/flow-totals.test.ts",
+      "zone": "tests",
+      "sha256": "6392bdfe93be2a1c0ec9493e44bc90fc58daa9669fc5f16e823ebe644cc36666"
     },
     {
       "path": "tests/kernel/forcing.test.ts",
@@ -337,6 +372,26 @@
       "path": "tests/unit/controls.test.ts",
       "zone": "tests",
       "sha256": "f949431600f6aca54a89973a92136125324a36e3d02b7f2f4166911390edb77f"
+    },
+    {
+      "path": "tests/unit/devices-ble.test.ts",
+      "zone": "tests",
+      "sha256": "78c8ca3a00b4c30a211035833e32f606203a37871a72bb9c958055ffbcc2ea26"
+    },
+    {
+      "path": "tests/unit/devices-serial.test.ts",
+      "zone": "tests",
+      "sha256": "fc7bc4815364665a8f0656873212c20a2de08c3b0edc57ac42ae3a7898ba024d"
+    },
+    {
+      "path": "tests/unit/devices-websocket.test.ts",
+      "zone": "tests",
+      "sha256": "0c61213c920f83538654ae9d21d4323536960a92317930d2b24b3ddc04aa6237"
+    },
+    {
+      "path": "tests/unit/devices.test.ts",
+      "zone": "tests",
+      "sha256": "6f759e8121312f38029d7e189a98c509d633630a681bdb5ac38ee66638b045c0"
     },
     {
       "path": "tests/unit/diff.test.ts",
@@ -464,6 +519,16 @@
       "sha256": "cb77d1500367dc74c6e360276b32dc20109bbb3a4bd521b2409c8225c3cbd0de"
     },
     {
+      "path": "tests/unit/pulses-payees.test.ts",
+      "zone": "tests",
+      "sha256": "86c7fe7819d316a616f80771a77d521f75e33f1b412bef47bf2b1c0813c641e8"
+    },
+    {
+      "path": "tests/unit/pulses.test.ts",
+      "zone": "tests",
+      "sha256": "83750ea41206187d77c187d2398a3d0a07d719cd95e14b640c94610debd8c6f4"
+    },
+    {
       "path": "tests/unit/routes.test.ts",
       "zone": "tests",
       "sha256": "55c9788472ddc82569d7f9412ed4e34b00a856b6d54bad10c18e301c1eedda9c"
@@ -541,7 +606,7 @@
     {
       "path": "vite.config.ts",
       "zone": "harness",
-      "sha256": "8336409e0ed9c7dd9d649ac6402077f0c4759a7b7bd1985125e8bd65fc4251ae"
+      "sha256": "73b177faac4d35599ad8d9787d33dd81bbf098d6860b12c537adebcbc8433875"
     }
   ]
 }

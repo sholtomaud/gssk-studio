@@ -672,6 +672,11 @@ boundaries and layout are not in it.
   chunks; a dropped link reconnects three times before giving up; each card shows the
   connection state and the rate readings arrive at. Chrome and Edge, desktop and Android; a
   message and the SD-card import elsewhere. No CSP change.
+- **FR-DEV-004** Wi-Fi with a WebSocket on the local network (issue #105, ADR 0033): type the
+  device's `.local` name and "Connect over Wi-Fi" opens `ws://<name>.local:81/` from the click,
+  behind Chrome's local-network permission; only `.local` names and localhost are reached, and
+  anything else is refused before connecting. A denied permission says how to allow it again.
+  A localhost bridge serves other browsers.
 
 ### 9.1 Code: the Energese SDK (FR-SDK, M8)
 
@@ -852,9 +857,10 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
 ## 13. External services (M6, opt-in, planned)
 
 - **NFR-PRIV-003** No silent network. Nothing leaves the app's origin unless the person turns the
-  assistant on and agrees to the call (§13.1). The build's CSP `connect-src` is `'self'` plus the
-  assistant's providers (`ALLOWED_ORIGINS`): localhost on any port, the Anthropic, OpenAI and
-  Gemini APIs, and OpenRouter. E2e tests assert that list, that building and running send nothing foreign, and
+  assistant on and agrees to the call (§13.1), or connects a device from a click (FR-DEV-004).
+  The build's CSP `connect-src` is `'self'` plus the assistant's providers (`ALLOWED_ORIGINS`):
+  localhost on any port, the Anthropic, OpenAI and Gemini APIs, and OpenRouter; and devices on
+  the local network by `.local` name (`ws://*.local:*`, `DEVICE_ORIGINS`, ADR 0033). E2e tests assert that list, that building and running send nothing foreign, and
   that an Energese script reaches nothing, localhost included (ADR 0013).
 - A future service (a live data source, an AI write-up of a run) must be enabled by the user,
   consented per call, listed in the CSP at build time, and its key held in memory or encrypted at

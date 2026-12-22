@@ -159,7 +159,8 @@ export class DevicesPage extends BaseComponent {
         (transport) =>
           void connect(d, transport).catch((err: unknown) =>
             this.say(err instanceof Error ? err.message : String(err), 'bad')
-          )
+          ),
+        (why) => this.say(why, 'bad')
       );
     }
     q('.unsupported').textContent = notes.join(' ');
@@ -247,7 +248,10 @@ export class DevicesPage extends BaseComponent {
     if (s.state === 'connecting') parts.push(`Connecting (${s.kind})…`);
     if (s.state === 'live') parts.push(`Live over ${s.kind}`);
     if (s.state === 'ended') parts.push('Disconnected');
-    if (s.state === 'failed') parts.push(`Connection lost: ${s.error ?? 'unknown error'}`);
+    if (s.state === 'failed')
+      parts.push(
+        `${s.received ? 'Connection lost' : 'Could not connect'}: ${s.error ?? 'unknown error'}`
+      );
     if (s.note) parts.push(s.note);
     if (s.received) parts.push(`${s.received} readings this session`);
     if (s.rateHz !== null) parts.push(`arriving at ${formatNumber(s.rateHz)} per second`);
