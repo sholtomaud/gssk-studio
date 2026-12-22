@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "b1fd8bf29b7fc591084c09f5a261ec38fdf1663c23b521400797dfef9a4edf51",
+  "rootSha256": "34807ae49471581b66eb681cd8afbc7eaaf8ec79b5fbeffbf00d63017da41c72",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -149,9 +149,19 @@
       "sha256": "01e11746905eaf566ca632d08f07b4d0234538307f1671911757254e0a695b58"
     },
     {
+      "path": "tests/e2e/devices-ble.spec.ts",
+      "zone": "tests",
+      "sha256": "e599c94a1d6f9852a703dc79268dc89cd9f41236717d521ce1df9ed4ad3b9401"
+    },
+    {
       "path": "tests/e2e/devices-serial.spec.ts",
       "zone": "tests",
       "sha256": "a64a4bcb09a81b385e483924899fc4cfb27a071a62b2b8562ada5d3079c40a13"
+    },
+    {
+      "path": "tests/e2e/devices-wifi.spec.ts",
+      "zone": "tests",
+      "sha256": "ee08bd7dfa42c5f26ff23b569a93bef2f85c7189cd74188006b0e8b529edc7e0"
     },
     {
       "path": "tests/e2e/devices.spec.ts",
@@ -266,7 +276,7 @@
     {
       "path": "tests/e2e/privacy.spec.ts",
       "zone": "tests",
-      "sha256": "14058b41a77d9b9f87a8b74dc5e0911dbf17c8ed56542318ccfea1b3af4cde95"
+      "sha256": "900701508aa9bdfa3eee4bbc58040844794fcd15d4e55d8eb884572a29f54148"
     },
     {
       "path": "tests/e2e/pulses.spec.ts",
@@ -639,9 +649,19 @@
       "sha256": "86e91431ac015a59d4bf5d91e0d8fcbc962d587358fd6e9a6ab4314be33768da"
     },
     {
+      "path": "tests/unit/devices-ble.test.ts",
+      "zone": "tests",
+      "sha256": "78c8ca3a00b4c30a211035833e32f606203a37871a72bb9c958055ffbcc2ea26"
+    },
+    {
       "path": "tests/unit/devices-serial.test.ts",
       "zone": "tests",
       "sha256": "fc7bc4815364665a8f0656873212c20a2de08c3b0edc57ac42ae3a7898ba024d"
+    },
+    {
+      "path": "tests/unit/devices-websocket.test.ts",
+      "zone": "tests",
+      "sha256": "0c61213c920f83538654ae9d21d4323536960a92317930d2b24b3ddc04aa6237"
     },
     {
       "path": "tests/unit/devices.test.ts",
@@ -951,7 +971,7 @@
     {
       "path": "vite.config.ts",
       "zone": "harness",
-      "sha256": "8336409e0ed9c7dd9d649ac6402077f0c4759a7b7bd1985125e8bd65fc4251ae"
+      "sha256": "73b177faac4d35599ad8d9787d33dd81bbf098d6860b12c537adebcbc8433875"
     }
   ]
 }

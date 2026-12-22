@@ -251,3 +251,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Kernel verification report (#102): verification.test.ts records a row per check (its assertions unchanged), ci.yml gains the kernel report job; adds tests/unit/verify-report.test.ts. Needs allow-test-change and allow-harness-change
 - **Previous Attestation:** `b0b22c577f2d526a58c7e8ca882504028fc0cf74b242a95222b478ad64b851fc`
 - **Attestation SHA-256:** `cd89e52a684d0fd78582d8265e9ea76a711092999754d5c52b6ec09fae81ac71`
+
+## 2026-12-22T21:35:50Z — `2301cb2` (PASS)
+
+- **Commit:** `2301cb2`
+- **Timestamp:** `2026-12-22T21:35:50Z`
+- **Proof Lock Root SHA-256:** `34807ae49471581b66eb681cd8afbc7eaaf8ec79b5fbeffbf00d63017da41c72`
+- **Verdict:** `PASS`
+- **Summary:** ADR 0033: connect-src gains ws://*.local:* for devices on the local network (issue #105); privacy.spec asserts the new list; adds the Bluetooth and Wi-Fi tests. Needs allow-test-change and allow-harness-change
+- **Previous Attestation:** `cd89e52a684d0fd78582d8265e9ea76a711092999754d5c52b6ec09fae81ac71`
+- **Attestation SHA-256:** `c56cb8ead4dc524ef7d9526620a7f19fdaa30d92dfbc14a0896363a825711de8`
