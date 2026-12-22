@@ -1,4 +1,4 @@
-# ADR 0032 — Devices over Bluetooth LE: our own GATT service carrying the line protocol
+# ADR 0047 — Devices over Bluetooth LE: our own GATT service carrying the line protocol
 
 **Status**: accepted
 
@@ -7,7 +7,7 @@
 Issue #104: pair an ESP32 from the browser's device chooser and stream its readings, with no
 Wi-Fi setup: the kitchen and classroom route, Android phones included. Web Bluetooth exists in
 Chrome and Edge (desktop and Android), not in Safari or Firefox. Every transport already speaks
-one line protocol (ADR 0031).
+one line protocol (ADR 0045).
 
 ## Decision
 

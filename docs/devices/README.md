@@ -27,7 +27,7 @@ so and offer the SD card import instead.
 ## Bluetooth LE (Web Bluetooth)
 
 Chrome or Edge, on a computer or Android. Click "Pair over Bluetooth…" and choose the device;
-only devices advertising the GSSK service are listed. GATT profile (ADR 0032):
+only devices advertising the GSSK service are listed. GATT profile (ADR 0047):
 
 | What                     | UUID                                   | Properties |
 | ------------------------ | -------------------------------------- | ---------- |
