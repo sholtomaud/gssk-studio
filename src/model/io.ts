@@ -5,6 +5,7 @@
  * dropped — an import never silently rewrites a model (ADR 0006).
  */
 import { isNodeType } from './catalogue.ts';
+import { parseDocument } from './document.ts';
 import { parseForcing } from './forcing.ts';
 import { tidyGroups } from './groups.ts';
 import { tidyProcesses } from './processes.ts';
@@ -489,6 +490,7 @@ export function normaliseModel(raw: unknown): ParseResult {
 
   const carriers = parseCarriers(raw.carriers, notes);
   const rates = parseRates(raw._rates, notes);
+  const document = parseDocument(raw._document);
   const model: StudioModel = {
     metadata: {
       schema_version: 4,
@@ -511,6 +513,7 @@ export function normaliseModel(raw: unknown): ParseResult {
     ...(script && scriptHash ? { _energese: { source: script, modelHash: scriptHash } } : {}),
     ...(Object.keys(provenance).length ? { _provenance: provenance } : {}),
     ...(rates.length ? { _rates: rates } : {}),
+    ...(document ? { _document: document } : {}),
   };
   tidyGroups(model);
   tidyProcesses(model);

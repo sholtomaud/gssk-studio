@@ -518,6 +518,14 @@ export interface StudioModel {
   _provenance?: Record<string, Provenance>;
   /** Editor-only: exchange rates between currencies and coins (issue #72, ADR 0021). */
   _rates?: ExchangeRate[];
+  /** Editor-only: the paper or worksheet written about it in the Write pane (issue #96, ADR 0035). */
+  _document?: ModelDocument;
+}
+
+/** A document in standard LaTeX (ADR 0035): its `.tex` and its `.bib` files by name, without `.bib`. */
+export interface ModelDocument {
+  tex: string;
+  bib?: Record<string, string>;
 }
 
 /**

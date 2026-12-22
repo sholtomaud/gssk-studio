@@ -716,6 +716,21 @@ boundaries and layout are not in it.
   fit (FR-FIT-001), the model checks' warnings as known limitations, the kernel version and
   SHA-256, the model hash, authors and licence. Every capsule carries it under `card/`.
 
+### 9.1a Papers: the Write pane (FR-DOC, M11, ADR 0035)
+
+- **FR-DOC-001** The studio's Write view (beside Diagram and Code) holds the model's paper:
+  latex-emulator's editor (Monaco with LaTeX diagnostics and spelling) beside its printable
+  preview. A model without a paper starts from an elsarticle preprint titled after the model,
+  with its description as the abstract; it is stored only once edited. The paper is standard
+  LaTeX, kept with the model as editor-only `_document` (`.tex` and `.bib` files), so it is
+  saved, undone, backed up and exported with the model and never changes the model hash.
+- **FR-DOC-002** Download PDF prints the preview's pages through the browser, named after the
+  paper's title, with no studio chrome. The emulator loads on demand from this origin (no other
+  request), under the studio's CSP unchanged.
+- **FR-DOC-003** Still to do: figures and tables bound to runs (#97), the equations inserted
+  from the model (#111), a project-folder export compiled by pdflatex in CI, and the cistern
+  paper (#98).
+
 ### 9.2 Model capsules (FR-CAP, M9, ADR 0034)
 
 - **FR-CAP-001** A capsule is a folder, or a zip of it, holding `capsule.json`, the model
@@ -1105,6 +1120,9 @@ and builds or changes the model with the person.
 - **NFR-PERF-001** First-load JS ≤ 400 kB gzipped, excluding wasm (`npm run bundle-size`).
 - **NFR-PERF-003** The code view's JS ≤ 1,100 kB gzipped, excluding `tsrs.wasm`; loaded on
   demand from `assets/code/`, never precached (ADR 0013).
+- **NFR-PERF-004** The Write pane's JS (latex-emulator with its editor, language worker and
+  dictionaries) ≤ 1,800 kB gzipped; loaded on demand from `assets/write/`, never precached
+  (ADR 0035).
 - **NFR-PERF-002** The studio adds at most 10 % to the kernel's own stepping time for a run
   (sampling, manifest, diagnostics). Measured at M1: a 20-node chain, 100,000 Euler steps, 6.2 s
   in `runModel` against 6.4 s for the bare `GSSK_Step` loop — the cost is the kernel's (K-4).

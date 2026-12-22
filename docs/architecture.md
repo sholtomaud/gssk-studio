@@ -183,8 +183,9 @@ the PDF through the browser. Its layout is checked line by line against real pdf
   (preview and print) and an editor element (Monaco with diagnostics). The studio is their host:
   it supplies a document's files and receives saves. Pinned by commit and SHA-256 like the
   kernel, upgraded with `npm run emulator:update`, and loaded on demand like the code view.
-- **The Write pane** sits beside the diagram and results (#96). Documents live in the studio's
-  library and its backup folder, saved as a project folder pdflatex compiles.
+- **The Write pane** is a view beside Diagram and Code (#96). The paper is stored with the
+  model (`_document`), so it is undone, saved, backed up and exported with it; a project-folder
+  export that pdflatex compiles is still to do.
 - **Figures and tables bound to runs** (#97) stay standard LaTeX: a figure is a plain
   `\includegraphics{figures/<run-id>-levels}` in a `figure` float, and a table is generated
   `tabular`/`booktabs` with a comment naming its source and hash. The binding to the run lives in

@@ -430,9 +430,14 @@
 :host .views button:first-child {
   border-radius: var(--radius) 0 0 var(--radius);
 }
+:host .views button:not(:first-child) {
+  margin-left: -1px;
+}
+:host .views button:not(:first-child):not(:last-child) {
+  border-radius: 0;
+}
 :host .views button:last-child {
   border-radius: 0 var(--radius) var(--radius) 0;
-  margin-left: -1px;
 }
 :host .views button[aria-pressed='true'] {
   background: var(--accent-soft);
@@ -440,8 +445,11 @@
   color: var(--text-primary);
 }
 :host .work:not(.code-mode) code-view,
+:host .work:not(.write-mode) write-pane,
 :host .work.code-mode diagram-canvas,
-:host .work.code-mode .pane[data-pane='palette'] {
+:host .work.write-mode diagram-canvas,
+:host .work.code-mode .pane[data-pane='palette'],
+:host .work.write-mode .pane[data-pane='palette'] {
   display: none;
 }
 :host .pane-body header > .pane-controls {

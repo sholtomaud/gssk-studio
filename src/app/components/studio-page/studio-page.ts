@@ -71,6 +71,7 @@ import '../results-panel/results-panel.ts';
 import '../calibrate-dialog/calibrate-dialog.ts';
 import type { CalibrateDialog } from '../calibrate-dialog/calibrate-dialog.ts';
 import type { CodeView } from '../code-view/code-view.ts';
+import type { WritePane } from '../write-pane/write-pane.ts';
 import '../assistant-panel/assistant-panel.ts';
 import type { AssistantPanel, PreviewDetail } from '../assistant-panel/assistant-panel.ts';
 import { nseFromRun } from '../../../assistant/iterate.ts';
@@ -91,6 +92,8 @@ import {
   type PaneId,
 } from '../../panes.ts';
 import style from './studio-page.css?raw';
+
+type View = 'diagram' | 'code' | 'write';
 
 const SAVE_DELAY_MS = 400;
 
@@ -142,12 +145,16 @@ export class StudioPage extends BaseComponent {
   /** The run in progress: its worker token (0 while starting) and whether Cancel was pressed. */
   private running: { token: number; cancelled: boolean } | null = null;
 
-  /** Which builder the centre shows: the diagram, or the model as code (FR-SDK-006). */
-  private view: 'diagram' | 'code' = 'diagram';
+  /**
+   * What the centre shows: the diagram, the model as code (FR-SDK-006), or
+   * the model's paper (issue #96, ADR 0035).
+   */
+  private view: View = 'diagram';
   private codeView: CodeView | null = null;
+  private writePane: WritePane | null = null;
   private work!: HTMLElement;
   private centre!: HTMLElement;
-  private viewBtns!: { diagram: HTMLButtonElement; code: HTMLButtonElement };
+  private viewBtns!: Record<View, HTMLButtonElement>;
 
   private canvas!: DiagramCanvas;
   private inspector!: InspectorPanel;
@@ -195,6 +202,7 @@ export class StudioPage extends BaseComponent {
     if (this.running) this.running.cancelled = true;
     this.codeView?.dispose();
     this.codeView = null;
+    this.writePane?.flush();
     void this.flush();
   }
 
@@ -251,7 +259,7 @@ export class StudioPage extends BaseComponent {
     );
     tidyBtn.onclick = () => this.tidy();
     this.checksBadge = el('span', { class: 'badge hide-narrow' });
-    const viewBtn = (view: 'diagram' | 'code', label: string, title: string) => {
+    const viewBtn = (view: View, label: string, title: string) => {
       const b = el('button', { type: 'button', text: label, title, 'aria-pressed': 'false' });
       b.onclick = () => void this.setView(view);
       return b;
@@ -259,6 +267,11 @@ export class StudioPage extends BaseComponent {
     this.viewBtns = {
       diagram: viewBtn('diagram', 'Diagram', 'Draw the model'),
       code: viewBtn('code', 'Code', 'The model as Energese TypeScript'),
+      write: viewBtn(
+        'write',
+        'Write',
+        'Write a paper about the model, in LaTeX, and download it as a PDF'
+      ),
     };
     this.viewBtns.diagram.setAttribute('aria-pressed', 'true');
     const exportBtn = this.exportMenu();
@@ -299,7 +312,8 @@ export class StudioPage extends BaseComponent {
         'span',
         { class: 'views', role: 'group', 'aria-label': 'View' },
         this.viewBtns.diagram,
-        this.viewBtns.code
+        this.viewBtns.code,
+        this.viewBtns.write
       ),
       el('span', { class: 'spacer' }),
       this.checksBadge,
@@ -983,9 +997,31 @@ export class StudioPage extends BaseComponent {
     }
   }
 
-  /** Diagram or code (FR-SDK-006). The code view, Monaco and tsrs load on first use. */
-  private async setView(view: 'diagram' | 'code'): Promise<void> {
+  /**
+   * Diagram, code (FR-SDK-006) or the paper (issue #96). The code view
+   * (Monaco and tsrs) and the Write pane (latex-emulator) load on first use.
+   */
+  private async setView(view: View): Promise<void> {
     if (view === this.view) return;
+    if (view === 'write' && !this.writePane) {
+      try {
+        await this.lazy(async () => {
+          const { loadEmulator } = await import('../write-pane/write-pane.ts');
+          await loadEmulator();
+        });
+      } catch (err) {
+        toast(`The Write pane did not load: ${err instanceof Error ? err.message : String(err)}`);
+        return;
+      }
+      const wp = document.createElement('write-pane') as WritePane;
+      wp.addEventListener('diagram-edit', (e) =>
+        this.commit((e as CustomEvent<EditDetail>).detail)
+      );
+      wp.model = this.model;
+      this.centre.prepend(wp);
+      this.writePane = wp;
+    }
+    if (this.view === 'write') this.writePane?.flush();
     if (view === 'code' && !this.codeView) {
       try {
         await this.lazy(() => import('../code-view/code-view.ts'));
@@ -1002,9 +1038,10 @@ export class StudioPage extends BaseComponent {
       this.codeView = cv;
     }
     this.view = view;
-    this.viewBtns.diagram.setAttribute('aria-pressed', String(view === 'diagram'));
-    this.viewBtns.code.setAttribute('aria-pressed', String(view === 'code'));
+    for (const [v, b] of Object.entries(this.viewBtns))
+      b.setAttribute('aria-pressed', String(v === view));
     this.work.classList.toggle('code-mode', view === 'code');
+    this.work.classList.toggle('write-mode', view === 'write');
   }
 
   // ---- state --------------------------------------------------------------
@@ -1108,6 +1145,7 @@ export class StudioPage extends BaseComponent {
           };
     this.canvas.model = shown;
     if (this.codeView) this.codeView.model = m;
+    if (this.writePane) this.writePane.model = m;
     this.inspector.model = m;
     this.assistant.model = m;
     this.inspector.selection = this.selection;
