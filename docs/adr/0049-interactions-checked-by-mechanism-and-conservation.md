@@ -1,4 +1,4 @@
-# ADR 0033 — Interactions are checked by mechanism and conservation, not by units alone
+# ADR 0049 — Interactions are checked by mechanism and conservation, not by units alone
 
 **Status**: accepted (issue #75)
 
@@ -34,10 +34,10 @@ _Modeling for All Scales_, ch. 2; Sciubba and Ulgiati 2005, _Energy_ 30, 1953–
      class's limit (photosynthesis about 6 % of sunlight, Zhu, Long and Ort 2008) and below Carnot
      when temperatures are given;
    - **hierarchy**: on a run, the product's transformity above its main input's (the algebra of
-     ADR 0032, with the process as a unit of its own so every input's emergy reaches the
+     ADR 0046, with the process as a unit of its own so every input's emergy reaches the
      product).
 
-   Emergy is never balanced: it follows the algebra (ADR 0032).
+   Emergy is never balanced: it follows the algebra (ADR 0046).
 
 4. **Nothing to go on, nothing said.** A check with no description to test is left out, so models
    that say nothing about their physics get only the heat-sink check. In the model checks
@@ -57,7 +57,7 @@ _Modeling for All Scales_, ch. 2; Sciubba and Ulgiati 2005, _Energy_ 30, 1953–
 - _Bricks + water → vapour_ fails with “no energy donor”; _sun + water → vapour_ by radiative
   absorption passes; evaporation by mechanical work fails.
 - The maximum empower principle is not used to accept or reject an interaction: it is a
-  hypothesis (ADR 0032).
+  hypothesis (ADR 0046).
 - Later work: editing carrier physics and a process's balance in the inspector (the inspector
   edits the mechanism class and citation; the rest is set in the file or by the assistant), and a
   model's own library of accepted pairings.

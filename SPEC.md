@@ -362,7 +362,7 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   never used to accept or reject a model; and transformity baselines, which every value must
   name.
 
-### 5.9 Which flows can interact (FR-INT-001, issue #75, ADR 0033)
+### 5.9 Which flows can interact (FR-INT-001, issue #75, ADR 0049)
 
 - **FR-INT-001** A process (ADR 0018) is checked by what its flows are and by the conservation
   laws, not by units alone: an **energy donor** among its inputs; a **mechanism** from a closed

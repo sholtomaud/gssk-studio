@@ -1,5 +1,5 @@
 /**
- * Known interactions (issue #75, ADR 0033): Odum's standard production
+ * Known interactions (issue #75, ADR 0049): Odum's standard production
  * forms, each with its inputs' energy forms, mechanism class, product and a
  * typical efficiency range (product energy over energy in), with a citation.
  * A starting library; a model can add its own once a pairing passes the checks.

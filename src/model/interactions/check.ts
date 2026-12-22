@@ -1,5 +1,5 @@
 /**
- * Which flows can interact (issue #75, ADR 0033). Units can't say whether a
+ * Which flows can interact (issue #75, ADR 0049). Units can't say whether a
  * physical mechanism couples two inputs (J = k·A·B is always dimensionally
  * consistent), so a process is checked by what its flows are and by the
  * conservation laws. Each check passes, warns or fails, with a reason:
