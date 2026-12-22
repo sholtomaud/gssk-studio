@@ -35,6 +35,8 @@ are its assumptions, not the person's (NFR-HON-002, ADR 0016).
    makes any assistant criterion inactive whatever the file says; the dialog's Use checkbox is
    disabled for it; only Approve (which re-marks it as the person's) turns it on. Suggested
    defaults from the data (NSE ≥ 0.5 and |PBIAS| ≤ 25 % per observed series, after Moriasi et al. 2007) are also added inactive, with the source named.
+   These tools are the chat's only: the iterate loop (ADR 0044) is offered none of them, and a call
+   to one there is refused, so a loop cannot see or change what judges it.
 4. **The model is accepted** when at least one criterion is active and every active one passes.
    An n/a counts as not passing.
 5. **Judged on a current run only.** The Acceptance dialog (from the fit view of Results)

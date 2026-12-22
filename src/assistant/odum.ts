@@ -115,6 +115,8 @@ const SYMBOLS: Omit<ReferenceEntry, 'kind'>[] = [
 
 The kernel runs each pathway as a flow and reads controls without draining them, which is why a used-up control has its own pathway. Older models may have a plain interaction flow (a gate on one flow); its inspector offers **Make it a process**.
 
+**Which inputs can interact** (issue #75): units can't tell, because k absorbs them. An interaction needs an **energy donor** (sunlight can evaporate water; a stack of bricks can't), a **mechanism** that can make the product (a change of phase takes heat or radiation, not mechanical work), mass and energy that balance, and used energy to a heat sink. Describe each carrier (**describe_carrier**), name the mechanism with a citation and write the balance (**set_mechanism**), and run **check_interaction**: the checks decide, and **add_interaction** is refused when one fails.
+
 **Mistakes**: adding the inputs instead of multiplying (that is two separate flows); no heat sink; an ingredient that is never drawn down; reading the gate as a coefficient (every pathway has its own k, interaction or not).`,
     see: ['logics', 'producer', 'energy-laws'],
   },

@@ -1,0 +1,70 @@
+:host {
+  display: block;
+  overflow: auto;
+  flex: 1;
+}
+:host .lede {
+  color: var(--text-secondary);
+  margin: 8px 0 24px;
+  max-width: 70ch;
+}
+:host .card {
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+}
+:host .card > p {
+  color: var(--text-secondary);
+  margin: 0;
+}
+:host .add {
+  display: grid;
+  gap: 12px;
+}
+:host .fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+:host .fields .field {
+  flex: 1 1 160px;
+}
+:host .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+:host .field.inline {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+:host .hint,
+:host .note {
+  margin: 0;
+}
+:host .note:empty,
+:host .unsupported:empty {
+  display: none;
+}
+:host .state.good {
+  color: var(--good-text);
+}
+:host .state.bad,
+:host .note.bad {
+  color: var(--critical-text);
+}
+:host .spark {
+  width: 100%;
+  height: 48px;
+}
+:host .spark .line {
+  fill: none;
+  stroke: var(--series-1, currentColor);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}

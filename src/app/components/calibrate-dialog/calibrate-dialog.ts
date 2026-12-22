@@ -13,19 +13,28 @@
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
 import type { CalibrationOptions, CalibrationResult } from '../../../fit/calibrate.ts';
+import type { IdentifiabilityReport } from '../../../fit/identifiability.ts';
+import type { ForecastResult } from '../../../fit/forecast.ts';
+import { forecastChart } from '../../../viz/forecast-chart.ts';
+import { tickLabel } from '../../../viz/scale.ts';
 import {
   candidateParams,
   getParam,
   type FitParam,
   type FitParamSpec,
 } from '../../../fit/parameters.ts';
+import type { MultiStartResult } from '../../../fit/multistart.ts';
 import { SHAPE_LABELS, withShape, type ShapeComparison } from '../../../fit/shapes.ts';
 import { describeForcing } from '../../../model/forcing.ts';
 import type { StudioModel } from '../../../model/types.ts';
 import { unitIssues } from '../../../model/unit-checks.ts';
 import { simWorker } from '../../sim-client.ts';
-import { el, formatNumber, icon, iconButton } from '../../ui.ts';
+import { bayesSection } from '../../bayes-view.ts';
+import { el, formatNumber, icon, iconButton, svg } from '../../ui.ts';
 import style from './calibrate-dialog.css?raw';
+
+/** As `MAX_STARTS` in fit/multistart.ts, which loads on first use and checks it. */
+const MAX_STARTS = 32;
 
 const STOP: Record<string, string> = {
   converged: 'Converged: further steps no longer lower the misfit.',
@@ -40,6 +49,8 @@ export class CalibrateDialog extends BaseComponent {
   private model: StudioModel | null = null;
   private token = 0;
   private cancelled = false;
+  /** Cancels a multi-start calibration on the pool. */
+  private cancelPool: (() => void) | null = null;
   /** Called with the calibrated model when the user applies it. */
   onApply: ((model: StudioModel, onlyRates: boolean, result?: CalibrationResult) => void) | null =
     null;
@@ -92,6 +103,8 @@ export class CalibrateDialog extends BaseComponent {
 
   private async stop(): Promise<void> {
     this.cancelled = true;
+    this.cancelPool?.();
+    this.cancelPool = null;
     if (this.token) await simWorker().calibrateCancel(this.token);
     this.token = 0;
   }
@@ -179,9 +192,26 @@ export class CalibrateDialog extends BaseComponent {
       placeholder: 'none',
       'aria-label': 'Hold out observations from time',
     });
+    const starts = el('input', {
+      type: 'number',
+      min: '1',
+      max: String(MAX_STARTS),
+      value: '1',
+      name: 'starts',
+      'aria-label': 'Starting points',
+    });
+    const seed = el('input', {
+      type: 'text',
+      inputmode: 'numeric',
+      pattern: '\\d{1,20}',
+      value: '1',
+      name: 'seed',
+      size: '8',
+      'aria-label': 'Seed for the starting points',
+    });
     const start = el('button', { type: 'button', class: 'primary' }, icon('play'), 'Calibrate');
     const compared = (m._observations ?? []).filter((o) => o.target).length;
-    start.onclick = () => {
+    const readSpecs = (): FitParamSpec[] => {
       const num = (name: string) => {
         const v = this.body.querySelector<HTMLInputElement>(
           `input[name="${CSS.escape(name)}"]`
@@ -190,7 +220,7 @@ export class CalibrateDialog extends BaseComponent {
           ? undefined
           : Number(v);
       };
-      const specs: FitParamSpec[] = [
+      return [
         ...this.body.querySelectorAll<HTMLInputElement>(
           'input[name="rate"]:checked, input[name="param"]:checked'
         ),
@@ -201,12 +231,42 @@ export class CalibrateDialog extends BaseComponent {
         if (b.name === 'rate' && lo === undefined && hi === undefined) return b.value;
         return { key, ...(lo !== undefined ? { lo } : {}), ...(hi !== undefined ? { hi } : {}) };
       });
-      const h = num('holdout');
-      void this.calibrate(
-        specs,
-        Math.max(1, Math.min(500, Number(iters.value) || 40)),
-        h === undefined ? {} : { holdoutFrom: h }
+    };
+    const screenOut = el('div', { class: 'identifiability', 'aria-live': 'polite' });
+    const check = el('button', { type: 'button', name: 'screen', text: 'Check identifiability' });
+    check.onclick = async () => {
+      const specs = readSpecs();
+      if (!specs.length) return;
+      const h = this.numberIn('holdout');
+      screenOut.replaceChildren(
+        el('p', { class: 'note', text: 'Checking: one kernel run per chosen value…' })
       );
+      try {
+        const r = await simWorker().calibrateScreen(
+          m,
+          specs,
+          h === undefined ? {} : { holdoutFrom: h }
+        );
+        screenOut.replaceChildren(...this.identifiability(r));
+      } catch (err) {
+        screenOut.replaceChildren(
+          el('p', { class: 'flag', text: err instanceof Error ? err.message : String(err) })
+        );
+      }
+    };
+    start.onclick = () => {
+      const specs = readSpecs();
+      const h = this.numberIn('holdout');
+      const n = Math.max(1, Math.min(MAX_STARTS, Math.round(Number(starts.value) || 1)));
+      const options = h === undefined ? {} : { holdoutFrom: h };
+      const maxIterations = Math.max(1, Math.min(500, Number(iters.value) || 40));
+      if (n > 1)
+        void this.calibrateMany(specs, maxIterations, {
+          ...options,
+          starts: n,
+          seed: seed.value.trim() || '1',
+        });
+      else void this.calibrate(specs, maxIterations, options);
     };
     this.body.replaceChildren(
       this.header('Calibrate'),
@@ -226,12 +286,16 @@ export class CalibrateDialog extends BaseComponent {
         { class: 'row' },
         el('label', { class: 'field' }, 'Max iterations', iters),
         el('label', { class: 'field' }, 'Hold out from t =', holdout),
+        el('label', { class: 'field' }, 'Starts', starts),
+        el('label', { class: 'field' }, 'Seed', seed),
         el('span', { class: 'spacer' }),
+        check,
         start
       ),
+      screenOut,
       el('p', {
         class: 'note',
-        text: 'Fewer values calibrate faster and more reliably. Rates, periods and capacities stay positive (fitted on a log scale); min and max clamp any value. A hold-out time leaves the observations from then on out of the fit and checks the result against them. Nothing changes until you apply the result.',
+        text: 'Fewer values calibrate faster and more reliably. Rates, periods and capacities stay positive (fitted on a log scale); min and max clamp any value. A hold-out time leaves the observations from then on out of the fit and checks the result against them. More than one start fits again from seeded starting points (up to 4× away), in parallel, keeps the best and says whether they agree. Nothing changes until you apply the result.',
       }),
       ...this.shapeChooser(m, () => this.numberIn('holdout'))
     );
@@ -441,6 +505,286 @@ export class CalibrateDialog extends BaseComponent {
     }
   }
 
+  /** Step 2, several starts in parallel on the worker pool (#59). */
+  private async calibrateMany(
+    specs: FitParamSpec[],
+    maxIterations: number,
+    options: CalibrationOptions & { starts: number; seed: string }
+  ): Promise<void> {
+    const m = this.model;
+    if (!m) return;
+    const [{ simPool }, { multiStartCalibrate }] = await Promise.all([
+      import('../../sim-pool.ts'),
+      import('../../../fit/multistart.ts'),
+    ]);
+    const pool = simPool();
+    const status = el('p', {
+      class: 'lede',
+      role: 'status',
+      text: `Calibrating from ${options.starts} starting points on ${Math.min(pool.size, options.starts)} workers…`,
+    });
+    const cancel = el('button', { type: 'button' }, icon('x'), 'Cancel');
+    let cancelled = false;
+    cancel.onclick = () => {
+      cancelled = true;
+      pool.cancel('Calibration cancelled.');
+    };
+    this.cancelPool = () => pool.cancel('Calibration cancelled.');
+    this.body.replaceChildren(
+      this.header('Calibrating…'),
+      el('progress', { 'aria-label': 'Calibration progress' }),
+      status,
+      el('div', { class: 'row' }, el('span', { class: 'spacer' }), cancel)
+    );
+    try {
+      const r = await multiStartCalibrate(pool, m, specs, maxIterations, options);
+      this.cancelPool = null;
+      this.show(r.best, r);
+    } catch (err) {
+      this.cancelPool = null;
+      if (cancelled) this.choose();
+      else this.failed('Calibration failed', err);
+    }
+  }
+
+  /** What the starts found, and whether they agree (#59). */
+  private starts(ms: MultiStartResult): HTMLElement {
+    const n = ms.starts.length;
+    const failed = ms.starts.filter((s) => s.stop === 'failed').length;
+    const agree =
+      ms.agreeing === n - failed
+        ? `All ${ms.agreeing} starts that ran reached the same misfit; their values differ by at most ${formatNumber(ms.spread * 100)} %.`
+        : `Only ${ms.agreeing} of ${n - failed} starts reached the best misfit: the fit has other local optima, so check the result.`;
+    return el('p', {
+      class: 'starts',
+      'data-starts': String(n),
+      text: `${n} starting points (seed ${ms.seed}); the best was start ${ms.bestIndex + 1}. ${agree}${failed ? ` ${failed} failed (the kernel could not run from them).` : ''}`,
+    });
+  }
+
+  /**
+   * What the data can and cannot pin down (#63): the flags, plain advice, and
+   * after a fit a Profile button for each flagged value.
+   */
+  private identifiability(r: IdentifiabilityReport, fit?: CalibrationResult): HTMLElement[] {
+    const heading = el('h3', {
+      text:
+        r.stage === 'before'
+          ? 'What the data can pin down (at the starting values)'
+          : 'What the data pinned down',
+    });
+    if (!r.flags.length)
+      return [
+        heading,
+        el('p', {
+          class: 'note',
+          'data-identifiable': '',
+          text: `Every chosen value is informed by the observations, and none can be traded for another (condition number ${formatNumber(r.condition)}).`,
+        }),
+      ];
+    const items = r.flags.map((f, i) => {
+      const li = el(
+        'li',
+        { 'data-flag': f.kind, 'data-keys': f.keys.join(' ') },
+        el('span', {
+          text: r.advice[i] ?? f.message,
+        })
+      );
+      if (fit) {
+        const m = fit.model;
+        const specs = (fit.params ?? []).map((p) => p.key);
+        for (const key of f.keys) {
+          const label = fit.params?.find((p) => p.key === key)?.label ?? key;
+          const b = el('button', {
+            type: 'button',
+            name: 'profile',
+            value: key,
+            text: `Profile ${label}`,
+          });
+          const out = el('span', { class: 'profile', 'aria-live': 'polite' });
+          b.onclick = async () => {
+            b.disabled = true;
+            out.textContent = ' Profiling: a refit of the others at each of 9 values…';
+            try {
+              const p = await simWorker().profile(
+                m,
+                specs,
+                key,
+                fit.holdoutFrom === undefined ? {} : { holdoutFrom: fit.holdoutFrom }
+              );
+              out.textContent = p.flat
+                ? ` Flat: from ${formatNumber(p.points[0]!.value)} to ${formatNumber(p.points[p.points.length - 1]!.value)} the misfit barely changes, so the data do not bound ${label}.`
+                : ` 95 % profile interval ${p.interval[0] === null ? 'unbounded' : formatNumber(p.interval[0])} – ${p.interval[1] === null ? 'unbounded' : formatNumber(p.interval[1])}${p.bounded.lo && p.bounded.hi ? '' : ': only one side is bounded'} (${p.runs} kernel runs).`;
+              out.dataset.profile = p.flat
+                ? 'flat'
+                : p.bounded.lo && p.bounded.hi
+                  ? 'bounded'
+                  : 'one-sided';
+            } catch (err) {
+              out.textContent = ` ${err instanceof Error ? err.message : String(err)}`;
+            } finally {
+              b.disabled = false;
+            }
+          };
+          li.append(' ', b, out);
+        }
+      }
+      return li;
+    });
+    return [heading, el('ul', { class: 'flags', 'aria-label': 'Identifiability flags' }, ...items)];
+  }
+
+  /** Forecast past the data with bands (#64), from this result before it is applied. */
+  private forecastSection(r: CalibrationResult): HTMLElement[] {
+    const m = r.model;
+    const horizon = el('input', {
+      type: 'number',
+      step: 'any',
+      name: 'horizon',
+      value: String(m.config.t_end),
+      'aria-label': 'Forecast to time',
+    });
+    const samples = el('input', {
+      type: 'number',
+      min: '20',
+      max: '1000',
+      value: '200',
+      name: 'forecast-samples',
+      'aria-label': 'Forecast samples',
+    });
+    const seed = el('input', {
+      type: 'text',
+      inputmode: 'numeric',
+      value: '1',
+      size: '8',
+      name: 'forecast-seed',
+      'aria-label': 'Forecast seed',
+    });
+    const out = el('div', { class: 'forecast', 'aria-live': 'polite' });
+    const go = el('button', { type: 'button', name: 'forecast', text: 'Forecast' });
+    go.onclick = async () => {
+      go.disabled = true;
+      out.replaceChildren(
+        el('p', { class: 'note', text: 'Forecasting: one kernel run per parameter set…' })
+      );
+      try {
+        const f = await simWorker().forecast(r, {
+          horizon: Number(horizon.value) || m.config.t_end,
+          samples: Math.round(Number(samples.value) || 200),
+          seed: seed.value.trim() || '1',
+        });
+        out.replaceChildren(...this.forecastView(f));
+      } catch (err) {
+        out.replaceChildren(
+          el('p', { class: 'flag', text: err instanceof Error ? err.message : String(err) })
+        );
+      } finally {
+        go.disabled = false;
+      }
+    };
+    return [
+      el('h3', { text: 'Forecast' }),
+      el(
+        'div',
+        { class: 'row' },
+        el('label', { class: 'field' }, 'To t =', horizon),
+        el('label', { class: 'field' }, 'Samples', samples),
+        el('label', { class: 'field' }, 'Seed', seed),
+        el('span', { class: 'spacer' }),
+        go
+      ),
+      out,
+    ];
+  }
+
+  /** A chart per series: 90 % and 50 % prediction bands, the median, the data and the cut-off. */
+  private forecastView(f: ForecastResult): HTMLElement[] {
+    const charts = f.series.map((s, i) => {
+      const g = forecastChart({
+        times: f.times,
+        lo90: s.prediction.p05,
+        hi90: s.prediction.p95,
+        lo50: s.prediction.p25,
+        hi50: s.prediction.p75,
+        median: s.prediction.median,
+        observed: s.observed,
+        dataEnd: f.dataEnd,
+      });
+      const colour = `var(--series-${(i % 8) + 1})`;
+      const root = svg('svg', {
+        class: 'forecast-chart',
+        viewBox: `0 0 ${g.width} ${g.height}`,
+        role: 'img',
+        'aria-label': `Forecast of ${s.name} to t = ${tickLabel(f.horizon)}`,
+      });
+      for (const t of g.yTicks) {
+        root.append(
+          svg('line', { class: 'grid', x1: g.x.range[0], x2: g.x.range[1], y1: g.y(t), y2: g.y(t) })
+        );
+        const label = svg('text', {
+          class: 'tick',
+          x: g.x.range[0] - 6,
+          y: g.y(t) + 4,
+          'text-anchor': 'end',
+        });
+        label.textContent = tickLabel(t);
+        root.append(label);
+      }
+      for (const t of g.xTicks) {
+        const label = svg('text', {
+          class: 'tick',
+          x: g.x(t),
+          y: g.height - 6,
+          'text-anchor': 'middle',
+        });
+        label.textContent = tickLabel(t);
+        root.append(label);
+      }
+      root.append(
+        svg('path', { class: 'band band90', d: g.band90, fill: colour }),
+        svg('path', { class: 'band band50', d: g.band50, fill: colour }),
+        svg('path', { class: 'median', d: g.median, stroke: colour }),
+        svg('line', {
+          class: 'cutoff',
+          'data-cutoff': String(f.dataEnd),
+          x1: g.cutoff,
+          x2: g.cutoff,
+          y1: g.y.range[1],
+          y2: g.y.range[0],
+        })
+      );
+      const cut = svg('text', {
+        class: 'tick cutoff-label',
+        x: g.cutoff + 4,
+        y: g.y.range[1] + 10,
+      });
+      cut.textContent = 'data end';
+      root.append(cut);
+      for (const p of g.points)
+        root.append(
+          svg('circle', { class: p.after ? 'obs held' : 'obs', cx: p.cx, cy: p.cy, r: 2.5 })
+        );
+      const c = s.coverage;
+      return el(
+        'figure',
+        { class: 'forecast-series', 'data-target': s.target },
+        root,
+        el('figcaption', {
+          text: `${s.name}: median with 50 % and 90 % prediction bands; the line marks where the fitted data end (t = ${formatNumber(f.dataEnd)}).${c ? ` Back-test on ${c.n} held-out points: ${c.inside90} inside the 90 % band (${Math.round(c.fraction90 * 100)} %), ${c.inside50} inside the 50 % band.` : ''}`,
+        })
+      );
+    });
+    const mf = f.manifest;
+    return [
+      ...charts,
+      el('p', {
+        class: 'note',
+        'data-sources': '',
+        text: `Includes: ${mf.sources.join('; ')}. Not included: ${mf.notIncluded.join('; ')}. ${mf.used} of ${mf.samples} parameter sets ran (seed ${mf.seed}); model ${mf.modelHash.slice(0, 12)}, GSSK ${mf.kernelVersion}.`,
+      }),
+    ];
+  }
+
   /** Model comparison and the assumptions behind the numbers (#45, ADR 0020). */
   private comparison(r: CalibrationResult): HTMLElement[] {
     const out: HTMLElement[] = [];
@@ -506,7 +850,7 @@ export class CalibrateDialog extends BaseComponent {
   }
 
   /** Step 3: before and after; apply or discard. */
-  private show(r: CalibrationResult): void {
+  private show(r: CalibrationResult, multi?: MultiStartResult): void {
     const rows = (
       r.params ?? r.rates.map((x) => ({ ...x, key: `edge:${x.edgeId}:params.k`, label: x.edgeId }))
     ).map((x) => ({ ...x, edgeId: /^edge:(.+):params\.k$/.exec(x.key)?.[1] }));
@@ -567,6 +911,7 @@ export class CalibrateDialog extends BaseComponent {
         role: 'status',
         text: `${STOP[r.stop] ?? r.stop} ${r.iterations} iterations, ${r.runs} kernel runs. Scaled misfit ${formatNumber(r.sseBefore)} → ${formatNumber(r.sseAfter)}.`,
       }),
+      ...(multi ? [this.starts(multi)] : []),
       el(
         'table',
         { class: 'rates-result' },
@@ -584,6 +929,9 @@ export class CalibrateDialog extends BaseComponent {
         el('tbody', {}, ...fitRows)
       ),
       ...this.holdout(r),
+      ...(r.identifiability ? this.identifiability(r.identifiability, r) : []),
+      ...this.forecastSection(r),
+      ...(this.model ? bayesSection(this.model, r) : []),
       el('p', {
         class: 'note',
         text: 'Standard errors are linearised at the optimum (σ²(JᵀJ)⁻¹, on the log scale for rates and other positive values, the value’s own scale otherwise) and assume independent errors; read them as indicative. A dash means they cannot be estimated: too few observations, or a value the data do not inform.',

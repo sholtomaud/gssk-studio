@@ -16,10 +16,26 @@ import {
   modelBrief,
   placeUnplaced,
   symbolCatalogue,
-  TOOLS,
+  CHAT_TOOLS,
   type ToolContext,
+  type ToolSpec,
 } from './tools.ts';
+import { proposedChanges, type ProposedChanges } from '../model/diff.ts';
 import type { StudioModel } from '../model/types.ts';
+
+/**
+ * One step of a turn as the person watches it (issue #57): a tool call that
+ * changed the draft, the lines it added to the card, the draft before and
+ * after, and what it touched, so the step can be highlighted and replayed.
+ */
+export interface Activity {
+  /** The tool that made it, or `place` for the end-of-turn layout. */
+  tool: string;
+  lines: string[];
+  before: StudioModel;
+  after: StudioModel;
+  touched: ProposedChanges;
+}
 
 /** Tool rounds in one turn before the assistant must stop and answer. */
 export const MAX_ROUNDS = 12;
@@ -59,6 +75,8 @@ export interface TurnOutcome {
   /** Every tool result of the turn, as sent back: the figures a reply may quote. */
   toolText: string[];
   model: string;
+  /** Tokens the provider counted over the turn's rounds. */
+  tokens: { input: number; output: number };
 }
 
 /**
@@ -73,34 +91,56 @@ export async function runTurn(opts: {
   history: Turn[];
   userText: string;
   ctx: ToolContext;
+  /** The tools offered, all of the chat's by default; a call to any other is refused. */
+  tools?: readonly ToolSpec[];
   onStep?: (text: string) => void;
   /** After each tool call that changed the draft: the draft as it now stands, to draw live. */
   onDraft?: (draft: StudioModel) => void;
   /** Ask for a streamed reply and hand on its text as it arrives. */
   onText?: (piece: string) => void;
+  /** After each tool call that changed the draft: the step, for the activity log. */
+  onActivity?: (step: Activity) => void;
 }): Promise<TurnOutcome> {
   const { cfg, key, gate, history, ctx } = opts;
+  const tools = opts.tools ?? CHAT_TOOLS;
   // The model as it is, so the reply is about it; the person's words follow.
   history.push({
     role: 'user',
     text: `[The model now]\n${modelBrief(ctx.draft)}\n\n${opts.userText}`,
   });
   const toolText: string[] = [];
+  const tokens = { input: 0, output: 0 };
   const said: string[] = [];
   let model = cfg.model;
   const stream = !!opts.onText;
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    const req = chatRequest(cfg, { system: SYSTEM_PROMPT, turns: history, tools: TOOLS, stream });
+    const req = chatRequest(cfg, { system: SYSTEM_PROMPT, turns: history, tools, stream });
     const reader = streamReader(cfg);
     let first = true;
-    const got = await gate.send(cfg, key, req, undefined, (data) => {
-      const piece = reader.push(data);
-      if (!piece) return;
-      // A new round's words start a new paragraph after the last round's.
-      if (first && said.length) opts.onText?.('\n\n');
-      first = false;
-      opts.onText?.(piece);
-    });
+    // Each call runs as soon as its arguments are complete in the stream (issue #57), one
+    // after another on the draft, while the model is still writing the next.
+    const ran: { id: string; name: string; result: Promise<ToolOutcome> }[] = [];
+    let chain: Promise<unknown> = Promise.resolve();
+    const start = (call: { id: string; name: string; input: Record<string, unknown> }) => {
+      const result = chain.then(() => runCall(ctx, call, tools, opts));
+      chain = result.catch(() => {});
+      ran.push({ id: call.id, name: call.name, result });
+    };
+    let got: unknown;
+    try {
+      got = await gate.send(cfg, key, req, undefined, (data) => {
+        const piece = reader.push(data);
+        for (const call of reader.completed().slice(ran.length)) start(call);
+        if (!piece) return;
+        // A new round's words start a new paragraph after the last round's.
+        if (first && said.length) opts.onText?.('\n\n');
+        first = false;
+        opts.onText?.(piece);
+      });
+    } finally {
+      // Nothing touches the draft after the turn has ended, even when the stream failed.
+      await chain;
+    }
     const reply = got === STREAMED ? reader.reply() : parseReply(cfg, got);
     // A server that ignored the request to stream: show its words now.
     if (got !== STREAMED && reply.text) {
@@ -109,28 +149,28 @@ export async function runTurn(opts: {
     }
     if (reply.text.trim()) said.push(reply.text.trim());
     model = reply.model;
+    tokens.input += reply.usage.input;
+    tokens.output += reply.usage.output;
     history.push({ role: 'assistant', text: reply.text, calls: reply.calls, raw: reply.raw });
     const text = said.join('\n\n');
-    if (reply.stop === 'refusal') return { text, stop: 'refusal', toolText, model };
+    if (reply.stop === 'refusal') return { text, stop: 'refusal', toolText, model, tokens };
     if (reply.calls.length === 0) {
       const stop = reply.stop === 'tool' ? 'other' : reply.stop;
-      settle(ctx, opts.onDraft);
-      return { text, stop, toolText, model };
+      settle(ctx, opts);
+      return { text, stop, toolText, model, tokens };
     }
-    // Every call's result goes back in one message, failed ones marked.
+    // Calls the stream did not complete early (or a reply that did not stream) run now.
+    for (const call of reply.calls.slice(ran.length)) start(call);
+    // Every call's result goes back in one message, in order, failed ones marked.
     const results: { id: string; content: string; isError?: boolean }[] = [];
-    for (const call of reply.calls) {
-      opts.onStep?.(call.name);
-      const was = ctx.draft;
-      const r = await callTool(ctx, call.name, call.input);
-      if (ctx.draft !== was) opts.onDraft?.(ctx.draft);
-      const content = JSON.stringify(r.result);
-      toolText.push(content);
-      results.push({ id: call.id, content, ...(r.ok ? {} : { isError: true }) });
+    for (const r of ran) {
+      const out = await r.result;
+      toolText.push(out.content);
+      results.push({ id: r.id, content: out.content, ...(out.ok ? {} : { isError: true }) });
     }
     history.push({ role: 'tool', results });
   }
-  settle(ctx, opts.onDraft);
+  settle(ctx, opts);
   return {
     text: [
       ...said,
@@ -139,12 +179,60 @@ export async function runTurn(opts: {
     stop: 'rounds',
     toolText,
     model,
+    tokens,
   };
 }
 
-/** At the end of a turn, place what it added without a position (issue #31). */
-function settle(ctx: ToolContext, onDraft?: (draft: StudioModel) => void): void {
+interface ToolOutcome {
+  ok: boolean;
+  content: string;
+}
+
+type Watchers = {
+  onStep?: (text: string) => void;
+  onDraft?: (draft: StudioModel) => void;
+  onActivity?: (step: Activity) => void;
+};
+
+/** Run one call on the draft, and tell the watchers what it changed. */
+async function runCall(
+  ctx: ToolContext,
+  call: { name: string; input: Record<string, unknown> },
+  tools: readonly ToolSpec[],
+  w: Watchers
+): Promise<ToolOutcome> {
+  w.onStep?.(call.name);
+  if (!tools.some((t) => t.name === call.name))
+    return { ok: false, content: JSON.stringify({ error: `There is no tool “${call.name}”.` }) };
   const was = ctx.draft;
+  const lines = ctx.steps.length;
+  const r = await callTool(ctx, call.name, call.input);
+  changed(ctx, call.name, was, lines, w);
+  return { ok: r.ok, content: JSON.stringify(r.result) };
+}
+
+function changed(
+  ctx: ToolContext,
+  tool: string,
+  was: StudioModel,
+  lines: number,
+  w: Watchers
+): void {
+  if (ctx.draft === was) return;
+  w.onDraft?.(ctx.draft);
+  w.onActivity?.({
+    tool,
+    lines: ctx.steps.slice(lines),
+    before: was,
+    after: ctx.draft,
+    touched: proposedChanges(was, ctx.draft),
+  });
+}
+
+/** At the end of a turn, place what it added without a position (issue #31). */
+function settle(ctx: ToolContext, w: Watchers): void {
+  const was = ctx.draft;
+  const lines = ctx.steps.length;
   placeUnplaced(ctx);
-  if (ctx.draft !== was) onDraft?.(ctx.draft);
+  changed(ctx, 'place', was, lines, w);
 }

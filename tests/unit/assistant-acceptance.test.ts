@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callTool, TOOLS, type ToolContext } from '../../src/assistant/tools.ts';
+import { callTool, CHAT_TOOLS, type ToolContext } from '../../src/assistant/tools.ts';
 import type { RunLike } from '../../src/fit/acceptance.ts';
 import { exampleById } from '../../src/model/examples/index.ts';
 import { cloneModel, type StudioModel } from '../../src/model/types.ts';
@@ -45,8 +45,8 @@ async function ok(ctx: ToolContext, name: string, args: Record<string, unknown>)
 }
 
 describe('acceptance tools (#58)', () => {
-  it('offers get, evaluate and propose', () => {
-    const names = TOOLS.map((t) => t.name);
+  it('offers the chat get, evaluate and propose', () => {
+    const names = CHAT_TOOLS.map((t) => t.name);
     for (const n of ['get_acceptance', 'evaluate_acceptance', 'propose_acceptance'])
       expect(names).toContain(n);
   });

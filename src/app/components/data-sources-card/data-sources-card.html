@@ -1,0 +1,27 @@
+<article class="card">
+  <h2>Data sources (optional)</h2>
+  <p>
+    Live series for model inputs: flows, rainfall, storage levels, prices. Every source is off until
+    you turn it on here, and every request it makes is shown to you before it goes. Fetched series
+    are kept in this browser, never in a model file unless you export them with it.
+  </p>
+  <ul class="sources" aria-label="Data sources"></ul>
+  <p class="data-msg" role="status" aria-live="polite"></p>
+  <details class="data-log">
+    <summary>Data requests this session</summary>
+    <table class="data-calls">
+      <thead>
+        <tr>
+          <th scope="col">When</th>
+          <th scope="col">Source</th>
+          <th scope="col">What for</th>
+          <th scope="col">URL</th>
+          <th scope="col" class="num">Bytes received</th>
+          <th scope="col">Status</th>
+          <th scope="col">Response SHA-256</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </details>
+</article>

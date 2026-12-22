@@ -21,6 +21,7 @@ import {
   type Selection,
 } from '../../../model/ops.ts';
 import { revealNode } from '../../../model/groups.ts';
+import { blockHash, parseBlock, placeBlock } from '../../../model/blocks.ts';
 import { toggleTransaction, transactionOf } from '../../../model/transactions.ts';
 import { canonicalJson, toKernelModel } from '../../../model/kernel-json.ts';
 import { reconcileMarks } from '../../../model/provenance.ts';
@@ -40,6 +41,19 @@ import { findLoose } from '../../../model/flows.ts';
 import { isChunkLoadError, reloadOnce } from '../../stale-build.ts';
 import { downloadBlob, downloadText, el, icon, iconButton, toast } from '../../ui.ts';
 import { diagramSvg, svgToPng } from '../../diagram-export.ts';
+import { cardFor, downloadCard, downloadCardBundle } from '../../card-export.ts';
+import { archiveDialog } from '../archive-dialog/archive-dialog.ts';
+import { archiveEligibility } from '../../../archive/eligibility.ts';
+import { publicationList } from '../../../archive/privacy.ts';
+import { cardBundle } from '../../../card/bundle.ts';
+import {
+  downloadCapsuleZip,
+  foldersSupported,
+  recordedFor,
+  saveCapsuleFolder,
+  type CapsuleMeta,
+  type ExportRequest,
+} from '../../capsule-io.ts';
 import {
   NODE_DRAG_TYPE,
   PROCESS_DRAG_TYPE,
@@ -55,13 +69,14 @@ import type { ResultsPanel } from '../results-panel/results-panel.ts';
 import '../diagram-canvas/diagram-canvas.ts';
 import '../inspector-panel/inspector-panel.ts';
 import '../results-panel/results-panel.ts';
+import type { CalibrationOptions, CalibrationResult } from '../../../fit/calibrate.ts';
 import '../calibrate-dialog/calibrate-dialog.ts';
 import type { CalibrateDialog } from '../calibrate-dialog/calibrate-dialog.ts';
 import type { AcceptanceDialog } from '../acceptance-dialog/acceptance-dialog.ts';
-import type { CalibrationResult } from '../../../fit/calibrate.ts';
 import type { CodeView } from '../code-view/code-view.ts';
 import '../assistant-panel/assistant-panel.ts';
 import type { AssistantPanel, PreviewDetail } from '../assistant-panel/assistant-panel.ts';
+import { nseFromRun } from '../../../assistant/iterate.ts';
 import { proposedChanges } from '../../../model/diff.ts';
 import type { RunSummary } from '../../../assistant/tools.ts';
 import {
@@ -124,6 +139,9 @@ export class StudioPage extends BaseComponent {
   private dirty = false;
   private result: RunResult | null = null;
   private resultModel: StudioModel | null = null;
+  /** Runs an opened capsule recorded (issue #95), kept so a re-export keeps them. */
+  private recorded: RunResult[] = [];
+  private capsuleMeta: CapsuleMeta | undefined;
   /** The last applied calibration and the model it produced (#58). */
   private calibration: { model: StudioModel; result: CalibrationResult } | null = null;
   /** The run in progress: its worker token (0 while starting) and whether Cancel was pressed. */
@@ -202,6 +220,14 @@ export class StudioPage extends BaseComponent {
     this.model = saved.model;
     this.build();
     this.inspector.notes = importNotes(this.modelId);
+    const rec = recordedFor(this.modelId);
+    if (rec) {
+      // An opened capsule shows its latest recorded run, checked against the model on import.
+      this.recorded = rec.runs;
+      this.capsuleMeta = rec.meta;
+      this.result = rec.runs.at(-1) ?? null;
+      this.resultModel = this.result ? saved.model : null;
+    }
     this.update();
     document.title = `${saved.model.metadata.name} · GSSK Studio`;
   }
@@ -386,7 +412,48 @@ export class StudioPage extends BaseComponent {
         label: `Transaction on ${edge.id}`,
       });
     };
-    grid.append(frame, sensor, transaction);
+    // Building blocks (ADR 0017): place a block file as a packed group with fresh ids.
+    const blockFile = el('input', {
+      type: 'file',
+      accept: '.json,application/json',
+      hidden: '',
+      name: 'block-file',
+    }) as HTMLInputElement;
+    blockFile.onchange = async () => {
+      const f = blockFile.files?.[0];
+      blockFile.value = '';
+      if (!f || !this.model) return;
+      try {
+        const { block, notes } = parseBlock(await f.text());
+        const { model, groupId } = placeBlock(
+          this.model,
+          block,
+          this.canvas.centre(),
+          await blockHash(block)
+        );
+        this.commit({
+          model,
+          label: `Place block ${block.name}`,
+          select: { kind: 'group', id: groupId },
+        });
+        toast(`Placed ${block.name} ${block.version}.${notes.length ? ` ${notes.join(' ')}` : ''}`);
+      } catch (err) {
+        toast(`Could not place that block: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    };
+    const blockTool = el(
+      'button',
+      {
+        type: 'button',
+        class: 'boundary-tool',
+        title: 'Place a building block from a .gssk-block.json file, as a packed group.',
+        'aria-label': 'Place block',
+      },
+      icon('block'),
+      el('span', { text: 'Block' })
+    );
+    blockTool.onclick = () => blockFile.click();
+    grid.append(frame, sensor, transaction, blockTool, blockFile);
     // Flow types (FR-EDIT-017): a click places a loose flow; a drop onto a flow sets its type.
     this.flows = new FlowPalette({
       model: () => this.model,
@@ -412,8 +479,12 @@ export class StudioPage extends BaseComponent {
     };
     this.centre = el('div', { class: 'centre' }, this.canvas, frames.results);
     this.assistant.runModel = (m) => this.runSummary(m);
-    this.assistant.runSeries = (m) => this.runFull(m);
+    this.assistant.runSeries = (m) => this.runFor(m);
     this.assistant.calibrate = (m, ids, iterations) => this.calibrateFor(m, ids, iterations);
+    // The iterate loop's fit criteria (issue #60): the kernel's run against each observation series.
+    this.assistant.fitModel = async (m) => nseFromRun(m, await this.runFor(m));
+    this.assistant.forecast = async (m, ids, calibration, options) =>
+      simWorker().forecast(await this.calibrateFor(m, ids, 40, calibration), options);
     // The compiler and script worker load only when the assistant first writes a script.
     this.assistant.runEnergese = async (source, previous) =>
       (await this.lazy(() => import('../../energese-runner.ts'))).runEnergese(source, previous);
@@ -471,8 +542,11 @@ export class StudioPage extends BaseComponent {
       const m = this.resultModel;
       if (!r || !m) return;
       const targets = (e as CustomEvent<string[]>).detail;
-      simWorker()
-        .sensitivity(m, targets)
+      // On the worker pool (#59): one rate per task, the same answer as one worker.
+      import('../../sim-pool.ts')
+        .then(({ simPool }) =>
+          import('../../../sim/pooled.ts').then((p) => p.pooledSensitivity(simPool(), m, targets))
+        )
         .then((data) => this.results.setSensitivity(r, targets, data))
         .catch((err: unknown) =>
           this.results.setSensitivity(r, targets, err instanceof Error ? err.message : String(err))
@@ -483,8 +557,12 @@ export class StudioPage extends BaseComponent {
       const m = this.resultModel;
       if (!r || !m) return;
       this.results.setEnsemble(r, null);
-      simWorker()
-        .ensemble(m, (e as CustomEvent<EnsembleOptions>).detail)
+      const opts = (e as CustomEvent<EnsembleOptions>).detail;
+      // On the worker pool (#59), in seeded chunks: the same band on 1 worker or 8.
+      import('../../sim-pool.ts')
+        .then(({ simPool }) =>
+          import('../../../sim/pooled.ts').then((p) => p.pooledEnsemble(simPool(), m, opts))
+        )
         .then((data) => this.results.setEnsemble(r, data))
         .catch((err: unknown) =>
           this.results.setEnsemble(r, err instanceof Error ? err.message : String(err))
@@ -552,6 +630,33 @@ export class StudioPage extends BaseComponent {
       const bg = getComputedStyle(this.canvas).backgroundColor;
       return diagramSvg(this.canvas.svgElement, m, bg);
     };
+    const capsuleRequest = (): ExportRequest => {
+      const m = this.model;
+      if (!m) throw new Error('No model');
+      let energese: string | undefined;
+      try {
+        energese = toEnergese(m);
+      } catch {
+        energese = undefined;
+      }
+      const current = this.result && !this.changedSinceRun(m) ? [this.result] : [];
+      return {
+        model: m,
+        runs: [...this.recorded, ...current],
+        ...(this.capsuleMeta ? { meta: this.capsuleMeta } : {}),
+        ...(energese !== undefined ? { energese } : {}),
+        diagramSvg: svgText(),
+      };
+    };
+    const cardRuns = () =>
+      this.model && this.result && !this.changedSinceRun(this.model) ? [this.result] : [];
+    const code = () => {
+      try {
+        return this.model ? toEnergese(this.model) : undefined;
+      } catch {
+        return undefined;
+      }
+    };
     const summary = el(
       'summary',
       { class: 'button', title: 'Export the model or the diagram' },
@@ -578,6 +683,63 @@ export class StudioPage extends BaseComponent {
           () => {
             if (this.model)
               downloadText(`${base()}.energese.ts`, toEnergese(this.model), 'text/plain');
+          }
+        ),
+        item(
+          'Capsule (.zip)',
+          'The model, its code, data, runs, figures and fit tables, each file with its SHA-256 (issue #95)',
+          async () => {
+            const n = await downloadCapsuleZip(capsuleRequest());
+            toast(`Capsule exported: ${n} files, each listed with its SHA-256 in capsule.json.`);
+          }
+        ),
+        foldersSupported()
+          ? item(
+              'Capsule (folder)…',
+              'Write the capsule into a folder you choose, one file per part',
+              async () => {
+                if (await saveCapsuleFolder(capsuleRequest()))
+                  toast('Capsule written to the folder.');
+              }
+            )
+          : null,
+        item(
+          'Model card (Markdown)',
+          'What the model is, where every input came from, how well it fits, and its limits (issue #65)',
+          () => (this.model ? downloadCard(this.model, cardRuns(), 'md') : undefined)
+        ),
+        item('Model card (HTML)', 'The model card as a printable page', () =>
+          this.model ? downloadCard(this.model, cardRuns(), 'html') : undefined
+        ),
+        item(
+          'Model card bundle (.zip)',
+          'The model, its card, and its Energese code; observed data left out',
+          () => (this.model ? downloadCardBundle(this.model, cardRuns(), false, code()) : undefined)
+        ),
+        item(
+          'Model card bundle with data (.zip)',
+          'As above, with the observed data: only if you may share it',
+          () => (this.model ? downloadCardBundle(this.model, cardRuns(), true, code()) : undefined)
+        ),
+        item(
+          'Archive to Zenodo…',
+          'Check the model against the archiving rules and see what an upload would publish (issue #69)',
+          async () => {
+            const m = this.model;
+            if (!m) return;
+            const card = await cardFor(m, cardRuns());
+            const files = cardBundle(m, card, {
+              includeData: true,
+              ...(code() ? { energese: code()! } : {}),
+            });
+            const enc = new TextEncoder();
+            archiveDialog().open(
+              archiveEligibility(card, this.issues),
+              publicationList(
+                m,
+                files.map((f) => ({ name: f.name, bytes: enc.encode(f.text ?? '').length }))
+              )
+            );
           }
         ),
         item('Diagram (SVG)', 'The diagram as a vector picture', () =>
@@ -878,7 +1040,8 @@ export class StudioPage extends BaseComponent {
    * A whole run for the assistant (ADR 0016): the same worker and kernel as
    * the Run button, reported by its model hash so a reply can cite it.
    */
-  private async runFull(m: StudioModel): Promise<RunResult> {
+  /** A whole run on the worker, for the assistant. */
+  private async runFor(m: StudioModel) {
     const worker = simWorker();
     const { token } = await worker.begin(m);
     for (;;) {
@@ -889,7 +1052,7 @@ export class StudioPage extends BaseComponent {
   }
 
   private async runSummary(m: StudioModel): Promise<RunSummary> {
-    const r = await this.runFull(m);
+    const r = await this.runFor(m);
     return {
       runId: r.manifest.modelHash.slice(0, 12),
       steps: r.manifest.steps,
@@ -904,9 +1067,14 @@ export class StudioPage extends BaseComponent {
   }
 
   /** Calibration for the assistant (ADR 0016): the same worker and fit as the Calibrate dialog. */
-  private async calibrateFor(m: StudioModel, edgeIds: string[], maxIterations: number) {
+  private async calibrateFor(
+    m: StudioModel,
+    edgeIds: string[],
+    maxIterations: number,
+    options: CalibrationOptions = {}
+  ) {
     const w = simWorker();
-    const token = await w.calibrateBegin(m, edgeIds, maxIterations);
+    const token = await w.calibrateBegin(m, edgeIds, maxIterations, options);
     try {
       for (;;) {
         const p = await w.calibrateAdvance(token, 150);
@@ -1031,8 +1199,17 @@ export class StudioPage extends BaseComponent {
     this.canvas.issues = marks;
     this.canvas.selection = this.selection;
     this.flows.refresh();
-    const shown = this.preview && this.preview.base === m ? this.preview.draft : m;
-    this.canvas.preview = shown === m ? null : proposedChanges(m, shown);
+    const p = this.preview && this.preview.base === m ? this.preview : null;
+    const shown = p ? p.draft : m;
+    this.canvas.preview =
+      !p || shown === m
+        ? null
+        : {
+            ...proposedChanges(m, shown),
+            base: m,
+            ...(p.recent ? { recent: p.recent } : {}),
+            ...(p.highlight ? { highlight: p.highlight } : {}),
+          };
     this.canvas.model = shown;
     if (this.codeView) this.codeView.model = m;
     this.inspector.model = m;
