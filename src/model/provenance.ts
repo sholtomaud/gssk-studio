@@ -16,7 +16,14 @@ import type { ModelEdge, ModelNode, Provenance, StudioModel } from './types.ts';
  */
 export type InputField = 'value' | 'capacity' | 'forcing' | `params.${string}`;
 
-const BY: readonly Provenance['by'][] = ['assistant', 'user', 'calibration', 'data', 'example'];
+const BY: readonly Provenance['by'][] = [
+  'assistant',
+  'user',
+  'calibration',
+  'data',
+  'example',
+  'device',
+];
 
 export function isProvenanceBy(v: unknown): v is Provenance['by'] {
   return BY.includes(v as Provenance['by']);

@@ -1,6 +1,7 @@
 # ADR 0017 — A library of building blocks: reusable, cited, checked, in its own repository
 
-**Status**: proposed (M7b, with M9 and M10)
+**Status**: accepted; the studio's part is built (M7b, issue #15). The library repository, its CI and
+unpacking built-in composites are still to come.
 
 ## Context
 
@@ -121,3 +122,28 @@ step.
 - Source tracking (`_provenance`, shared with ADR 0016) becomes part of the model file. Run
   manifests can then say how much of a result rests on cited data, calibration or assumption.
 - Blocks give the repeatability index (M9) something to index.
+
+## As built (issue #15)
+
+- `src/model/blocks.ts`: the block file (`format: "gssk-block"`, `format_version: 1`), saving a
+  group (`blockFromGroup`), reading a file (`parseBlock`, through the model reader), placing one
+  (`placeBlock`), port checks (`portProblems`, in the model checks), sources (`sourceClass`,
+  `sourceCounts`, `unsourcedInputs`) and the declared trust level (`trustOf`).
+- A parameter's source is a `_provenance` mark (ADR 0016). Cited data is `by: "data"`, with
+  `dataset`, `table`, `series`, `url`, `licence`, or `cite` for a published value; calibration is
+  `by: "calibration"`; anything else (the assistant's, a person's, a synthetic example's) is an
+  assumption. A sink's starting level needs no source. Every run's manifest counts them
+  (`inputSources`).
+- A block that reads a symbol outside its group (a control, a numerator, a price) cannot be saved:
+  a block must stand alone. Flows across the group's edge are not part of the block; the symbols
+  they reach become its ports, with the flow's carrier.
+- A carrier that the model already has under the same id with a different definition comes in
+  renamed (`water_2`), so placing never changes what an existing flow carries.
+- A flow into a placed block that reaches a symbol which is not a port is a warning; one whose
+  carrier is not the port's is an error that blocks fitting, as unit errors do (ADR 0022).
+- `unchecked` is the level below `structural`. A review counts only on a block whose checks
+  reached `fitted`. `src/sim/block-check.ts` earns the levels on the pinned kernel, and
+  `node scripts/check-block.ts [--stamp] <files>` is what the library's CI runs: it fails a block
+  with an unsourced input, a test that misses its fitness, or a declared level it does not reach.
+- A block saved from observations gets one test, `observed`, at NSE ≥ 0 (better than the
+  observed mean), the least a fitted block must show; a library block states its own.

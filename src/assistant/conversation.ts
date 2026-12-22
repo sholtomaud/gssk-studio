@@ -16,8 +16,9 @@ import {
   modelBrief,
   placeUnplaced,
   symbolCatalogue,
-  TOOLS,
+  CHAT_TOOLS,
   type ToolContext,
+  type ToolSpec,
 } from './tools.ts';
 import { proposedChanges, type ProposedChanges } from '../model/diff.ts';
 import type { StudioModel } from '../model/types.ts';
@@ -90,6 +91,8 @@ export async function runTurn(opts: {
   history: Turn[];
   userText: string;
   ctx: ToolContext;
+  /** The tools offered, all of the chat's by default; a call to any other is refused. */
+  tools?: readonly ToolSpec[];
   onStep?: (text: string) => void;
   /** After each tool call that changed the draft: the draft as it now stands, to draw live. */
   onDraft?: (draft: StudioModel) => void;
@@ -99,6 +102,7 @@ export async function runTurn(opts: {
   onActivity?: (step: Activity) => void;
 }): Promise<TurnOutcome> {
   const { cfg, key, gate, history, ctx } = opts;
+  const tools = opts.tools ?? CHAT_TOOLS;
   // The model as it is, so the reply is about it; the person's words follow.
   history.push({
     role: 'user',
@@ -110,7 +114,7 @@ export async function runTurn(opts: {
   let model = cfg.model;
   const stream = !!opts.onText;
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    const req = chatRequest(cfg, { system: SYSTEM_PROMPT, turns: history, tools: TOOLS, stream });
+    const req = chatRequest(cfg, { system: SYSTEM_PROMPT, turns: history, tools, stream });
     const reader = streamReader(cfg);
     let first = true;
     // Each call runs as soon as its arguments are complete in the stream (issue #57), one
@@ -118,7 +122,7 @@ export async function runTurn(opts: {
     const ran: { id: string; name: string; result: Promise<ToolOutcome> }[] = [];
     let chain: Promise<unknown> = Promise.resolve();
     const start = (call: { id: string; name: string; input: Record<string, unknown> }) => {
-      const result = chain.then(() => runCall(ctx, call, opts));
+      const result = chain.then(() => runCall(ctx, call, tools, opts));
       chain = result.catch(() => {});
       ran.push({ id: call.id, name: call.name, result });
     };
@@ -194,9 +198,12 @@ type Watchers = {
 async function runCall(
   ctx: ToolContext,
   call: { name: string; input: Record<string, unknown> },
+  tools: readonly ToolSpec[],
   w: Watchers
 ): Promise<ToolOutcome> {
   w.onStep?.(call.name);
+  if (!tools.some((t) => t.name === call.name))
+    return { ok: false, content: JSON.stringify({ error: `There is no tool “${call.name}”.` }) };
   const was = ctx.draft;
   const lines = ctx.steps.length;
   const r = await callTool(ctx, call.name, call.input);

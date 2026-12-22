@@ -1,0 +1,285 @@
+{
+  "format": "gssk-block",
+  "format_version": 1,
+  "id": "physio/metabolism/glucose-minimal-model",
+  "version": "0.1.0",
+  "name": "Glucose–insulin minimal model",
+  "description": "Plasma glucose returns to its basal level by its own effectiveness (p1) and by remote insulin action X, which builds up while insulin is above basal. Model time is minutes; glucose in mg/dL, insulin in µU/mL.",
+  "references": [
+    "Bergman RN, Ider YZ, Bowden CR, Cobelli C (1979). Quantitative estimation of insulin sensitivity. Am J Physiol 236(6):E667–E677.",
+    "Bergman RN, Phillips LS, Cobelli C (1981). Physiologic evaluation of factors controlling glucose tolerance in man. J Clin Invest 68(6):1456–1467."
+  ],
+  "population": "Dogs (1979) and healthy adults in intravenous glucose tolerance tests (1981); not people with diabetes on treatment, and not meals or continuous glucose data without recalibration.",
+  "time_unit": "min",
+  "config": {
+    "t_start": 0,
+    "t_end": 180,
+    "dt": 0.05,
+    "method": "rk4"
+  },
+  "nodes": [
+    {
+      "id": "basal",
+      "type": "constant",
+      "value": 90,
+      "visual": {
+        "x": 0,
+        "y": 0,
+        "label": "Basal glucose"
+      }
+    },
+    {
+      "id": "glucose",
+      "type": "storage",
+      "value": 280,
+      "visual": {
+        "x": 260,
+        "y": 0,
+        "label": "Plasma glucose"
+      }
+    },
+    {
+      "id": "used",
+      "type": "sink",
+      "value": 0,
+      "visual": {
+        "x": 520,
+        "y": 0,
+        "label": "Glucose taken up"
+      }
+    },
+    {
+      "id": "insulin",
+      "type": "source",
+      "value": 7,
+      "visual": {
+        "x": 0,
+        "y": 240,
+        "label": "Plasma insulin"
+      }
+    },
+    {
+      "id": "basal_insulin",
+      "type": "constant",
+      "value": 7,
+      "visual": {
+        "x": 0,
+        "y": 400,
+        "label": "Basal insulin"
+      }
+    },
+    {
+      "id": "action",
+      "type": "storage",
+      "value": 0,
+      "visual": {
+        "x": 260,
+        "y": 240,
+        "label": "Insulin action X"
+      }
+    },
+    {
+      "id": "cleared",
+      "type": "sink",
+      "value": 0,
+      "visual": {
+        "x": 520,
+        "y": 240,
+        "label": "Action cleared"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "return",
+      "origin": "basal",
+      "target": "glucose",
+      "logic": "linear",
+      "params": {
+        "k": 0.03
+      }
+    },
+    {
+      "id": "effectiveness",
+      "origin": "glucose",
+      "target": "used",
+      "logic": "linear",
+      "params": {
+        "k": 0.03
+      }
+    },
+    {
+      "id": "insulin_uptake",
+      "origin": "glucose",
+      "target": "used",
+      "logic": "interaction",
+      "params": {
+        "k": 1,
+        "control_node": "action"
+      }
+    },
+    {
+      "id": "act",
+      "origin": "insulin",
+      "target": "action",
+      "logic": "subtract",
+      "params": {
+        "k": 0.00001,
+        "control_node": "basal_insulin"
+      }
+    },
+    {
+      "id": "clear",
+      "origin": "action",
+      "target": "cleared",
+      "logic": "linear",
+      "params": {
+        "k": 0.02
+      }
+    }
+  ],
+  "ports": [
+    {
+      "node": "glucose",
+      "label": "Plasma glucose",
+      "direction": "both"
+    },
+    {
+      "node": "insulin",
+      "label": "Plasma insulin",
+      "direction": "out"
+    }
+  ],
+  "provenance": {
+    "node:basal:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Bergman et al. 1981, fasting glucose of healthy adults"
+    },
+    "node:glucose:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "A synthetic test: glucose raised by an intravenous bolus."
+    },
+    "node:insulin:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Bergman et al. 1981, fasting insulin of healthy adults"
+    },
+    "node:basal_insulin:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Bergman et al. 1981, fasting insulin of healthy adults"
+    },
+    "node:action:value": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "No insulin action above basal at the start."
+    },
+    "edge:return:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Bergman et al. 1981, glucose effectiveness p1"
+    },
+    "edge:effectiveness:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Bergman et al. 1981, glucose effectiveness p1 (equal to the return’s)"
+    },
+    "edge:insulin_uptake:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "The model’s X·G term: k = 1."
+    },
+    "edge:act:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Bergman et al. 1981, p3 (insulin sensitivity is p3/p2)"
+    },
+    "edge:clear:params.k": {
+      "by": "user",
+      "at": "2026-12-21T00:00:00.000Z",
+      "why": "Typical magnitude for this model; not yet checked against the source table.",
+      "cite": "Bergman et al. 1981, p2"
+    }
+  },
+  "measures": [
+    {
+      "column": "glucose_mg_dL",
+      "target": "glucose",
+      "unit": "mg/dL",
+      "label": "Plasma or interstitial glucose"
+    },
+    {
+      "column": "insulin_uU_mL",
+      "target": "node:insulin:forcing",
+      "unit": "u[IU]/mL",
+      "label": "Plasma insulin"
+    }
+  ],
+  "tests": [
+    {
+      "id": "basal-insulin",
+      "label": "Glucose falls back with insulin at basal",
+      "source": "Closed form of the model with I = Ib: X = 0, G = Gb + (G0 − Gb)·e^(−p1·t).",
+      "observations": [
+        {
+          "target": "glucose",
+          "times": [
+            0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180
+          ],
+          "values": [
+            280, 230.7554619295264, 194.27421085786503, 167.24823535071386, 147.22690026331838,
+            132.39473042820168, 121.40678876210144, 113.26672136806656, 107.23641112498838,
+            102.76904742055245, 99.45954298989415, 97.0078018062356, 95.19150726498559,
+            93.84596317470283, 92.84915959589077, 92.11070934226603, 91.5636519393138,
+            91.15838184744797, 90.8581503790964
+          ],
+          "unit": "mg/dL"
+        }
+      ],
+      "fitness": {
+        "stat": "rmse",
+        "max": 0.01
+      }
+    },
+    {
+      "id": "insulin-action",
+      "label": "Insulin action under a step in insulin",
+      "source": "Closed form of the model: X = (p3·ΔI/p2)·(1 − e^(−p2·t)).",
+      "forcing": {
+        "node:insulin": {
+          "waveform": "step",
+          "t_on": 0,
+          "v0": 57,
+          "v1": 57
+        }
+      },
+      "observations": [
+        {
+          "target": "action",
+          "times": [
+            0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180
+          ],
+          "values": [
+            0, 0.004531731173050455, 0.008241998849109018, 0.011279709097649339,
+            0.013766775897069462, 0.01580301397071394, 0.017470144702194948, 0.01883507590145984,
+            0.019952587050133617, 0.020867527794460338, 0.021616617919084685, 0.022229921040941653,
+            0.02273205116776469, 0.023143160544641654, 0.023479748434369552, 0.023755323290803404,
+            0.023980944900540847, 0.02416566825099185, 0.02431690693881769
+          ]
+        }
+      ],
+      "fitness": {
+        "stat": "rmse",
+        "max": 0.000001
+      }
+    }
+  ]
+}

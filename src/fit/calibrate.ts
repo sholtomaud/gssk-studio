@@ -76,6 +76,12 @@ export interface SeriesFit {
 export interface CalibrationOptions {
   /** Leave observations at or after this time out of the fit, and validate on them. */
   holdoutFrom?: number;
+  /**
+   * Start the search from these values (by parameter key) instead of the
+   * model's own (#59, multi-start). "Before" in the result still means the
+   * model as given.
+   */
+  start?: Record<string, number>;
 }
 
 export interface CalibrationResult {
@@ -184,6 +190,9 @@ export class CalibrationSession {
   private readonly targets: string[];
   private readonly sse0: number;
   private readonly holdoutFrom: number | undefined;
+  private readonly residualFn: (theta: readonly number[]) => number[];
+  /** Each compared series' spread, the scale its residuals are divided by. */
+  readonly seriesScales: { obsId: string; target: string; scale: number }[];
 
   /**
    * `specs` names what to fit: an edge id (its rate, as before issue #32) or
@@ -261,12 +270,60 @@ export class CalibrationSession {
       // A diverged run must not look like a good fit.
       return out.map((v) => (Number.isFinite(v) ? v : 1e6));
     };
-    this.lm = new LevenbergMarquardt(
-      residuals,
-      this.params.map((p, i) => this.transforms[i]!.toTheta(clamp(p, this.before[i]!))),
-      { maxIterations }
+    this.residualFn = residuals;
+    this.seriesScales = this.obs.map((o, j) => ({
+      obsId: o.id,
+      target: o.target as string,
+      scale: scales[j] ?? 1,
+    }));
+    const theta0 = this.params.map((p, i) =>
+      this.transforms[i]!.toTheta(clamp(p, this.before[i]!))
     );
-    this.sse0 = this.lm.state.sse;
+    const start = options.start;
+    const startTheta = start
+      ? this.params.map((p, i) => {
+          const v = start[p.key];
+          return v === undefined || !Number.isFinite(v)
+            ? (theta0[i] ?? 0)
+            : this.transforms[i]!.toTheta(clamp(p, v));
+        })
+      : theta0;
+    this.lm = new LevenbergMarquardt(residuals, startTheta, { maxIterations });
+    this.sse0 =
+      startTheta === theta0 ? this.lm.state.sse : residuals(theta0).reduce((a, v) => a + v * v, 0);
+  }
+
+  /** The parameters being fitted, resolved (scale, bounds). */
+  get fitParams(): readonly FitParam[] {
+    return this.params;
+  }
+
+  /** Their values in the model as given. */
+  get startValues(): number[] {
+    return [...this.before];
+  }
+
+  /** The observations compared, in the model's units, and the hold-out time. */
+  get observations(): { obs: NonNullable<StudioModel['_observations']>; holdoutFrom?: number } {
+    return {
+      obs: this.obs,
+      ...(this.holdoutFrom !== undefined ? { holdoutFrom: this.holdoutFrom } : {}),
+    };
+  }
+
+  /**
+   * Scaled residuals of the fitted observations at these values (one kernel
+   * run), for a likelihood (#66). A diverged run gives residuals of 10⁶.
+   */
+  residualsFor(values: readonly number[]): number[] {
+    return this.residualFn(
+      this.params.map((p, i) => this.transforms[i]!.toTheta(clamp(p, values[i] ?? NaN)))
+    );
+  }
+
+  /** The model with these values set (unrounded beyond 12 figures). */
+  modelWith(values: readonly number[]): StudioModel {
+    return this.withValues(values);
   }
 
   /** The values θ stands for, each clamped to its bounds. */

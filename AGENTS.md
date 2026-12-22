@@ -12,7 +12,8 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
    The build's CSP `connect-src` is `'self'` plus the assistant's providers in
    `ALLOWED_ORIGINS` (`src/assistant/egress.ts`, ADR 0016): the assistant's providers and the
    data sources' origins (ADR 0040), each called only after the person turns it on and agrees
-   to each call. E2e tests assert the list, and that nothing leaves
+   to each call; and devices on the local network by `.local` name (`DEVICE_ORIGINS` in
+   `src/devices/websocket.ts`, ADR 0033), reached only from a click. E2e tests assert the list, and that nothing leaves
    the origin otherwise.
 3. **GSSK is pinned and unmodified** (NFR-KER-001). Never edit `vendor/gssk/`. Upgrade with
    `npm run gssk:update -- <dist-commit>` in its own PR.
@@ -32,6 +33,7 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
 | `src/model/`          | The model document: types, symbol catalogue, edit operations, checks, history, import/export, kernel JSON, examples.                            |
 | `src/code/`           | The code view's DOM-free parts: the virtual project, the SDK's declaration files, diagnostics, module linking, running a script (ADR 0013).     |
 | `src/sdk/`            | `gssk/`, the domain-neutral model builder; `energese/`, Odum's symbols as constructs, and code generation (ADR 0012). Never imports `src/app/`. |
+| `src/measure/`        | Measurement methods: raw readings, their units and uncertainty, and the transform to a model quantity (ADR 0041).                               |
 | `src/diagram/`        | Odum symbols as SVG and the geometry of anchors and Bézier flows.                                                                               |
 | `src/data/`           | Data sources (ADR 0040): the registry, adapters, the data egress gate, series checks and the cache logic.                                       |
 | `src/sim/`            | `gssk.ts`, the only code that touches WASM memory; `run.ts`, a whole run with sampling, manifest and diagnostics.                               |
@@ -48,6 +50,7 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
 | `tests/e2e`           | Playwright against the production build, served the way GitHub Pages serves it.                                                                 |
 | `tests/fixtures`      | Synthetic model files.                                                                                                                          |
 | `tests/bench`         | The assistant's benchmark tasks (issue #61): replayed in `tests/kernel/bench.test.ts`, run live with `scripts/bench.ts`.                        |
+| `blocks/`             | Building block files (ADR 0017), each folder with the script that builds it; checked by `scripts/check-block.ts`.                               |
 | `scripts/`            | GSSK verify and update, bundle size, the Pages-like static server.                                                                              |
 | `docs/adr/`           | Architecture decisions.                                                                                                                         |
 | `docs/kernel/`        | Kernel feature specs (SPEC §17) for the GSSK kernel to implement.                                                                               |

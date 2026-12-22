@@ -72,6 +72,32 @@ that does not, the choices are, in order:
 There is no "custom URL" source beyond localhost: a remote URL the person types could not pass
 the CSP anyway, and would make the CSP list meaningless.
 
+### The first keyless sources (issue #55)
+
+Each was checked from outside the browser in December 2026 by sending a request with an
+`Origin` header and reading the answer's `Access-Control-Allow-Origin`:
+
+| Source                                     | Origin                                            | CORS        | How it is handled                                        |
+| ------------------------------------------ | ------------------------------------------------- | ----------- | -------------------------------------------------------- |
+| Environment Agency flood monitoring        | `https://environment.data.gov.uk`                 | `*`         | Shipped (`uk-ea`). OGL v3.0, about the last four weeks.  |
+| USGS Water Data (OGC API v1)               | `https://api.waterdata.usgs.gov`                  | `*`         | Shipped (`usgs`). Public domain; daily values.           |
+| CoinGecko keyless public API               | `https://api.coingecko.com`                       | `*`         | Shipped (`coingecko`). About 5 calls/min, 365 days.      |
+| Queensland WMIP (Hydstra `webservice.exe`) | `https://water-monitoring.information.qld.gov.au` | none        | Not shipped: through the local data server, or a file.   |
+| Binance public market data                 | `https://api.binance.com`                         | not checked | Refused from the checking location (HTTP 451); left out. |
+
+- **Units.** Each adapter maps the source's units to UCUM and offers only series whose unit it
+  can read: the Environment Agency's heights above a datum (`mAOD`, `mASD`) are metres; USGS
+  cubic feet per second, feet and inches are `[cft_i]/s`, `[ft_i]` and `[in_i]`, which the unit
+  reader now knows. A price is in an ISO 4217 currency, which a series may carry as its unit.
+- **Steps.** A coarser step than the source's own is made in the app (`resample`, UTC buckets):
+  the sum of each bucket for totals (rainfall, a daily-sum statistic), the mean otherwise.
+- **Paging.** USGS answers in pages; the adapter follows at most five `next` links, each through
+  the gate, and refuses a link to another origin. The provenance keeps each page's hash.
+- **Queensland.** Its Hydstra web service answers plain JSON but sends no CORS header, so a
+  browser cannot read it. Its catchment data (rainfall, levels, flows, storage volumes) reaches
+  the studio through the local data server, which can call it from the person's own computer,
+  or through a downloaded file. A small bridge that speaks the local protocol is a follow-up.
+
 ### Cache
 
 Fetched series go to IndexedDB (store `series`, schema version 2, NFR-STO-001), keyed by
@@ -90,5 +116,6 @@ shared-origin risk of issue #107). None ship yet.
 - The CSP grows with each source, and `tests/e2e/privacy.spec.ts` lists it exactly, so each
   source's origins are approved twice in review: in its descriptor and in that test (which is
   sealed, so its change carries the maintainer's `allow-test-change` label).
-- With only the local server, the CSP is unchanged: localhost was already on it.
+- With only the local server the CSP was unchanged (localhost was already on it); the keyless
+  sources add three origins.
 - Sources that refuse CORS are reached by a file import or the local server, never directly.

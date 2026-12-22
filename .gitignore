@@ -15,3 +15,4 @@ vite.config.ts.timestamp-*
 # Assistant benchmark reports (scripts/bench.ts, issue #61)
 /bench-*.json
 /bench-*.md
+verification-report/

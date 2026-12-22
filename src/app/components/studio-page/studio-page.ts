@@ -21,6 +21,7 @@ import {
   type Selection,
 } from '../../../model/ops.ts';
 import { revealNode } from '../../../model/groups.ts';
+import { blockHash, parseBlock, placeBlock } from '../../../model/blocks.ts';
 import { toggleTransaction, transactionOf } from '../../../model/transactions.ts';
 import { canonicalJson, toKernelModel } from '../../../model/kernel-json.ts';
 import { reconcileMarks } from '../../../model/provenance.ts';
@@ -68,8 +69,10 @@ import type { ResultsPanel } from '../results-panel/results-panel.ts';
 import '../diagram-canvas/diagram-canvas.ts';
 import '../inspector-panel/inspector-panel.ts';
 import '../results-panel/results-panel.ts';
+import type { CalibrationOptions, CalibrationResult } from '../../../fit/calibrate.ts';
 import '../calibrate-dialog/calibrate-dialog.ts';
 import type { CalibrateDialog } from '../calibrate-dialog/calibrate-dialog.ts';
+import type { AcceptanceDialog } from '../acceptance-dialog/acceptance-dialog.ts';
 import type { CodeView } from '../code-view/code-view.ts';
 import type { WritePane } from '../write-pane/write-pane.ts';
 import '../assistant-panel/assistant-panel.ts';
@@ -142,6 +145,8 @@ export class StudioPage extends BaseComponent {
   /** Runs an opened capsule recorded (issue #95), kept so a re-export keeps them. */
   private recorded: RunResult[] = [];
   private capsuleMeta: CapsuleMeta | undefined;
+  /** The last applied calibration and the model it produced (#58). */
+  private calibration: { model: StudioModel; result: CalibrationResult } | null = null;
   /** The run in progress: its worker token (0 while starting) and whether Cancel was pressed. */
   private running: { token: number; cancelled: boolean } | null = null;
 
@@ -421,7 +426,48 @@ export class StudioPage extends BaseComponent {
         label: `Transaction on ${edge.id}`,
       });
     };
-    grid.append(frame, sensor, transaction);
+    // Building blocks (ADR 0017): place a block file as a packed group with fresh ids.
+    const blockFile = el('input', {
+      type: 'file',
+      accept: '.json,application/json',
+      hidden: '',
+      name: 'block-file',
+    }) as HTMLInputElement;
+    blockFile.onchange = async () => {
+      const f = blockFile.files?.[0];
+      blockFile.value = '';
+      if (!f || !this.model) return;
+      try {
+        const { block, notes } = parseBlock(await f.text());
+        const { model, groupId } = placeBlock(
+          this.model,
+          block,
+          this.canvas.centre(),
+          await blockHash(block)
+        );
+        this.commit({
+          model,
+          label: `Place block ${block.name}`,
+          select: { kind: 'group', id: groupId },
+        });
+        toast(`Placed ${block.name} ${block.version}.${notes.length ? ` ${notes.join(' ')}` : ''}`);
+      } catch (err) {
+        toast(`Could not place that block: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    };
+    const blockTool = el(
+      'button',
+      {
+        type: 'button',
+        class: 'boundary-tool',
+        title: 'Place a building block from a .gssk-block.json file, as a packed group.',
+        'aria-label': 'Place block',
+      },
+      icon('block'),
+      el('span', { text: 'Block' })
+    );
+    blockTool.onclick = () => blockFile.click();
+    grid.append(frame, sensor, transaction, blockTool, blockFile);
     // Flow types (FR-EDIT-017): a click places a loose flow; a drop onto a flow sets its type.
     this.flows = new FlowPalette({
       model: () => this.model,
@@ -447,9 +493,12 @@ export class StudioPage extends BaseComponent {
     };
     this.centre = el('div', { class: 'centre' }, this.canvas, frames.results);
     this.assistant.runModel = (m) => this.runSummary(m);
+    this.assistant.runSeries = (m) => this.runFor(m);
     this.assistant.calibrate = (m, ids, iterations) => this.calibrateFor(m, ids, iterations);
     // The iterate loop's fit criteria (issue #60): the kernel's run against each observation series.
     this.assistant.fitModel = async (m) => nseFromRun(m, await this.runFor(m));
+    this.assistant.forecast = async (m, ids, calibration, options) =>
+      simWorker().forecast(await this.calibrateFor(m, ids, 40, calibration), options);
     // The compiler and script worker load only when the assistant first writes a script.
     this.assistant.runEnergese = async (source, previous) =>
       (await this.lazy(() => import('../../energese-runner.ts'))).runEnergese(source, previous);
@@ -487,7 +536,13 @@ export class StudioPage extends BaseComponent {
         this.select((e as CustomEvent<Selection>).detail)
       );
     }
+    // The results panel's Metrics view defines metrics on the model (issue #67).
+    this.results.addEventListener('diagram-edit', (e) => {
+      e.stopPropagation();
+      this.commit((e as CustomEvent<EditDetail>).detail);
+    });
     this.addEventListener('calibrate-request', () => this.openCalibration());
+    this.addEventListener('acceptance-request', () => void this.openAcceptance());
     // A fix offered by the results' solver note (issue #36): an undoable edit, then a run.
     this.results.addEventListener('run-fix', (e) => {
       const m = this.model;
@@ -506,8 +561,11 @@ export class StudioPage extends BaseComponent {
       const m = this.resultModel;
       if (!r || !m) return;
       const targets = (e as CustomEvent<string[]>).detail;
-      simWorker()
-        .sensitivity(m, targets)
+      // On the worker pool (#59): one rate per task, the same answer as one worker.
+      import('../../sim-pool.ts')
+        .then(({ simPool }) =>
+          import('../../../sim/pooled.ts').then((p) => p.pooledSensitivity(simPool(), m, targets))
+        )
         .then((data) => this.results.setSensitivity(r, targets, data))
         .catch((err: unknown) =>
           this.results.setSensitivity(r, targets, err instanceof Error ? err.message : String(err))
@@ -518,8 +576,12 @@ export class StudioPage extends BaseComponent {
       const m = this.resultModel;
       if (!r || !m) return;
       this.results.setEnsemble(r, null);
-      simWorker()
-        .ensemble(m, (e as CustomEvent<EnsembleOptions>).detail)
+      const opts = (e as CustomEvent<EnsembleOptions>).detail;
+      // On the worker pool (#59), in seeded chunks: the same band on 1 worker or 8.
+      import('../../sim-pool.ts')
+        .then(({ simPool }) =>
+          import('../../../sim/pooled.ts').then((p) => p.pooledEnsemble(simPool(), m, opts))
+        )
         .then((data) => this.results.setEnsemble(r, data))
         .catch((err: unknown) =>
           this.results.setEnsemble(r, err instanceof Error ? err.message : String(err))
@@ -724,13 +786,55 @@ export class StudioPage extends BaseComponent {
       dlg = document.createElement('calibrate-dialog') as CalibrateDialog;
       this.append(dlg);
     }
-    dlg.onApply = (model, onlyRates) => {
+    dlg.onApply = (model, onlyRates, result) => {
       this.commit({ model, label: 'Calibrate', by: 'calibration' });
+      // Kept for the acceptance criteria on identifiability and parsimony (#58).
+      this.calibration = result ? { model, result } : null;
       toast(
         `Calibrated ${onlyRates ? 'rates' : 'values'} applied. Run to see the new fit; undo to go back.`
       );
     };
     dlg.open(m);
+  }
+
+  /**
+   * The acceptance criteria (#58, ADR 0037), evaluated against the current run
+   * and the last applied calibration while that is still the model's.
+   */
+  private async openAcceptance(): Promise<void> {
+    const m = this.model;
+    if (!m) return;
+    await import('../acceptance-dialog/acceptance-dialog.ts');
+    let dlg = this.querySelector<AcceptanceDialog>('acceptance-dialog');
+    if (!dlg) {
+      dlg = document.createElement('acceptance-dialog') as AcceptanceDialog;
+      this.append(dlg);
+    }
+    dlg.onChange = (model, label) => this.commit({ model, label });
+    dlg.open(m, this.acceptanceRun(), this.acceptanceCalibration());
+  }
+
+  /** The run the criteria are judged on: only one made from the current model. */
+  private acceptanceRun(): RunResult | null {
+    const m = this.model;
+    const r = this.result;
+    if (!m || !r || !this.resultModel) return null;
+    return this.changedSinceRun(m) ? null : r;
+  }
+
+  private acceptanceCalibration(): CalibrationResult | null {
+    const c = this.calibration;
+    if (!c || !this.model) return null;
+    const same =
+      c.model === this.model ||
+      canonicalJson(toKernelModel(c.model)) === canonicalJson(toKernelModel(this.model));
+    return same ? c.result : null;
+  }
+
+  private refreshAcceptance(): void {
+    const dlg = this.querySelector<AcceptanceDialog>('acceptance-dialog');
+    if (dlg?.isOpen && this.model)
+      dlg.update(this.model, this.acceptanceRun(), this.acceptanceCalibration());
   }
 
   // ---- panels (issue #27) ---------------------------------------------------
@@ -982,9 +1086,14 @@ export class StudioPage extends BaseComponent {
   }
 
   /** Calibration for the assistant (ADR 0016): the same worker and fit as the Calibrate dialog. */
-  private async calibrateFor(m: StudioModel, edgeIds: string[], maxIterations: number) {
+  private async calibrateFor(
+    m: StudioModel,
+    edgeIds: string[],
+    maxIterations: number,
+    options: CalibrationOptions = {}
+  ) {
     const w = simWorker();
-    const token = await w.calibrateBegin(m, edgeIds, maxIterations);
+    const token = await w.calibrateBegin(m, edgeIds, maxIterations, options);
     try {
       for (;;) {
         const p = await w.calibrateAdvance(token, 150);
@@ -1167,6 +1276,7 @@ export class StudioPage extends BaseComponent {
           : { state: 'idle' },
       fileNameFor(m).replace(/\.gssk\.json$/, '')
     );
+    this.refreshAcceptance();
   }
 
   /** Has the model the kernel sees changed since the run? Layout and packing do not count. */
