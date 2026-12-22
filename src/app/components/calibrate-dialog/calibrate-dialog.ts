@@ -13,6 +13,7 @@
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
 import type { CalibrationOptions, CalibrationResult } from '../../../fit/calibrate.ts';
+import type { IdentifiabilityReport } from '../../../fit/identifiability.ts';
 import {
   candidateParams,
   getParam,
@@ -180,7 +181,7 @@ export class CalibrateDialog extends BaseComponent {
     });
     const start = el('button', { type: 'button', class: 'primary' }, icon('play'), 'Calibrate');
     const compared = (m._observations ?? []).filter((o) => o.target).length;
-    start.onclick = () => {
+    const readSpecs = (): FitParamSpec[] => {
       const num = (name: string) => {
         const v = this.body.querySelector<HTMLInputElement>(
           `input[name="${CSS.escape(name)}"]`
@@ -189,7 +190,7 @@ export class CalibrateDialog extends BaseComponent {
           ? undefined
           : Number(v);
       };
-      const specs: FitParamSpec[] = [
+      return [
         ...this.body.querySelectorAll<HTMLInputElement>(
           'input[name="rate"]:checked, input[name="param"]:checked'
         ),
@@ -200,7 +201,32 @@ export class CalibrateDialog extends BaseComponent {
         if (b.name === 'rate' && lo === undefined && hi === undefined) return b.value;
         return { key, ...(lo !== undefined ? { lo } : {}), ...(hi !== undefined ? { hi } : {}) };
       });
-      const h = num('holdout');
+    };
+    const screenOut = el('div', { class: 'identifiability', 'aria-live': 'polite' });
+    const check = el('button', { type: 'button', name: 'screen', text: 'Check identifiability' });
+    check.onclick = async () => {
+      const specs = readSpecs();
+      if (!specs.length) return;
+      const h = this.numberIn('holdout');
+      screenOut.replaceChildren(
+        el('p', { class: 'note', text: 'Checking: one kernel run per chosen value…' })
+      );
+      try {
+        const r = await simWorker().calibrateScreen(
+          m,
+          specs,
+          h === undefined ? {} : { holdoutFrom: h }
+        );
+        screenOut.replaceChildren(...this.identifiability(r));
+      } catch (err) {
+        screenOut.replaceChildren(
+          el('p', { class: 'flag', text: err instanceof Error ? err.message : String(err) })
+        );
+      }
+    };
+    start.onclick = () => {
+      const specs = readSpecs();
+      const h = this.numberIn('holdout');
       void this.calibrate(
         specs,
         Math.max(1, Math.min(500, Number(iters.value) || 40)),
@@ -226,8 +252,10 @@ export class CalibrateDialog extends BaseComponent {
         el('label', { class: 'field' }, 'Max iterations', iters),
         el('label', { class: 'field' }, 'Hold out from t =', holdout),
         el('span', { class: 'spacer' }),
+        check,
         start
       ),
+      screenOut,
       el('p', {
         class: 'note',
         text: 'Fewer values calibrate faster and more reliably. Rates, periods and capacities stay positive (fitted on a log scale); min and max clamp any value. A hold-out time leaves the observations from then on out of the fit and checks the result against them. Nothing changes until you apply the result.',
@@ -440,6 +468,78 @@ export class CalibrateDialog extends BaseComponent {
     }
   }
 
+  /**
+   * What the data can and cannot pin down (#63): the flags, plain advice, and
+   * after a fit a Profile button for each flagged value.
+   */
+  private identifiability(r: IdentifiabilityReport, fit?: CalibrationResult): HTMLElement[] {
+    const heading = el('h3', {
+      text:
+        r.stage === 'before'
+          ? 'What the data can pin down (at the starting values)'
+          : 'What the data pinned down',
+    });
+    if (!r.flags.length)
+      return [
+        heading,
+        el('p', {
+          class: 'note',
+          'data-identifiable': '',
+          text: `Every chosen value is informed by the observations, and none can be traded for another (condition number ${formatNumber(r.condition)}).`,
+        }),
+      ];
+    const items = r.flags.map((f, i) => {
+      const li = el(
+        'li',
+        { 'data-flag': f.kind, 'data-keys': f.keys.join(' ') },
+        el('span', {
+          text: r.advice[i] ?? f.message,
+        })
+      );
+      if (fit) {
+        const m = fit.model;
+        const specs = (fit.params ?? []).map((p) => p.key);
+        for (const key of f.keys) {
+          const label = fit.params?.find((p) => p.key === key)?.label ?? key;
+          const b = el('button', {
+            type: 'button',
+            name: 'profile',
+            value: key,
+            text: `Profile ${label}`,
+          });
+          const out = el('span', { class: 'profile', 'aria-live': 'polite' });
+          b.onclick = async () => {
+            b.disabled = true;
+            out.textContent = ' Profiling: a refit of the others at each of 9 values…';
+            try {
+              const p = await simWorker().profile(
+                m,
+                specs,
+                key,
+                fit.holdoutFrom === undefined ? {} : { holdoutFrom: fit.holdoutFrom }
+              );
+              out.textContent = p.flat
+                ? ` Flat: from ${formatNumber(p.points[0]!.value)} to ${formatNumber(p.points[p.points.length - 1]!.value)} the misfit barely changes, so the data do not bound ${label}.`
+                : ` 95 % profile interval ${p.interval[0] === null ? 'unbounded' : formatNumber(p.interval[0])} – ${p.interval[1] === null ? 'unbounded' : formatNumber(p.interval[1])}${p.bounded.lo && p.bounded.hi ? '' : ': only one side is bounded'} (${p.runs} kernel runs).`;
+              out.dataset.profile = p.flat
+                ? 'flat'
+                : p.bounded.lo && p.bounded.hi
+                  ? 'bounded'
+                  : 'one-sided';
+            } catch (err) {
+              out.textContent = ` ${err instanceof Error ? err.message : String(err)}`;
+            } finally {
+              b.disabled = false;
+            }
+          };
+          li.append(' ', b, out);
+        }
+      }
+      return li;
+    });
+    return [heading, el('ul', { class: 'flags', 'aria-label': 'Identifiability flags' }, ...items)];
+  }
+
   /** Model comparison and the assumptions behind the numbers (#45, ADR 0020). */
   private comparison(r: CalibrationResult): HTMLElement[] {
     const out: HTMLElement[] = [];
@@ -583,6 +683,7 @@ export class CalibrateDialog extends BaseComponent {
         el('tbody', {}, ...fitRows)
       ),
       ...this.holdout(r),
+      ...(r.identifiability ? this.identifiability(r.identifiability, r) : []),
       el('p', {
         class: 'note',
         text: 'Standard errors are linearised at the optimum (σ²(JᵀJ)⁻¹, on the log scale for rates and other positive values, the value’s own scale otherwise) and assume independent errors; read them as indicative. A dash means they cannot be estimated: too few observations, or a value the data do not inform.',
