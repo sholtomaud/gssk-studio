@@ -119,6 +119,18 @@ import { marksFor } from '../../../model/provenance.ts';
 import { describeOrigin, inputOrigin } from '../../../model/input-origin.ts';
 import { INPUT_MARK_SVG } from '../../../diagram/input-marks.ts';
 import type { ProposedChanges } from '../../../model/diff.ts';
+
+/**
+ * A proposal's marks (ADR 0016, issue #57): everything it adds, changes or
+ * removes against `base`; what its latest step touched, drawn in motion; and
+ * the step picked in the activity log, highlighted.
+ */
+export interface PreviewMarks extends ProposedChanges {
+  recent?: ProposedChanges;
+  highlight?: string[];
+  /** The model the proposal began from: where removed symbols were. */
+  base?: StudioModel;
+}
 import { el, formatNumber, iconButton, svg } from '../../ui.ts';
 import { FLOW_DRAG_TYPE } from '../../flow-palette.ts';
 import style from './diagram-canvas.css?raw';
@@ -284,6 +296,10 @@ export class DiagramCanvas extends BaseComponent {
   private banner!: HTMLElement;
   /** A proposal drawn instead of the model (ADR 0016): read-only, what it adds or changes picked out. */
   private _preview: Set<string> | null = null;
+  /** The proposal's latest step, removals and highlighted step (issue #57). */
+  private _marks: Omit<PreviewMarks, keyof ProposedChanges> & { removed: string[] } = {
+    removed: [],
+  };
   private pct!: HTMLElement;
 
   constructor() {
@@ -478,8 +494,14 @@ export class DiagramCanvas extends BaseComponent {
    * and zooms, but nothing can be selected or edited, so no edit is made on
    * a model the person has not applied. Null ends the preview.
    */
-  set preview(changes: ProposedChanges | null) {
+  set preview(changes: PreviewMarks | null) {
     this._preview = changes ? new Set([...changes.added, ...changes.changed]) : null;
+    this._marks = {
+      removed: changes?.removed ?? [],
+      ...(changes?.recent ? { recent: changes.recent } : {}),
+      ...(changes?.highlight ? { highlight: changes.highlight } : {}),
+      ...(changes?.base ? { base: changes.base } : {}),
+    };
     if (!this.root) return;
     this.root.classList.toggle('previewing', !!changes);
     this.banner.hidden = !changes;
@@ -504,6 +526,66 @@ export class DiagramCanvas extends BaseComponent {
   set issues(issues: ReadonlyMap<string, Marked>) {
     this._issues = new Map(issues);
     if (this.root) this.render();
+  }
+
+  /** How the proposal's latest step, or the step picked in the log, touched it (issue #57). */
+  private stepMark(id: string): string {
+    if (!this._preview) return '';
+    const r = this._marks.recent;
+    const step = r?.added.includes(id)
+      ? ' just-added'
+      : r?.changed.includes(id)
+        ? ' just-changed'
+        : '';
+    return `${step}${this._marks.highlight?.includes(id) ? ' highlight' : ''}`;
+  }
+
+  /**
+   * What the proposal removes, drawn where it was in the model it began from:
+   * faded and struck through, never selectable (issue #57).
+   */
+  private renderGhosts(m: StudioModel): void {
+    const base = this._marks.base;
+    if (!this._preview || !base) return;
+    const mark = (id: string) =>
+      `gone removed${this._marks.recent?.removed.includes(id) ? ' just-removed' : ''}${this._marks.highlight?.includes(id) ? ' highlight' : ''}`;
+    const at = (id: string) =>
+      m.nodes.find((n) => n.id === id)?.visual ?? base.nodes.find((n) => n.id === id)?.visual;
+    for (const id of this._marks.removed) {
+      const n = base.nodes.find((x) => x.id === id);
+      if (n) {
+        const box = boxOf(n);
+        const g = svg('g', {
+          class: mark(id),
+          'data-ghost': id,
+          transform: `translate(${n.visual.x} ${n.visual.y})`,
+          'aria-hidden': 'true',
+        });
+        const label = svg('text', { class: 'ghost-label', x: 0, y: box.h + 18 });
+        label.textContent = n.visual.label ?? n.id;
+        g.append(
+          svg('rect', {
+            class: 'ghost-box',
+            x: -box.w,
+            y: -box.h,
+            width: 2 * box.w,
+            height: 2 * box.h,
+            rx: 4,
+          }),
+          svg('line', { class: 'strike', x1: -box.w, y1: box.h, x2: box.w, y2: -box.h }),
+          label
+        );
+        this.layers.nodes.append(g);
+        continue;
+      }
+      const e = base.edges.find((x) => x.id === id);
+      const a = e && at(e.origin);
+      const b = e && at(e.target);
+      if (!a || !b) continue;
+      const g = svg('g', { class: mark(id), 'data-ghost': id, 'aria-hidden': 'true' });
+      g.append(svg('line', { class: 'ghost-line', x1: a.x, y1: a.y, x2: b.x, y2: b.y }));
+      this.layers.edges.append(g);
+    }
   }
 
   private mark(id: string): string {
@@ -701,6 +783,7 @@ export class DiagramCanvas extends BaseComponent {
     this.layers.overlay.append(...this.edgeBadges);
     for (const n of m.nodes) if (view.nodes.has(n.id)) this.renderNode(n);
     for (const g of view.packed) this.renderGroup(m, g);
+    this.renderGhosts(m);
     this.applyPlayback();
     this.applyView();
   }
@@ -836,7 +919,7 @@ export class DiagramCanvas extends BaseComponent {
     const selected = selectedNodeIds(this._selection).includes(n.id);
     const label = n.visual.label ?? n.id;
     const g = svg('g', {
-      class: `node${selected ? ' selected' : ''}${this.mark(n.id)}${this._preview?.has(n.id) ? ' proposed' : ''}`,
+      class: `node${selected ? ' selected' : ''}${this.mark(n.id)}${this._preview?.has(n.id) ? ' proposed' : ''}${this.stepMark(n.id)}`,
       'data-node': n.id,
       transform: `translate(${n.visual.x} ${n.visual.y})`,
       tabindex: 0,
@@ -1185,7 +1268,7 @@ export class DiagramCanvas extends BaseComponent {
     const kind = kindOfCarrierId(m, e.carrier);
     const g = svg('g', {
       // Odum's line styles by what flows (ADR 0015): money dashed, information dotted.
-      class: `edge ${e.logic}${kind ? ` kind-${kind}` : ''}${selected ? ' selected' : ''}${this.mark(e.id)}${this._preview?.has(e.id) ? ' proposed' : ''}`,
+      class: `edge ${e.logic}${kind ? ` kind-${kind}` : ''}${selected ? ' selected' : ''}${this.mark(e.id)}${this._preview?.has(e.id) ? ' proposed' : ''}${this.stepMark(e.id)}`,
       'data-edge': e.id,
     });
     const d = pathData(curve);
