@@ -1,4 +1,4 @@
-# ADR 0031 — A device is a data source with a record; one line protocol; streams filed by day
+# ADR 0045 — A device is a data source with a record; one line protocol; streams filed by day
 
 **Status**: accepted
 

@@ -1,6 +1,6 @@
 # Devices
 
-The studio reads sensors you build. Every route speaks the same line protocol (ADR 0031), so
+The studio reads sensors you build. Every route speaks the same line protocol (ADR 0045), so
 one firmware serves USB, Bluetooth LE, Wi-Fi and the SD card.
 
 ## Line protocol
