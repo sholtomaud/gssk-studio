@@ -10,6 +10,7 @@
  * answered with the reason, and every edit with the checks' own messages, so
  * the model learns what is valid from the app.
  */
+import { equationsLatex, modelEquations, parameterTableLatex } from '../model/equations.ts';
 import { CATALOGUE, isNodeType, logicFor, PALETTE, symbolFor } from '../model/catalogue.ts';
 import {
   addCarrier,
@@ -62,14 +63,23 @@ import {
   updateTransaction,
 } from '../model/transactions.ts';
 import {
+  CARRIER_ROLES,
+  type CarrierRole,
   cloneModel,
   EDGE_LOGICS,
   type EdgeLogic,
+  ENERGY_FORMS,
+  type EnergyForm,
+  MECHANISM_CLASSES,
+  type MechanismClass,
   type ModelNode,
+  PHASES,
+  type Phase,
   type Point,
   type Provenance,
   type StudioModel,
 } from '../model/types.ts';
+import { checkInteraction, parseFormula, parseMechanism } from '../model/interactions/check.ts';
 import { hasErrors, validate } from '../model/validate.ts';
 import { rateUnit } from '../model/unit-checks.ts';
 import { TIME_UNITS } from '../model/units.ts';
@@ -174,6 +184,11 @@ const oneOf = (values: readonly string[], description: string) => ({
   enum: [...values],
   description,
 });
+const optOneOf = (values: readonly string[], description: string) => ({
+  type: ['string', 'null'],
+  enum: [...values, null],
+  description,
+});
 
 /** Strict: every property listed and required; optional ones take null. */
 function schema(properties: Record<string, unknown>): JsonSchema {
@@ -214,6 +229,12 @@ export const TOOLS: readonly ToolSpec[] = [
     name: 'get_kernel_json',
     description:
       'The exact JSON the GSSK kernel would be given for a run: no layout, no groups. Use it to check wiring.',
+    parameters: schema({}),
+  },
+  {
+    name: 'get_equations',
+    description:
+      'The model’s equations in LaTeX, written from what the kernel runs: one balance dQ/dt per stock, each flow from its logic, functions of time, initial levels, and a booktabs table of every symbol with its value, unit and who set it. Use it to explain the model in maths; quote it rather than derive your own. `unsupported` lists symbols whose equations are not written yet.',
     parameters: schema({}),
   },
   {
@@ -287,8 +308,45 @@ export const TOOLS: readonly ToolSpec[] = [
       k: optNum('The product pathway’s k, or null for 0.1'),
       heat_k: optNum('The used-energy pathway’s k, or null for 0.01'),
       label: optStr('A name for the process, or null'),
+      mechanism: optOneOf(
+        MECHANISM_CLASSES,
+        'How it makes its product (issue #75): radiative absorption, heat transfer and phase change, a chemical reaction, mechanical work, biological production, labour and assets on materials, or control by information or money; or null if not yet known'
+      ),
+      citation: optStr('Where the mechanism comes from (author, year), or null'),
       why: WHY,
     }),
+  },
+  {
+    name: 'describe_carrier',
+    description:
+      'Say what a declared carrier is physically, so interactions can be checked (issue #75): the form of available energy it brings, its phase, its chemical formula, and its role in a process.',
+    parameters: schema({
+      id: str('A declared carrier id'),
+      energy_form: optOneOf(ENERGY_FORMS, 'The energy it brings; “none” for inert matter; or null'),
+      phase: optOneOf(PHASES, 'solid, liquid or gas, or null'),
+      species: optStr('Its chemical formula, such as H2O or CO2, or null'),
+      role: optOneOf(
+        CARRIER_ROLES,
+        'donor (brings energy), ingredient (made into the product) or control (steers), or null'
+      ),
+    }),
+  },
+  {
+    name: 'set_mechanism',
+    description:
+      'Name an interaction’s mechanism and write its balance (issue #75). The checks then decide; your proposal never marks itself valid. balance is JSON with any of: reaction {reactants:{formula:coefficient}, products:{…}}, mass {in:{species:amount}, out:{…}}, energy {in, product, heat, unit}, temperatures {hot, cold} in kelvin.',
+    parameters: schema({
+      process: str('The interaction’s id'),
+      mechanism: oneOf(MECHANISM_CLASSES, 'The mechanism class'),
+      citation: optStr('Where it comes from (author, year), or null'),
+      balance: optStr('The balance as JSON, or null'),
+    }),
+  },
+  {
+    name: 'check_interaction',
+    description:
+      'Run the interaction checks on a process: an energy donor, a mechanism whose conditions hold, mass and energy balance, the second law. Each passes, warns or fails with a reason. On a warn, follow the method: classify each input, name a mechanism with a citation, write the balance, check again.',
+    parameters: schema({ process: str('The interaction’s id') }),
   },
   {
     name: 'set_values',
@@ -698,6 +756,14 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
       }));
     case 'get_kernel_json':
       return toKernelModel(m);
+    case 'get_equations': {
+      const eq = modelEquations(m);
+      return {
+        latex: equationsLatex(eq),
+        parameters: parameterTableLatex(eq),
+        unsupported: eq.unsupported,
+      };
+    }
 
     case 'add_symbol': {
       const type = s(a, 'type');
@@ -810,6 +876,12 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
         refuse('A divisor or subtraction takes one control.');
       const at = (id: string) => findNode(m, id)!.visual;
       const label = s(a, 'label');
+      const mechClass = s(a, 'mechanism');
+      const citation = s(a, 'citation');
+      if (mechClass && !(MECHANISM_CLASSES as readonly string[]).includes(mechClass))
+        refuse(
+          `“${mechClass}” is not a mechanism class. Use one of: ${MECHANISM_CLASSES.join(', ')}.`
+        );
       const { model, id } = createProcess(
         m,
         {
@@ -818,6 +890,18 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
         },
         { op, input, target: product, controls, ...(label ? { label } : {}) }
       );
+      const made = findProcess(model, id)!;
+      if (mechClass)
+        made.mechanism = {
+          class: mechClass as MechanismClass,
+          ...(citation ? { citation } : {}),
+        };
+      // The checker decides, not the proposal (issue #75): a failing process is not added.
+      const failed = checkInteraction(model, made).filter((r) => r.status === 'fail');
+      if (failed.length)
+        refuse(
+          `This interaction fails its checks, so it was not added: ${failed.map((r) => r.reason).join(' ')} Fix it (usually a missing energy donor, a missing heat sink or the wrong product) and try again.`
+        );
       const ways = pathways(model, id);
       const marked: string[] = [];
       const k = n(a, 'k');
@@ -845,6 +929,68 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
         },
         checks: checksOf(ctx.draft),
       };
+    }
+
+    case 'describe_carrier': {
+      const id = s(a, 'id');
+      if (!id || !findCarrier(m, id))
+        refuse(`There is no carrier “${id ?? ''}”. Declare it first with add_carrier.`);
+      const form = s(a, 'energy_form');
+      const phase = s(a, 'phase');
+      const species = s(a, 'species');
+      const role = s(a, 'role');
+      if (form && !(ENERGY_FORMS as readonly string[]).includes(form))
+        refuse(`“${form}” is not an energy form.`);
+      if (phase && !(PHASES as readonly string[]).includes(phase))
+        refuse(`“${phase}” is not a phase.`);
+      if (role && !(CARRIER_ROLES as readonly string[]).includes(role))
+        refuse(`“${role}” is not a role.`);
+      if (species) {
+        try {
+          parseFormula(species);
+        } catch (e) {
+          refuse((e as Error).message);
+        }
+      }
+      const next = cloneModel(m);
+      const c = findCarrier(next, id)!;
+      if (form) c._energy_form = form as EnergyForm;
+      if (phase) c._phase = phase as Phase;
+      if (species) c._species = species;
+      if (role) c._role = role as CarrierRole;
+      commit(next, `Describe carrier “${c._label ?? id}”`);
+      return { id, checks: checksOf(ctx.draft) };
+    }
+
+    case 'set_mechanism':
+    case 'check_interaction': {
+      const pid = s(a, 'process') ?? '';
+      if (!findProcess(m, pid))
+        refuse(`There is no interaction “${pid}”. describe_model lists them.`);
+      if (name === 'check_interaction')
+        return { results: checkInteraction(m, findProcess(m, pid)!) };
+      let balance: Record<string, unknown> = {};
+      const raw = s(a, 'balance');
+      if (raw) {
+        try {
+          const parsed: unknown = JSON.parse(raw);
+          if (typeof parsed === 'object' && parsed && !Array.isArray(parsed))
+            balance = parsed as Record<string, unknown>;
+          else refuse('balance must be a JSON object.');
+        } catch {
+          refuse('balance is not valid JSON.');
+        }
+      }
+      const mech = parseMechanism({
+        ...balance,
+        class: s(a, 'mechanism'),
+        ...(s(a, 'citation') ? { citation: s(a, 'citation') } : {}),
+      });
+      if (!mech) refuse(`Use one of these mechanism classes: ${MECHANISM_CLASSES.join(', ')}.`);
+      const next = cloneModel(m);
+      findProcess(next, pid)!.mechanism = mech;
+      commit(next, `Mechanism of ${describeProcess(next, findProcess(next, pid)!)}: ${mech.class}`);
+      return { process: pid, results: checkInteraction(next, findProcess(next, pid)!) };
     }
 
     case 'set_values': {
@@ -1254,6 +1400,16 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
               },
             }
           : {}),
+        // What the data could not pin down (#63), with the app's own advice.
+        ...(r.identifiability
+          ? {
+              identifiability: {
+                flags: r.identifiability.flags.map((f) => ({ kind: f.kind, keys: f.keys })),
+                advice: r.identifiability.advice,
+                identifiable: r.identifiability.identifiable,
+              },
+            }
+          : {}),
       };
     }
 
@@ -1357,6 +1513,26 @@ export function symbolCatalogue(): string {
     .join('\n');
 }
 
+/** Flows marked as bought with no money counter-flow yet (FR-TRX-001). */
+export function unpaidTransactions(m: StudioModel): string[] {
+  return m.edges.filter((e) => e.visual?.transaction && !partnerOf(m, e)).map((e) => e.id);
+}
+
+/** Storages of energy or materials with no loss to a heat sink (Odum: every storage loses). */
+export function losslessStorages(m: StudioModel): string[] {
+  const sinks = new Set(m.nodes.filter((x) => x.type === 'sink').map((x) => x.id));
+  return (
+    m.nodes
+      .filter(
+        (x) => symbolFor(x.type).holdsState && x.type !== 'sink' && !symbolFor(x.type).composite
+      )
+      // Money circulates and never goes to a heat sink (odum_reference “money”).
+      .filter((x) => kindOfCarrierId(m, x.carrier) !== 'monetary')
+      .filter((x) => !m.edges.some((e) => e.origin === x.id && sinks.has(e.target)))
+      .map((x) => x.id)
+  );
+}
+
 /**
  * The model in a few lines, sent with each message so a reply is about this
  * model (ADR 0016): its symbols, flows (with carrier and transaction) and
@@ -1389,16 +1565,8 @@ export function modelBrief(m: StudioModel, limit = 40): string {
     const unit = unitOf(c);
     return `${c.id} (${kindOf(c) ?? 'unknown'}${unit ? `, ${unit}` : ''})`;
   });
-  const unpaid = m.edges.filter((e) => e.visual?.transaction && !partnerOf(m, e)).map((e) => e.id);
-  const sinks = new Set(m.nodes.filter((x) => x.type === 'sink').map((x) => x.id));
-  const lossless = m.nodes
-    .filter(
-      (x) => symbolFor(x.type).holdsState && x.type !== 'sink' && !symbolFor(x.type).composite
-    )
-    // Money circulates and never goes to a heat sink (odum_reference “money”).
-    .filter((x) => kindOfCarrierId(m, x.carrier) !== 'monetary')
-    .filter((x) => !m.edges.some((e) => e.origin === x.id && sinks.has(e.target)))
-    .map((x) => x.id);
+  const unpaid = unpaidTransactions(m);
+  const lossless = losslessStorages(m);
   const more = (all: unknown[]) =>
     all.length > limit ? `; and ${all.length - limit} more (describe_model)` : '';
   return [

@@ -148,6 +148,26 @@
   font-size: 12px;
 }
 
+/* Identifiability (#63): flags with plain advice, and profile results. */
+:host ul.flags {
+  margin: 0.25rem 0 0.75rem;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.4rem;
+}
+:host ul.flags li {
+  color: var(--warning-text);
+}
+:host ul.flags button {
+  font-size: 0.85em;
+}
+:host .profile {
+  color: var(--text-muted);
+}
+:host p.flag {
+  color: var(--warning-text);
+}
+
 /* Forecast (#64): bands, median, observations and the data cut-off. */
 :host .forecast-series {
   margin: 0.5rem 0;

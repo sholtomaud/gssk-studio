@@ -31,13 +31,16 @@ const elastic = (up: number, down: number, base: number) =>
 export function elasticities(
   kernel: GsskKernel,
   model: StudioModel,
-  targets: readonly string[]
+  targets: readonly string[],
+  /** Only these flows' rates (a pool's share, #59); all by default. */
+  edgeIds?: readonly string[]
 ): Elasticity[] {
+  const only = edgeIds ? new Set(edgeIds) : null;
   const base = trajectories(kernel, model, targets);
   const b = new Map(targets.map((t) => [t, summary(base.series.get(t) ?? new Float64Array())]));
   const out: Elasticity[] = [];
   for (const e of model.edges) {
-    if (!(e.params.k > 0)) continue;
+    if (!(e.params.k > 0) || (only && !only.has(e.id))) continue;
     const at = (f: number) => {
       const m = cloneModel(model);
       const x = m.edges.find((y) => y.id === e.id);

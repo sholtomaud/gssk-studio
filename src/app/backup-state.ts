@@ -333,3 +333,13 @@ export function describeBackup(s: BackupStatus): { text: string; kind: 'good' | 
       };
   }
 }
+
+/**
+ * The backup folder, when one is chosen and writable now, for device streams
+ * (issue #103) to append to; null otherwise. Never asks: asking needs a click.
+ */
+export async function backupFolder(): Promise<BackupDirHandle | null> {
+  await startBackup();
+  if (!handle) return null;
+  return (await handle.queryPermission({ mode: 'readwrite' })) === 'granted' ? handle : null;
+}

@@ -258,12 +258,12 @@ Odum and Odum, _Modeling for All Scales_ (2000), Appendix A, Fig. A.2 and Table 
 block's script in `GNSYSLIB.lix`), pass a four-slot array along every connector between blocks.
 Each slot maps onto the studio and the kernel:
 
-| Index | Slot             | Direction (Fig. A.2)                                        | Meaning                                                               | Here                                                                   |
-| ----- | ---------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| 0     | **Code**         | forward                                                     | what flows (the carrier); −1 is unconnected                           | `carrier` on nodes and edges; a palette flow type                      |
-| 1     | **Force**        | backward, from the receiving block to the sender            | the driving quantity, such as the storage's Q that drives the outflow | implicit: the kernel reads the origin's level                          |
-| 2     | **Flow**         | forward (backward on the output side for pull-driven flows) | the rate J                                                            | the edge's J                                                           |
-| 3     | **Transformity** | forward                                                     | the quality of what flows (sej/J)                                     | kernel `quality_input` and quality accounting (not yet in the UI, #35) |
+| Index | Slot             | Direction (Fig. A.2)                                        | Meaning                                                               | Here                                                 |
+| ----- | ---------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- |
+| 0     | **Code**         | forward                                                     | what flows (the carrier); −1 is unconnected                           | `carrier` on nodes and edges; a palette flow type    |
+| 1     | **Force**        | backward, from the receiving block to the sender            | the driving quantity, such as the storage's Q that drives the outflow | implicit: the kernel reads the origin's level        |
+| 2     | **Flow**         | forward (backward on the output side for pull-driven flows) | the rate J                                                            | the edge's J                                         |
+| 3     | **Transformity** | forward                                                     | the quality of what flows (sej/J)                                     | kernel `quality_input` and quality accounting (§5.8) |
 
 In Table A.1 an unconnected input connector is set to `code = −1, force = flow = transformity = 0`.
 The studio's rule is the same: a flow with a loose end is not part of the model (FR-EDIT-017).
@@ -337,6 +337,59 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   it is the badge a symbol bound to live data shows (#52). The same mark and words appear in the
   symbol's inspector header, and in an **Inputs** table in the model's inspector that lists
   every input with where it comes from.
+
+### 5.8 Emergy (FR-EMG-001, issue #76, ADR 0046)
+
+- **FR-EMG-001** Emergy follows Odum's **emergy algebra** (H.T. Odum 1996, _Environmental
+  Accounting_, ch. 6; M.T. Brown and R.A. Herendeen 1996): all the emergy into a unit goes to its
+  products and none to used energy; co-products each carry it whole; a split divides it by
+  energy; nothing is counted twice around a loop, and where paths from one source meet again,
+  split branches add and co-products count only the largest. The studio's reference is track
+  summing (Tennenbaum 1988; Le Corre and Truffet 2012) in `src/model/emergy/`, run on a run's
+  flows read as steady, with money left out (a payment's emergy is its goods' over an em$ ratio).
+- A source's or constant's **transformity** is the kernel's `quality_input`; a branching's label
+  is the kernel's `output_mode` on the unit or on each flow: `partition` (a split) or `replicate`
+  (co-products). Both are saved and sent to the kernel, and change the model hash only when set.
+- **Checks** (FR-VAL-001), once any source has a transformity: a unit whose output branches with
+  no label is a warning (`emergy-branch`); a source or constant that feeds the model with no
+  transformity is a warning (`emergy-source`). On a run, a product whose transformity is below
+  its main input's breaks Odum's energy hierarchy and is reported.
+- The kernel's quality pass is cross-checked against the algebra on a worked corpus
+  (`tests/fixtures/emergy/corpus.ts`); it differs downstream of the sources (K-18).
+- **FR-EMG-002** (issue #35) A source's or constant's inspector sets its transformity, typed or
+  from a preset table (`src/model/emergy/transformities.ts`), each preset with its unit, baseline
+  edition and citation, kept with the node as `_quality_source`; a preset not yet compared with
+  its printed table says so. Each source is marked R (renewable), N (local non-renewable) or F
+  (purchased). Once emergy is in use, a unit's inspector labels its products a split or
+  co-products.
+- **FR-EMG-003** (issue #35) Results' **Emergy** view shows, at the run's last sample: emergy and
+  transformity per flow and per unit, by the algebra; and the indices of Brown and Ulgiati
+  (1997): R, N, F, Y, renewable fraction R/Y, EYR = Y/F, ELR = (N + F)/R, ESI = EYR/ELR and
+  EIR = F/(R + N), each with its definition, undefined (never infinite) when its denominator is
+  zero, and the run's provenance (kernel, model hash, method, step). The emergy money ratio needs
+  a national em$ ratio and is not computed yet.
+- **Open questions**, documented and not enforced: dynamic emergy (storages and depreciation,
+  Odum 1996 ch. 13); Giannantoni's incipient differential calculus (Giannantoni 2002), which the
+  kernel's `incipient` method (a Padé `expm`) is not; the maximum empower principle, a hypothesis
+  never used to accept or reject a model; and transformity baselines, which every value must
+  name.
+
+### 5.9 Which flows can interact (FR-INT-001, issue #75, ADR 0049)
+
+- **FR-INT-001** A process (ADR 0018) is checked by what its flows are and by the conservation
+  laws, not by units alone: an **energy donor** among its inputs; a **mechanism** from a closed
+  list (radiative absorption, heat transfer and phase change, chemical reaction, mechanical work,
+  biological production, labour and assets on materials, control by information or money) whose
+  preconditions the carriers meet; **mass** continuity by species and a reaction balanced by
+  element; **energy** in = product + used energy; the **second law** (a heat sink with flow,
+  product energy below energy in, efficiency below the mechanism's limit and Carnot); and on a
+  run Odum's **energy hierarchy**. Each passes, warns or fails with a reason.
+- Carriers carry `_energy_form`, `_phase`, `_species` and `_role`; a process carries its
+  `mechanism` with a citation and optional balance. Neither reaches the kernel.
+- In the checks (FR-VAL-001) a fail is a warning and a warn is info; a check with nothing to go on
+  is left out. The process inspector shows the mechanism and every check. The assistant's
+  `add_interaction` is refused on a fail; `describe_carrier`, `set_mechanism` and
+  `check_interaction` follow the method for a pairing outside the library.
 
 ## 6. Editor (FR-EDIT)
 
@@ -495,8 +548,14 @@ Odum's diagrams zoom: a storage drawn once at one scale is many storages at the 
   Phone and internet, Living and Renewals inside it. Bills are constant flows; a renewal is
   paid from a forced source, the seller's bill due on a repeating table (FR-FRC-001, ADR 0024),
   and Renewals holds those sources too.
-- Later (M7b): save a group as a reusable symbol (a kernel `archetypes` template), and unpack a
-  built-in composite (producer, consumer) into the members the kernel runs.
+- **Building blocks** (M7b, ADR 0017): a group, selected, can be saved as a block file
+  (`.gssk-block.json`) with an id and a version; its ports are the symbols inside that flows across
+  its edge reach, each with the flow's carrier. **Block** in the palette places a block file as a
+  packed group with fresh ids that remembers where it came from (id, version, hash, trust level,
+  classification codes). The inspector shows a placed block's trust level, codes, ports and how
+  many inputs inside are cited, calibrated, assumed or have no source. A flow into a placed block
+  that misses its ports is a warning; one with the wrong carrier for its port blocks fitting.
+- Later (M7b): unpack a built-in composite (producer, consumer) into the members the kernel runs.
 
 ## 7. Simulation (FR-SIM)
 
@@ -654,6 +713,64 @@ boundaries and layout are not in it.
   (ADR 0006).
 - **FR-IO-004** Export the diagram as SVG or PNG (2×): a standalone picture with the theme's
   colours written in, without editing chrome (ports, handles, selection).
+- **FR-IO-005** Export a **model card** (issue #65) as Markdown, printable HTML, or a zip bundle
+  of the model, the card (Markdown, HTML and JSON with the same content) and its Energese code,
+  with the observed data only in the "with data" bundle. The card is generated from the model and
+  its current run: purpose (the model's description), scope and boundary, symbols and flows,
+  every input with its value and provenance (§5.7; an unmarked input says so), the data used,
+  calibrated inputs, acceptance criteria and their results (none until #58), each run with its
+  fit (FR-FIT-001), the model checks' warnings as known limitations, the kernel version and
+  SHA-256, the model hash, authors and licence. Every capsule carries it under `card/`.
+- **FR-IO-006** The model's equations in standard LaTeX (issue #111, `src/model/equations.ts`):
+  one `align` balance per stock, labelled `eq:<stock id>`, each flow written from its logic
+  (the kernel schema's EdgeLogic formulas), switches as k·s·Q with their on/off state s,
+  composites' respiration and metabolism, forcing waveforms as functions of t, initial levels,
+  and a `booktabs` table of every symbol (meaning, value, unit, and whether it is an
+  assumption, given, calibrated or from data). Written from `toKernelModel`, so the rewrites for
+  kernel gaps (patterns, ceilings) appear as what they are. Each flow is one expression tree,
+  printed and evaluated: `tests/kernel/equations.test.ts` holds the evaluated right-hand sides to
+  the kernel's derivatives for every bundled example. Symbols the generator cannot write yet
+  (interaction, gain, receiver, exchange and box nodes) are listed, never guessed. "See the
+  equations" in the inspector shows it with its model hash and copies it; the assistant reads it
+  with `get_equations`. Still to do (#111): per-symbol overrides, rendered MathML in the Write
+  pane, and Insert into a document (#96).
+
+### 9.2 Model capsules (FR-CAP, M9, ADR 0034)
+
+- **FR-CAP-001** A capsule is a folder, or a zip of it, holding `capsule.json`, the model
+  (`model.gssk.json`), its Energese code, each observed series as `data/<id>.csv`, each run as
+  `runs/<run-id>.json` (manifest, diagnostics and every sample), each run's levels as
+  `figures/<run-id>-levels.svg`, the diagram as `figures/diagram.svg`, and each run's fit
+  statistics as `tables/<run-id>-fit.csv` (FR-FIT-001).
+- **FR-CAP-002** `capsule.json` lists every other file with its SHA-256, size, role and media
+  type, and records the capsule's id, title, licence (SPDX), authors, kernel version and SHA-256,
+  the model's kernel hash and each run. It follows `public/schemas/capsule-v1.schema.json`.
+- **FR-CAP-003** Export → Capsule (.zip), and Capsule (folder)… where the browser can write to
+  a folder. Only runs of the model as it is are included.
+- **FR-CAP-004** Import opens a capsule zip, or a capsule folder where supported. A missing or
+  changed file, a path outside the capsule, or a model or run whose hash differs from the one
+  recorded is refused, naming the file. An opened capsule shows its latest recorded run, and a
+  re-export gives back the model and every run file byte for byte.
+
+- **FR-ARC-001** Export → Archive to Zenodo… checks a model against the archiving rules (ADR
+  0051: cited, passing acceptance criteria; no check errors; a complete model card) and lists
+  every reason it is refused, and every file and data field an upload would publish. The Zenodo
+  client creates a draft deposition (or a new version under the same concept DOI), uploads the
+  bundle and fills its metadata, and never publishes; the person publishes on zenodo.org. Until
+  Zenodo's origins join the CSP (ADR 0051 step 2), nothing is sent.
+
+- **FR-DEV-001** Devices (issue #103, ADR 0045): a Devices screen keeps device records
+  (firmware version and hash, sensor, measurement method with its linear transform and
+  calibration, sample rate). Every transport and the SD card speak one line protocol
+  (`t,value,unit` or JSON lines, `docs/devices/`). Readings are kept in IndexedDB as they arrive
+  and appended in chunks to the backup folder as `data/<device>/<yyyy-mm-dd>.csv`. An SD card's
+  CSV is imported through the method's transform. Readings join a model as an observation
+  series carrying the device record; marks may be `by: "device"`; every run manifest lists the
+  device streams. Nothing connects without a click and the browser's permission
+  (NFR-PRIV-003). A seeded simulated device needs no hardware.
+- **FR-DEV-002** USB with Web Serial (issue #106): a baud-rate picker and "Connect over USB…",
+  which opens the browser's port chooser; Chrome and Edge on desktop only, with a message and
+  the SD-card import elsewhere. No CSP change.
 
 ### 9.1 Code: the Energese SDK (FR-SDK, M8)
 
@@ -722,6 +839,28 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   person downloaded: nothing is fetched (NFR-PRIV-003), and real data stays out of the
   repository (the fixture is synthetic, shaped like the ABS Monthly Household Spending
   Indicator).
+- **FR-OBS-004** **Measurement methods** (issue #100, ADR 0041). A catalogue of methods turns
+  raw readings into model quantities: **ruler and clock** (depth at clock times → volume
+  through the tank's cross-section or a depth-to-volume table), **stopwatch** (flush to the
+  float valve shutting → the full volume at that moment), **jug or bucket** (litres over a timed
+  interval → mean inflow at its middle), **ultrasonic level** (mount height − calibrated
+  distance → depth → volume) and **flow meter** (pulses × the meter constant over an interval
+  → inflow rate). Each lists its reading columns and constants with UCUM units; readings in
+  another unit of the same kind convert, others are refused. Constants are grouped as site,
+  **sensor calibration** (raw → quantity, kept with the observations) and reading uncertainty,
+  apart from model calibration (§12.1). Every value carries its standard uncertainty
+  (`sigma`, and `timeSigma` for a stopwatch). An import records the method's id, version,
+  constants, geometry and reading units on the series as provenance, writes values in the
+  target's unit and times in the run's time unit.
+- **FR-OBS-005** **Worksheets and entering readings** (issue #99, ADR 0043). Observations →
+  **Enter readings…** picks a measurement method and what it measures. **Worksheet (.tex)**
+  downloads a printable LaTeX article: name, date and site boxes, a safety box (never mains
+  wiring), the numbered protocol with a box per step, the constants to measure first, the
+  model's prediction at each planned time from a fresh run (with its model hash and kernel), and
+  a blank reading table in the method's columns and units. The dialog's grid mirrors that table;
+  **Add readings** turns the filled rows into an observed series through the method (FR-OBS-004),
+  or into the next repeat of the experiment (FR-EXP-001). Printing inside the studio waits for
+  the Write pane (#96).
 - **FR-OBS-002** Observations are drawn over the series they measure as hollow markers in its
   colour (hollow vs line as the second encoding), with a "○ observed" key.
 - **FR-FIT-001** Fit view in Results: for each compared series, the run is linearly interpolated
@@ -730,6 +869,17 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   r² (squared Pearson correlation), with their definitions. None is a significance test, so no
   p-value is shown (gssk-dia's `1 − R²` was not one).
 - The Reservoir example carries synthetic gauge readings (the run with a fixed ±4 % pattern).
+
+- **FR-EXP-001** **Repeatable experiments** (issue #101, ADR 0042). With observations
+  loaded, **Start experiment** (inspector, nothing selected) makes them repeat 1, with a date,
+  a site label and an optional region (never an address, NFR-PRIV-002). **Add repeat (CSV)**
+  adds the next repeat from its own readings. **Calibrate repeats** fits the same parameters
+  to each repeat's readings alone (in the worker, one undoable edit) and stores each result
+  with its repeat, not on the model. A **spread table** shows each parameter per repeat, its
+  mean and sample SD, downloadable as a `booktabs` table labelled `tab:repeats`. **Compare**
+  puts a repeat's readings in Observations for the Fit view. The repeats' sites place them on
+  M9's ladder (repeatable at one site, replicable across sites). Stored as `_experiment` until
+  the capsule (#95) writes `data/repeat-<n>.csv` and `calibrations/repeat-<n>.json`.
 
 ## 12. Calibration, sensitivity and ensembles
 
@@ -778,6 +928,18 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   declared nesting). The assumptions are stated beside them. This is the only p-value the studio
   shows (ADR 0020). Nothing changes until **Apply rates**, which is
   one undoable edit; applied rates are rounded to six significant figures.
+
+- **Identifiability** (FR-IDN-001, #63, ADR 0050). **Check identifiability** screens the chosen
+  values at their starting point: each one's influence on the compared series (its column of the
+  scaled Jacobian), values the observations do not see, and near-collinear groups (a singular
+  value of the column-normalised Jacobian under 10⁻³ of the largest). Two rates that only appear
+  as their product (or ratio) are named as such. After a fit the result adds a relative standard
+  error over 50 %, a 95 % interval over a factor of 10, and |correlation| over 0.95. Each flag
+  carries plain advice (fix all but one, add an observation that sees one alone, leave it out).
+  **Profile** fixes a flagged value at 9 points over ×÷10 (or ± 9·max(|x|, 1)), refits the
+  others on the kernel, and reports the 95 % profile interval (deviance n ln(SSE/SSE_min) under
+  χ²₁ = 3.84), one-sided, or **flat**: not bounded by the data. The assistant's `calibrate`
+  result carries the flags and advice.
 
 ### 12.2 Sensitivity (M4, FR-SEN-001)
 
@@ -828,8 +990,31 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   tooltip gives the band at the hovered time. It says plainly that every run is perturbed (the
   mean is not the run) and that only rates are varied.
 - The kernel holds three doubles per step per kernel node, so an ensemble over 4 million cells is
-  refused in words. It is one kernel call in the worker, without progress (ADR 0009).
+  refused in words. It runs without progress (ADR 0009), on the worker pool (§12.5): up to 25
+  runs is one kernel call with the person's seed; more are cut into chunks of at most 25, chunk
+  i seeded from (seed, i), and merged (min of mins, max of maxes, run-weighted mean). The
+  manifest lists the chunks and their seeds.
 - Every run manifest now records the kernel RNG seed, since jitter forcing draws from it.
+
+### 12.5 Sim worker pool (FR-POOL-001, #59, ADR 0048)
+
+- Ensembles, sensitivity and multi-start calibration run on a **pool of sim workers**, one fewer
+  than `navigator.hardwareConcurrency` (1–8), each with its own verified kernel. The pool and its
+  workers load on first use, so first load is unchanged.
+- **Results never depend on the pool's size** (NFR-DET-001): work is cut by its own size (chunks
+  of runs, one rate per task, one start per task), each piece carries its seed, and results are
+  merged in a fixed order. Kernel tests hold 1 and 3 workers to identical answers;
+  `node scripts/bench-pool.ts` measures the speed-up with real threads and checks the same.
+- **Multi-start calibration**: the dialog's **Starts** (1–32) and **Seed**. Start 1 is the
+  model's own values; start i draws each value from a seeded stream, a log-scale one × 4^u, a
+  linear one ± u·max(|x|, 1)/2 with u uniform on [−1, 1], clamped to its bounds. The best misfit
+  wins (ties to the first), and the result says how many starts reached it and how far apart
+  their values are, or that the fit has other local optima. A start the kernel cannot run from
+  fails alone.
+- **Cancel** terminates every worker running a task (a kernel run cannot be interrupted
+  otherwise); new work starts fresh workers.
+- A single-start calibration still runs in one worker, its Jacobian columns one after another;
+  dispatching them to the pool is a follow-up (#59).
 
 ### 12.6 Forecasts with uncertainty bands (FR-FCST-001, #64, ADR 0052)
 
@@ -861,6 +1046,28 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
 - A future service (a live data source, an AI write-up of a run) must be enabled by the user,
   consented per call, listed in the CSP at build time, and its key held in memory or encrypted at
   rest — never in plain `localStorage`.
+- **FR-DATA-001 Data sources** (issue #50, ADR 0040). A registry of live sources for model
+  inputs (`src/data/registry.ts`). Each has a descriptor (id, name, publisher, licence and
+  attribution, terms and rate limits, the origins it calls, whether it needs a key, the
+  quantities it offers as a carrier and UCUM unit) and an adapter: `search` for sites or tickers,
+  `series` for a site's variables, and `fetch` for a time range and step, returning
+  `{ t[], v[], unit, provenance }`. A series is checked (ascending times, finite values or gaps,
+  a readable unit) before use. Provenance: source, URL without any key, retrieval time, licence,
+  and the SHA-256 of the response (NFR-HON-001).
+  - **Off by default.** Settings → **Data sources** lists every source with its licence, terms
+    and origins; each is turned on there, and the choice is remembered in this browser.
+  - **One gate** (`src/data/egress.ts`): a source that is off is refused without asking; a URL
+    outside that source's own origins, or the CSP, is refused; every request is shown in the
+    consent dialog first ("without asking" lasts for that source until reload); it is a GET with
+    no body and no cookies; each is logged for the session (source, purpose, redacted URL, bytes
+    received, status, response SHA-256) in the table on Settings.
+  - **CSP.** `ALLOWED_ORIGINS` is the assistant's providers, then every source's origins. Adding
+    a source is a reviewed change; the assistant's gate still calls only its providers.
+  - **CORS.** Only sources that answer a browser ship. Others are reached by importing a
+    downloaded file, or through the **local data server** source: a server on localhost speaking
+    a three-endpoint JSON protocol, so nothing leaves the machine.
+  - **Cache.** Fetched series are kept in IndexedDB (store `series`), beside the models, and used
+    before fetching again (NFR-PRIV-002).
 - **NFR-HON-002** An LLM never produces a result: every outcome shown comes from a kernel run
   with its run id. It may propose structure and set inputs (a rate, an initial value, a
   capacity), each marked as an assumption with its provenance until a person or calibration
@@ -955,6 +1162,7 @@ and builds or changes the model with the person.
 ## 14. Storage and security
 
 - **NFR-PRIV-001** Models are stored in this browser's IndexedDB and in files the user exports.
+  Series fetched from data sources are cached there too (FR-DATA-001), never in the repository.
 - **NFR-PRIV-002** No real observation data or private models are committed; `data/` and `private/`
   are git-ignored.
 - **NFR-STO-001** IndexedDB schema changes are additive, versioned migrations.
@@ -1106,6 +1314,13 @@ and builds or changes the model with the person.
   F = k·Q_origin^n, with n a parameter, integrated by RK4 and linearised by `expm` as `limit`
   is. Until then the cistern example drains linearly, and its worksheet shows how to tell the
   two laws apart from measurements.
+- **K-18** The quality accounting pass does not follow Odum's emergy algebra: used energy to a
+  heat sink carries quality, sources' transformities add unweighted by flow, node-level
+  `replicate` is ignored, and a feedback loop counts twice. It agrees only on flows out of a
+  source. Request, with the measured differences and acceptance tests, in
+  [docs/kernel/K-18-emergy-algebra.md](docs/kernel/K-18-emergy-algebra.md). Until then the
+  studio computes emergy with its own oracle (ADR 0046); `tests/kernel/emergy-algebra.test.ts`
+  pins the kernel's figures and will fail when they change.
 
 ## 18. Repository layout
 
@@ -1123,7 +1338,7 @@ See [AGENTS.md](AGENTS.md#layout).
 | M5  | Forcing functions and ensembles (§12)                                                                                                              | done                                             |
 | M6  | Opt-in services: live data sources, AI run write-up, report/PDF export (§13)                                                                       | planned                                          |
 | M7a | Zoom groups: pack and unpack symbols, nested, with combined flows (§6.1)                                                                           | done                                             |
-| M7b | Building blocks: packed groups saved as cited, tested blocks with typed ports, from a library repository (ADR 0017); unpacking built-in composites | proposed                                         |
+| M7b | Building blocks: packed groups saved as cited, tested blocks with typed ports, from a library repository (ADR 0017); unpacking built-in composites | studio part done; library and composites to come |
 | M8  | Energese SDK: builder, constructs, code generation, round trip (§9.1); code view (ADR 0013)                                                        | done                                             |
 | M9  | Repeatability index and an embeddable model viewer (docs/architecture.md)                                                                          | planned                                          |
 | M10 | Publishing: GitHub and Zenodo through a token proxy (ADR 0014)                                                                                     | planned                                          |
