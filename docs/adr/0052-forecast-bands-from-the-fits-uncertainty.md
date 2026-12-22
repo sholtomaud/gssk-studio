@@ -1,4 +1,4 @@
-# ADR 0035 — Forecast bands from the fit's uncertainty, each draw a kernel run
+# ADR 0052 — Forecast bands from the fit's uncertainty, each draw a kernel run
 
 **Status**: accepted (#64)
 
@@ -16,7 +16,7 @@ of parameter draws when they land.
   (so rates stay positive) and φ = x otherwise; Σ from the delta-method standard errors and the
   correlation of θ (φ and θ differ by a constant factor per parameter). Cholesky with a tiny ridge
   for a covariance singular to rounding; each draw clamped to its bounds. Normals by Box–Muller
-  from the seeded SplitMix64 stream (`src/sim/seeds.ts`, as in ADR 0033).
+  from the seeded SplitMix64 stream (`src/sim/seeds.ts`, as in ADR 0048).
 - Every set is a full kernel run to the horizon (the model's t_end moved). The bands are
   pointwise type-7 quantiles on a 301-point grid: a **parameter** band, and a **prediction**
   band adding N(0, σ̂²) per point with σ̂ = RMSE·√(N/(N − p)) per series.

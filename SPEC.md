@@ -831,7 +831,7 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   refused in words. It is one kernel call in the worker, without progress (ADR 0009).
 - Every run manifest now records the kernel RNG seed, since jitter forcing draws from it.
 
-### 12.6 Forecasts with uncertainty bands (FR-FCST-001, #64, ADR 0035)
+### 12.6 Forecasts with uncertainty bands (FR-FCST-001, #64, ADR 0052)
 
 - In a calibration's result, **Forecast** runs the calibrated model to a horizon (**To t =**,
   default the run's end) and draws, per observed series, the median with **50 % and 90 %
