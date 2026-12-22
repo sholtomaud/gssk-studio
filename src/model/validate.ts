@@ -375,7 +375,7 @@ export function validate(m: StudioModel): Issue[] {
   // Units and dimensions (issue #62): errors here block fitting, not running.
   issues.push(...unitIssues(m));
 
-  // Emergy (issue #76, ADR 0032): branchings labelled, sources with a transformity.
+  // Emergy (issue #76, ADR 0046): branchings labelled, sources with a transformity.
   issues.push(...emergyIssues(m));
 
   // NFR-HON-002: say how much of the model rests on the assistant's guesses.

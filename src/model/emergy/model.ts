@@ -1,5 +1,5 @@
 /**
- * Emergy on a studio model (issue #76, ADR 0032): the checks that run on
+ * Emergy on a studio model (issue #76, ADR 0046): the checks that run on
  * every edit, and the emergy algebra on a run's flows. Pure and DOM-free.
  *
  * Money is left out of the algebra: a payment runs against the goods it

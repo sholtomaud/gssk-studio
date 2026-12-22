@@ -1,6 +1,6 @@
 # K-18 — Quality accounting by Odum's emergy algebra
 
-Request to GSSK-Giannantoni from GSSK Studio (issue #76, ADR 0032). Non-blocking: the studio
+Request to GSSK-Giannantoni from GSSK Studio (issue #76, ADR 0046). Non-blocking: the studio
 computes emergy with its own oracle until this lands.
 
 ## What the pinned kernel does (5.3.0, `dist` 3043a57)

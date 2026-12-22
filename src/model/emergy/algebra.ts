@@ -1,5 +1,5 @@
 /**
- * Steady-state emergy by Odum's emergy algebra (issue #76, ADR 0032): the
+ * Steady-state emergy by Odum's emergy algebra (issue #76, ADR 0046): the
  * studio's reference implementation, used as an oracle for the kernel's
  * quality accounting and by the checks, never as a replacement for it.
  *
