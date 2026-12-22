@@ -47,6 +47,11 @@ function shortTime(iso: string): string {
 }
 
 function dataDetail(field: string, p: Provenance): string {
+  if (p.device) {
+    const d = p.device;
+    const when = p.at ? `, read ${shortTime(p.at)}` : '';
+    return `${fieldName(field)}: ${d.quantity} from device ${d.name} (firmware ${d.firmware}, ${d.method})${when}`;
+  }
   const from = [p.series, p.source].filter(Boolean).join(' from ') || 'a data source';
   const when = p.retrieved ? `, retrieved ${shortTime(p.retrieved)}` : '';
   return `${fieldName(field)}: ${from}${when}`;
@@ -74,7 +79,7 @@ export function inputOrigin(m: StudioModel, n: ModelNode): InputOrigin | undefin
     detail,
   });
 
-  const data = by('data');
+  const data = [...by('data'), ...by('device')];
   if (data.length) return make('data', data.map((x) => dataDetail(x.field, x.mark)).join('; '));
   if (!isInputSymbol(n.type)) return undefined;
 

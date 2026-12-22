@@ -1,0 +1,86 @@
+<section class="screen">
+  <h1>Devices</h1>
+  <p class="lede">
+    Stream readings from a sensor you built (an ESP32, say) and keep them with where they came from:
+    the device, its firmware, its sensor and how a raw reading becomes a measurement. Readings are
+    kept in this browser and appended to your backup folder, one file per device per day. Nothing
+    connects until you click, and the browser asks you first.
+  </p>
+
+  <article class="card">
+    <h2>Add a device</h2>
+    <form class="add" aria-label="New device">
+      <div class="fields">
+        <label class="field">Name <input name="name" required /></label>
+        <label class="field"
+          >Sample rate (per second)
+          <input name="rate" type="number" min="0" step="any" value="1" required
+        /></label>
+      </div>
+      <div class="fields">
+        <label class="field">Sensor <input name="sensor" placeholder="HC-SR04" required /></label>
+        <label class="field"
+          >It measures <input name="quantity" placeholder="water depth" required
+        /></label>
+        <label class="field">Unit <input name="unit" placeholder="cm" required /></label>
+      </div>
+      <div class="fields">
+        <label class="field"
+          >Firmware version <input name="firmware" placeholder="1.0.0" required
+        /></label>
+        <label class="field">Firmware hash <input name="hash" placeholder="optional" /></label>
+      </div>
+      <div class="fields">
+        <label class="field"
+          >Measurement method
+          <input name="method" placeholder="Ultrasonic distance to depth" required
+        /></label>
+        <label class="field">Raw unit <input name="rawUnit" placeholder="mm" /></label>
+        <label class="field"
+          >Gain <input name="gain" type="number" step="any" value="1" required
+        /></label>
+        <label class="field"
+          >Offset <input name="offset" type="number" step="any" value="0" required
+        /></label>
+      </div>
+      <label class="field"
+        >Calibration <input name="calibration" placeholder="Against a ruler, 1 December"
+      /></label>
+      <p class="hint">Value = gain × raw reading + offset, in the sensor's unit.</p>
+      <div class="row">
+        <button type="submit" class="primary">Add device</button>
+        <button type="button" class="simulated">Add a simulated cistern gauge</button>
+      </div>
+    </form>
+  </article>
+
+  <p class="empty hint">No devices yet.</p>
+  <div class="list"></div>
+  <p class="note" role="status" aria-live="polite"></p>
+
+  <template class="device-tpl">
+    <article class="card device">
+      <h2 class="name"></h2>
+      <p class="about"></p>
+      <p class="state" role="status" aria-live="polite"></p>
+      <svg class="spark" viewBox="0 0 300 48" preserveAspectRatio="none" aria-hidden="true">
+        <polyline class="line" points="" />
+      </svg>
+      <div class="row transports"></div>
+      <div class="row">
+        <button type="button" class="stop" hidden>Disconnect</button>
+        <button type="button" class="sd">Import SD card CSV…</button>
+        <input type="file" class="sd-file" accept=".csv,text/csv,text/plain" hidden />
+        <label class="field inline"
+          >Add to model
+          <select class="model">
+            <option value="">Choose a model…</option>
+          </select>
+        </label>
+        <button type="button" class="to-model">Add readings</button>
+        <button type="button" class="ghost delete">Delete device</button>
+      </div>
+      <p class="unsupported hint"></p>
+    </article>
+  </template>
+</section>
