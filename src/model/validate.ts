@@ -376,7 +376,7 @@ export function validate(m: StudioModel): Issue[] {
   // Units and dimensions (issue #62): errors here block fitting, not running.
   issues.push(...unitIssues(m));
 
-  // Emergy (issue #76, ADR 0032): branchings labelled, sources with a transformity.
+  // Emergy (issue #76, ADR 0046): branchings labelled, sources with a transformity.
   issues.push(...emergyIssues(m));
 
   // Which flows can interact (issue #75, ADR 0049): mechanism and conservation, not units alone.

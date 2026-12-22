@@ -1,4 +1,4 @@
-# ADR 0032 — Emergy follows Odum's emergy algebra, with an oracle in the studio
+# ADR 0046 — Emergy follows Odum's emergy algebra, with an oracle in the studio
 
 **Status**: accepted (issue #76)
 

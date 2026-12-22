@@ -338,7 +338,7 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   symbol's inspector header, and in an **Inputs** table in the model's inspector that lists
   every input with where it comes from.
 
-### 5.8 Emergy (FR-EMG-001, issue #76, ADR 0032)
+### 5.8 Emergy (FR-EMG-001, issue #76, ADR 0046)
 
 - **FR-EMG-001** Emergy follows Odum's **emergy algebra** (H.T. Odum 1996, _Environmental
   Accounting_, ch. 6; M.T. Brown and R.A. Herendeen 1996): all the emergy into a unit goes to its
@@ -993,6 +993,16 @@ and builds or changes the model with the person.
 - **NFR-STO-001** IndexedDB schema changes are additive, versioned migrations.
 - **NFR-STO-005** Works offline after the first load (service worker precaches every built file,
   including `gssk.wasm`).
+- **NFR-SEC-001** The studio shares its origin, `sholtomaud.github.io`, with every other app
+  published from the same account (the latex-emulator among them). The browser isolates by origin,
+  not path, so any of those apps can read, change or delete the studio's IndexedDB, Web Storage and
+  caches (ADR 0031).
+- **NFR-SEC-002** While on a shared origin, the studio stores no secret: API keys stay in memory for
+  the page and are never written to IndexedDB, Web Storage, Cache Storage or the password manager
+  (ADR 0016, ADR 0031).
+- **NFR-SEC-003** Every database, storage key and cache the studio creates is prefixed
+  `gssk-studio`, and the studio never clears or deletes storage outside that prefix. Moving to an
+  origin of its own is the planned fix (ADR 0031).
 
 ## 15. Technology and kernel
 
@@ -1132,7 +1142,7 @@ and builds or changes the model with the person.
   `replicate` is ignored, and a feedback loop counts twice. It agrees only on flows out of a
   source. Request, with the measured differences and acceptance tests, in
   [docs/kernel/K-18-emergy-algebra.md](docs/kernel/K-18-emergy-algebra.md). Until then the
-  studio computes emergy with its own oracle (ADR 0032); `tests/kernel/emergy-algebra.test.ts`
+  studio computes emergy with its own oracle (ADR 0046); `tests/kernel/emergy-algebra.test.ts`
   pins the kernel's figures and will fail when they change.
 
 ## 18. Repository layout
