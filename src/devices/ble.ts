@@ -1,5 +1,5 @@
 /**
- * Bluetooth LE with Web Bluetooth (issue #104, ADR 0032): pair a device from
+ * Bluetooth LE with Web Bluetooth (issue #104, ADR 0047): pair a device from
  * the browser's own chooser and subscribe to its readings, with no Wi-Fi
  * setup. Chrome and Edge, desktop and Android; not Safari or Firefox.
  *

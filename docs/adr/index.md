@@ -33,5 +33,5 @@
 | [0029](0029-control-lines-are-diagram-objects.md)               | A control line is an object: drawn, selected, reshaped and deleted                 |
 | [0030](0030-flows-in-and-out-chart-as-pulses.md)                | Flows in and out are charted as pulses per period, on their own axis               |
 | [0031](0031-device-records-and-streams.md)                      | A device is a data source with a record; one line protocol; streams filed by day   |
-| [0032](0032-bluetooth-gatt-profile.md)                          | Devices over Bluetooth LE: our own GATT service carrying the line protocol         |
 | [0033](0033-devices-over-wifi-widen-connect-src.md)             | Devices over Wi-Fi: `ws://*.local:*` joins connect-src, behind a click and LNA     |
+| [0047](0047-bluetooth-gatt-profile.md)                          | Devices over Bluetooth LE: our own GATT service carrying the line protocol         |

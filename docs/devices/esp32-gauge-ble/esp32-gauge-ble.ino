@@ -1,4 +1,4 @@
-// Reference sketch for GSSK Studio over Bluetooth LE (issue #104, ADR 0032). Not built in CI.
+// Reference sketch for GSSK Studio over Bluetooth LE (issue #104, ADR 0047). Not built in CI.
 //
 // The esp32-gauge sketch, also advertising the GSSK service and notifying each
 // reading line on its readings characteristic, split into MTU-sized chunks.
