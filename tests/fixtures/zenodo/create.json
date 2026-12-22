@@ -1,0 +1,15 @@
+{
+  "conceptrecid": "542200",
+  "created": "2026-12-21T10:00:00.000000+00:00",
+  "files": [],
+  "id": 542201,
+  "links": {
+    "bucket": "https://sandbox.zenodo.org/api/files/568377dd-daf8-4235-85e1-a56011ad454b",
+    "html": "https://sandbox.zenodo.org/deposit/542201",
+    "self": "https://sandbox.zenodo.org/api/deposit/depositions/542201"
+  },
+  "metadata": { "prereserve_doi": { "doi": "10.5072/zenodo.542201", "recid": 542201 } },
+  "state": "unsubmitted",
+  "submitted": false,
+  "title": ""
+}

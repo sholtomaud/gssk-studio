@@ -35,6 +35,7 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
 | `src/sim/`            | `gssk.ts`, the only code that touches WASM memory; `run.ts`, a whole run with sampling, manifest and diagnostics.                               |
 | `src/capsule/`        | The model capsule (ADR 0034): layout, `capsule.json`, run files, figures, reading with hash checks; folder I/O.                                 |
 | `src/card/`           | The model card (issue #65): built from the model and its runs; Markdown, HTML, JSON and the bundle.                                             |
+| `src/archive/`        | Archiving (ADR 0051): eligibility, the privacy list, and the Zenodo draft client (never publishes).                                             |
 | `src/viz/`            | Chart scales, series colour slots, results CSV.                                                                                                 |
 | `src/store/`          | IndexedDB with versioned migrations; the model library.                                                                                         |
 | `src/workers/`        | `sim.worker.ts` and the in-house RPC. The UI never touches WASM directly.                                                                       |
