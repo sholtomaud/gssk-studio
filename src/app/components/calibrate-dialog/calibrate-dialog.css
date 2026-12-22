@@ -148,7 +148,27 @@
   font-size: 12px;
 }
 
-/* Bayesian workflow (#66): priors, bands, traces, diagnostics. */
+/* Identifiability (#63): flags with plain advice, and profile results. */
+:host ul.flags {
+  margin: 0.25rem 0 0.75rem;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.4rem;
+}
+:host ul.flags li {
+  color: var(--warning-text);
+}
+:host ul.flags button {
+  font-size: 0.85em;
+}
+:host .profile {
+  color: var(--text-muted);
+}
+:host p.flag {
+  color: var(--warning-text);
+}
+
+/* Forecast (#64): bands, median, observations and the data cut-off. */
 :host .forecast-series {
   margin: 0.5rem 0;
 }
@@ -159,6 +179,7 @@
 }
 :host svg.forecast-chart .grid {
   stroke: var(--border);
+  stroke-width: 1;
 }
 :host svg.forecast-chart .tick {
   font-size: 10px;
@@ -185,7 +206,12 @@
   fill: none;
   stroke: var(--text-secondary);
 }
-:host .forecast-series figcaption,
+:host .forecast-series figcaption {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Bayesian workflow (#66): priors, traces, diagnostics. */
 :host .trace-figure figcaption {
   font-size: 12px;
   color: var(--text-secondary);
@@ -209,7 +235,6 @@
 :host table.priors select {
   width: 100%;
 }
-:host p.flag,
 :host td.flag {
   color: var(--warning-text);
 }

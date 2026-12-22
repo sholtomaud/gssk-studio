@@ -17,6 +17,7 @@ import {
   cloneModel,
   setControls,
   type EdgeLogic,
+  type MechanismClass,
   type ModelEdge,
   type Process,
   type ProcessPathway,
@@ -330,6 +331,28 @@ export function renameProcess(m: StudioModel, id: string, label: string): Studio
   return edit(m, id, (q) => {
     if (label.trim()) q.label = label.trim();
     else delete q.label;
+  });
+}
+
+/**
+ * Name a process's mechanism class and citation (issue #75), keeping any
+ * declared balance; no class clears the mechanism.
+ */
+export function setMechanism(
+  m: StudioModel,
+  id: string,
+  cls: MechanismClass | undefined,
+  citation?: string
+): StudioModel {
+  return edit(m, id, (q) => {
+    if (!cls) {
+      delete q.mechanism;
+      return;
+    }
+    const cite = citation?.trim() ?? q.mechanism?.citation;
+    q.mechanism = { ...q.mechanism, class: cls };
+    if (cite) q.mechanism.citation = cite;
+    else delete q.mechanism.citation;
   });
 }
 

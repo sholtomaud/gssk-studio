@@ -12,6 +12,15 @@ import {
   type ModelSummary,
 } from '../../../store/models.ts';
 import { setImportNotes } from '../../import-notes.ts';
+import {
+  foldersSupported,
+  isZip,
+  metaOf,
+  openCapsuleFolder,
+  openCapsuleZip,
+  setRecorded,
+} from '../../capsule-io.ts';
+import type { CapsuleRead } from '../../../capsule/capsule.ts';
 import { BackupBanner } from '../backup-banner/backup-banner.ts';
 import { downloadText, el, icon, iconButton, svg, toast } from '../../ui.ts';
 import template from './library-page.html?raw';
@@ -63,6 +72,16 @@ export class LibraryPage extends BaseComponent {
       file.value = '';
       if (f) void this.importFile(f);
     };
+    const folder = this.$<HTMLButtonElement>('.import-folder');
+    folder.hidden = !foldersSupported();
+    folder.onclick = async () => {
+      try {
+        const c = await openCapsuleFolder();
+        if (c) await this.openCapsule(c);
+      } catch (err) {
+        toast(`Couldn't open the capsule: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    };
     this.renderExamples();
     this.onmodelsrestored ??= () => void this.renderMine();
     this.addEventListener('models-restored', this.onmodelsrestored);
@@ -76,9 +95,25 @@ export class LibraryPage extends BaseComponent {
     navigate(`/model/${id}`);
   }
 
+  /** Open a checked capsule (issue #95): its model, with its recorded runs as results. */
+  private async openCapsule(c: CapsuleRead): Promise<void> {
+    const id = await createModel(c.model);
+    setImportNotes(id, c.notes);
+    setRecorded(id, { runs: c.runs, meta: metaOf(c) });
+    toast(
+      `Opened capsule “${c.manifest.title}”: every file matched its SHA-256; ${c.runs.length} recorded run(s).`
+    );
+    navigate(`/model/${id}`);
+  }
+
   private async importFile(f: File): Promise<void> {
     try {
-      const { model, notes } = parseModel(await f.text());
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      if (isZip(bytes)) {
+        await this.openCapsule(await openCapsuleZip(bytes));
+        return;
+      }
+      const { model, notes } = parseModel(new TextDecoder().decode(bytes));
       const id = await createModel(model);
       setImportNotes(id, notes);
       toast(

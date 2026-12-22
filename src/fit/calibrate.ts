@@ -17,6 +17,7 @@ import { cloneModel, type StudioModel } from '../model/types.ts';
 import { observationsInModelUnits, unitIssues } from '../model/unit-checks.ts';
 import type { GsskKernel } from '../sim/gssk.ts';
 import { columnsFor } from '../sim/run.ts';
+import { afterFit, screen, type IdentifiabilityReport } from './identifiability.ts';
 import { compareModels, parameterUncertainty, type Comparison } from './inference.ts';
 import { LevenbergMarquardt, type LmStop } from './lm.ts';
 import {
@@ -75,6 +76,12 @@ export interface SeriesFit {
 export interface CalibrationOptions {
   /** Leave observations at or after this time out of the fit, and validate on them. */
   holdoutFrom?: number;
+  /**
+   * Start the search from these values (by parameter key) instead of the
+   * model's own (#59, multi-start). "Before" in the result still means the
+   * model as given.
+   */
+  start?: Record<string, number>;
 }
 
 export interface CalibrationResult {
@@ -108,6 +115,8 @@ export interface CalibrationResult {
    * nesting is declared and a likelihood-ratio test applies.
    */
   comparison?: Comparison;
+  /** What the data could and could not pin down, at the optimum (#63). */
+  identifiability?: IdentifiabilityReport;
 }
 
 export const ASSUMPTIONS = [
@@ -267,12 +276,21 @@ export class CalibrationSession {
       target: o.target as string,
       scale: scales[j] ?? 1,
     }));
-    this.lm = new LevenbergMarquardt(
-      residuals,
-      this.params.map((p, i) => this.transforms[i]!.toTheta(clamp(p, this.before[i]!))),
-      { maxIterations }
+    const theta0 = this.params.map((p, i) =>
+      this.transforms[i]!.toTheta(clamp(p, this.before[i]!))
     );
-    this.sse0 = this.lm.state.sse;
+    const start = options.start;
+    const startTheta = start
+      ? this.params.map((p, i) => {
+          const v = start[p.key];
+          return v === undefined || !Number.isFinite(v)
+            ? (theta0[i] ?? 0)
+            : this.transforms[i]!.toTheta(clamp(p, v));
+        })
+      : theta0;
+    this.lm = new LevenbergMarquardt(residuals, startTheta, { maxIterations });
+    this.sse0 =
+      startTheta === theta0 ? this.lm.state.sse : residuals(theta0).reduce((a, v) => a + v * v, 0);
   }
 
   /** The parameters being fitted, resolved (scale, bounds). */
@@ -325,6 +343,19 @@ export class CalibrationSession {
 
   get done(): boolean {
     return this.lm.done;
+  }
+
+  /** Residuals in the fit (observations inside the run, before any hold-out). */
+  get residualCount(): number {
+    return this.lm.residualCount;
+  }
+
+  /**
+   * Identifiability at the current point (#63): before advancing, the screen
+   * of the starting values. One kernel run per parameter.
+   */
+  screen(): IdentifiabilityReport {
+    return screen(this.lm.jacobianAtOptimum(), this.params, 'before');
   }
 
   get progress(): { iteration: number; maxIterations: number; sse: number } {
@@ -447,6 +478,18 @@ export class CalibrationSession {
         ? { level: u.level, df: u.df, correlation: u.correlation, assumptions: ASSUMPTIONS }
         : null,
       comparison,
+      identifiability: afterFit(
+        Jopt,
+        this.params.map((p, j) => ({
+          key: p.key,
+          label: p.label,
+          scale: p.scale,
+          after: params[j]!.after,
+          se: params[j]!.se,
+          interval: params[j]!.interval,
+        })),
+        u?.correlation ?? null
+      ),
     };
   }
 }
