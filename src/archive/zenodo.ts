@@ -1,5 +1,5 @@
 /**
- * Zenodo deposits (issue #69, ADR 0035), through Zenodo's REST API
+ * Zenodo deposits (issue #69, ADR 0051), through Zenodo's REST API
  * (developers.zenodo.org): create a deposition, or a new version of one
  * already archived (same concept DOI), upload the bundle to its bucket, fill
  * its metadata, and stop there. The deposit is left as a **draft** for the

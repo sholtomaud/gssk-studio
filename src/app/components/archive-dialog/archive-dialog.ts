@@ -1,8 +1,8 @@
 /**
- * <archive-dialog>: Archive to Zenodo (issue #69, ADR 0035). It checks the
+ * <archive-dialog>: Archive to Zenodo (issue #69, ADR 0051). It checks the
  * model against the archiving rules and lists the reasons it is refused, and
  * lists what an upload would publish. Uploading itself waits for Zenodo's
- * origins to join the Content Security Policy (ADR 0035, step 2): until then
+ * origins to join the Content Security Policy (ADR 0051, step 2): until then
  * nothing here can leave the app, and the dialog says so.
  */
 import { BaseComponent, define } from '../../core/base-component.ts';

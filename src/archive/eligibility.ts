@@ -1,5 +1,5 @@
 /**
- * Which models may be archived (issue #69, ADR 0035): only one whose active
+ * Which models may be archived (issue #69, ADR 0051): only one whose active
  * acceptance criteria each cite a published standard and all pass, with no
  * error that blocks fitting (unit and dimension errors, ADR 0022), and a
  * complete model card. Pure: the reasons are shown to the person as they are.

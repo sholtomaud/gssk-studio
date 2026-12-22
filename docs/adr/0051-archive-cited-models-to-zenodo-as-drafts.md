@@ -1,4 +1,4 @@
-# ADR 0035 — Archive models that pass cited criteria to Zenodo, as drafts the person publishes
+# ADR 0051 — Archive models that pass cited criteria to Zenodo, as drafts the person publishes
 
 **Status**: proposed (issue #69). Step 1 is built; step 2 (the network) waits for review.
 Builds on ADR 0014 (services through a token proxy), ADR 0016 (the egress gate), ADR 0034 (the
