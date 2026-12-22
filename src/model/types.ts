@@ -306,7 +306,7 @@ export interface Carrier {
   _role?: CarrierRole;
 }
 
-/** Forms of available energy a carrier brings (issue #75, ADR 0033); `none` for inert matter. */
+/** Forms of available energy a carrier brings (issue #75, ADR 0049); `none` for inert matter. */
 export const ENERGY_FORMS = [
   'radiant',
   'thermal',
@@ -323,7 +323,7 @@ export const CARRIER_ROLES = ['donor', 'ingredient', 'control'] as const;
 export type CarrierRole = (typeof CARRIER_ROLES)[number];
 
 /**
- * How a process makes its product (issue #75, ADR 0033): one class from a
+ * How a process makes its product (issue #75, ADR 0049): one class from a
  * closed list, each with preconditions the checks test against the carriers.
  */
 export const MECHANISM_CLASSES = [
