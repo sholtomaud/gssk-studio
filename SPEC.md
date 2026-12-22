@@ -655,7 +655,7 @@ boundaries and layout are not in it.
 - **FR-IO-004** Export the diagram as SVG or PNG (2×): a standalone picture with the theme's
   colours written in, without editing chrome (ports, handles, selection).
 
-- **FR-DEV-001** Devices (issue #103, ADR 0031): a Devices screen keeps device records
+- **FR-DEV-001** Devices (issue #103, ADR 0045): a Devices screen keeps device records
   (firmware version and hash, sensor, measurement method with its linear transform and
   calibration, sample rate). Every transport and the SD card speak one line protocol
   (`t,value,unit` or JSON lines, `docs/devices/`). Readings are kept in IndexedDB as they arrive
@@ -964,6 +964,16 @@ and builds or changes the model with the person.
 - **NFR-STO-001** IndexedDB schema changes are additive, versioned migrations.
 - **NFR-STO-005** Works offline after the first load (service worker precaches every built file,
   including `gssk.wasm`).
+- **NFR-SEC-001** The studio shares its origin, `sholtomaud.github.io`, with every other app
+  published from the same account (the latex-emulator among them). The browser isolates by origin,
+  not path, so any of those apps can read, change or delete the studio's IndexedDB, Web Storage and
+  caches (ADR 0031).
+- **NFR-SEC-002** While on a shared origin, the studio stores no secret: API keys stay in memory for
+  the page and are never written to IndexedDB, Web Storage, Cache Storage or the password manager
+  (ADR 0016, ADR 0031).
+- **NFR-SEC-003** Every database, storage key and cache the studio creates is prefixed
+  `gssk-studio`, and the studio never clears or deletes storage outside that prefix. Moving to an
+  origin of its own is the planned fix (ADR 0031).
 
 ## 15. Technology and kernel
 

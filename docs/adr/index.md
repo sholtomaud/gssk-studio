@@ -32,6 +32,7 @@
 | [0028](0028-import-sdmx-csv-files.md)                           | Public data arrives as a downloaded SDMX-CSV file, read by its periods             |
 | [0029](0029-control-lines-are-diagram-objects.md)               | A control line is an object: drawn, selected, reshaped and deleted                 |
 | [0030](0030-flows-in-and-out-chart-as-pulses.md)                | Flows in and out are charted as pulses per period, on their own axis               |
-| [0031](0031-device-records-and-streams.md)                      | A device is a data source with a record; one line protocol; streams filed by day   |
-| [0033](0033-devices-over-wifi-widen-connect-src.md)             | Devices over Wi-Fi: `ws://*.local:*` joins connect-src, behind a click and LNA     |
 | [0047](0047-bluetooth-gatt-profile.md)                          | Devices over Bluetooth LE: our own GATT service carrying the line protocol         |
+| [0031](0031-apps-on-a-shared-origin-share-storage.md)           | Apps on one Pages origin share storage: the studio keeps no secret there           |
+| [0033](0033-devices-over-wifi-widen-connect-src.md)             | Devices over Wi-Fi: `ws://*.local:*` joins connect-src, behind a click and LNA     |
+| [0045](0045-device-records-and-streams.md)                      | A device is a data source with a record; one line protocol; streams filed by day   |
