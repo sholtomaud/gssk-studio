@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "86a94185bbe4b1b4030c997c5de8b61fd803de1aeaa9a12b2e09cbbd86adc429",
+  "rootSha256": "ec44fc34c9e82699c04c101a5ee408c8f0d15abb92c9200a522a54decdafcbfe",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -114,6 +114,21 @@
       "sha256": "5393603972d5cbe6ae4b2692ddac8d83b9918afc6220609b923da36ec749caa5"
     },
     {
+      "path": "tests/e2e/data-sources-keyless.spec.ts",
+      "zone": "tests",
+      "sha256": "bd216e8e70509a4c5d3e1cd21315fdd6a8088218708a6d88992571874f15d878"
+    },
+    {
+      "path": "tests/e2e/data-sources.spec.ts",
+      "zone": "tests",
+      "sha256": "01e11746905eaf566ca632d08f07b4d0234538307f1671911757254e0a695b58"
+    },
+    {
+      "path": "tests/e2e/emergy.spec.ts",
+      "zone": "tests",
+      "sha256": "46a157ce5c97a0ff77d95843864eba66bc50c8e63fd58ee57a980b296ab71811"
+    },
+    {
       "path": "tests/e2e/export-level-fill.spec.ts",
       "zone": "tests",
       "sha256": "0f9a3f40b3566f1594983f362025ab89977c8d294382d9b76353de55e42c41c4"
@@ -154,6 +169,11 @@
       "sha256": "22e6ec0c652102cfc85b9534c7aef60d9ecc38180a607490884ef01c2762a8ce"
     },
     {
+      "path": "tests/e2e/interactions.spec.ts",
+      "zone": "tests",
+      "sha256": "5503c3693861d9b2913d1e90903edf4320f9af24d721b674ec864c481136a466"
+    },
+    {
       "path": "tests/e2e/money.spec.ts",
       "zone": "tests",
       "sha256": "31462828d10a82432d2153c676f0e25018b3bda1297a546db6f8aef85d1022a6"
@@ -171,7 +191,7 @@
     {
       "path": "tests/e2e/privacy.spec.ts",
       "zone": "tests",
-      "sha256": "14058b41a77d9b9f87a8b74dc5e0911dbf17c8ed56542318ccfea1b3af4cde95"
+      "sha256": "fb86ea13b3cd3e30c7ab6791de76934de5ddeb3162c14413c484dcf27c8e4a7c"
     },
     {
       "path": "tests/e2e/pulses.spec.ts",
@@ -269,6 +289,11 @@
       "sha256": "67fdb338a59ecfe79c84a1e874411ee54ae58984e0d3083b205c8edd149cfcaa"
     },
     {
+      "path": "tests/kernel/emergy-algebra.test.ts",
+      "zone": "tests",
+      "sha256": "a1ff2d1eb9a8718dd0e5868b493b19ba13a1c700793ed4aa01d69217bdeab6ca"
+    },
+    {
       "path": "tests/kernel/energese.test.ts",
       "zone": "tests",
       "sha256": "6177646dc4e58d88d6eb3b1f70cca4a184834c5c123a64d70ac2627414917bf7"
@@ -334,6 +359,11 @@
       "sha256": "c6bb2a53f9881e3248c727c9e1c74121954c967b3e543bde2391c41a3d15cda7"
     },
     {
+      "path": "tests/unit/assistant-interactions.test.ts",
+      "zone": "tests",
+      "sha256": "281d97b27c0f4b3f46301c07021d309931079dd596340e7f8a58c013882d1d9e"
+    },
+    {
       "path": "tests/unit/assistant-tools.test.ts",
       "zone": "tests",
       "sha256": "d96ad41b56ecd1a2b8878780c8e08bb2e55c06002b10ebb247a8be19a3d3c570"
@@ -384,9 +414,34 @@
       "sha256": "f949431600f6aca54a89973a92136125324a36e3d02b7f2f4166911390edb77f"
     },
     {
+      "path": "tests/unit/data-sources-keyless.test.ts",
+      "zone": "tests",
+      "sha256": "94fb9288cfd7c233bab0dbd3c7c341679f1e6036e7d1a59f91bbf9f92ef61d0e"
+    },
+    {
+      "path": "tests/unit/data-sources.test.ts",
+      "zone": "tests",
+      "sha256": "76f3319fa9b10c893cf5daab3683768b399cf47a69a6fa09aed83a0fbee6f815"
+    },
+    {
       "path": "tests/unit/diff.test.ts",
       "zone": "tests",
       "sha256": "5142f4d9e900c9e1b12c181be6530461f350f6d1f02c7b68edc70207cd665886"
+    },
+    {
+      "path": "tests/unit/emergy-algebra.test.ts",
+      "zone": "tests",
+      "sha256": "ba4ad1b35eca5ae08f92755574bcdce4ceba8b3038fb835b7f8a0c8c002f0d55"
+    },
+    {
+      "path": "tests/unit/emergy-indices.test.ts",
+      "zone": "tests",
+      "sha256": "3fb32059820dab770520f5e10dca984256993af798567fd1c5119636e790737a"
+    },
+    {
+      "path": "tests/unit/emergy-model.test.ts",
+      "zone": "tests",
+      "sha256": "d68731109095a54a4d0bfb09e0e869c0350a663fb4921fbe310ca866f1de8558"
     },
     {
       "path": "tests/unit/energese.test.ts",
@@ -447,6 +502,11 @@
       "path": "tests/unit/input-origin.test.ts",
       "zone": "tests",
       "sha256": "2989f052b419405cff7ec49aaa586828f7a970b159db628306b92bdef38c2b82"
+    },
+    {
+      "path": "tests/unit/interaction-checks.test.ts",
+      "zone": "tests",
+      "sha256": "70fa7fedc2ef4cef44e905bf145d10e7664e02d73f2ddc0547eba20c31811651"
     },
     {
       "path": "tests/unit/io.test.ts",

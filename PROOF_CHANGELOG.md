@@ -231,3 +231,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Seal the archive tests (#69): tests/unit/archive.test.ts and tests/e2e/archive.spec.ts
 - **Previous Attestation:** `a9adc4d2aeb2b671d7fe3f1d9eca88d51965fa0eeed8d17e18a2ebbe218270f8`
 - **Attestation SHA-256:** `91926d998551dc36da7bd607528670dcec758e279d619faed73cd0b8e2707228`
+
+## 2026-12-22T21:17:59Z — `73c6e71` (PASS)
+
+- **Commit:** `73c6e71`
+- **Timestamp:** `2026-12-22T21:17:59Z`
+- **Proof Lock Root SHA-256:** `ec44fc34c9e82699c04c101a5ee408c8f0d15abb92c9200a522a54decdafcbfe`
+- **Verdict:** `PASS`
+- **Summary:** Data sources (#55): the CSP list in privacy.spec.ts gains the Environment Agency, USGS and CoinGecko origins (ADR 0040); new keyless-source tests
+- **Previous Attestation:** `91926d998551dc36da7bd607528670dcec758e279d619faed73cd0b8e2707228`
+- **Attestation SHA-256:** `be599d98891b0d7647d1dc7388398760801f4847147dd7620c8b074a228eedd6`

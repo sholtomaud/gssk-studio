@@ -17,7 +17,7 @@ test('no request goes outside the app origin', async ({ page, baseURL }) => {
   expect(foreign).toEqual([]);
 });
 
-/** The page may reach only its own origin and the assistant's providers (ADR 0016). */
+/** The page may reach only its own origin, the assistant's providers (ADR 0016) and the data sources (ADR 0040). */
 test('the CSP lists only its own origin and the assistant’s providers', async ({ page }) => {
   await page.goto('./');
   const csp = await page
@@ -32,6 +32,10 @@ test('the CSP lists only its own origin and the assistant’s providers', async 
     'https://api.openai.com',
     'https://generativelanguage.googleapis.com',
     'https://openrouter.ai',
+    // The data sources' origins (ADR 0040), each called only once turned on and approved.
+    'https://environment.data.gov.uk',
+    'https://api.waterdata.usgs.gov',
+    'https://api.coingecko.com',
   ]);
 });
 

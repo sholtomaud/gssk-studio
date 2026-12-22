@@ -921,7 +921,7 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
 - **NFR-PRIV-003** No silent network. Nothing leaves the app's origin unless the person turns the
   assistant on and agrees to the call (§13.1). The build's CSP `connect-src` is `'self'` plus the
   assistant's providers (`ALLOWED_ORIGINS`): localhost on any port, the Anthropic, OpenAI and
-  Gemini APIs, and OpenRouter. E2e tests assert that list, that building and running send nothing foreign, and
+  Gemini APIs, and OpenRouter, then the data sources' origins (FR-DATA-001). E2e tests assert that list, that building and running send nothing foreign, and
   that an Energese script reaches nothing, localhost included (ADR 0013).
 - A future service (a live data source, an AI write-up of a run) must be enabled by the user,
   consented per call, listed in the CSP at build time, and its key held in memory or encrypted at
@@ -948,6 +948,11 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
     a three-endpoint JSON protocol, so nothing leaves the machine.
   - **Cache.** Fetched series are kept in IndexedDB (store `series`), beside the models, and used
     before fetching again (NFR-PRIV-002).
+  - **Sources** (issue #55): the local data server; the Environment Agency's flood-monitoring API
+    (river flow and level, rainfall; England; OGL v3.0); USGS Water Data (daily discharge, gauge
+    height, precipitation; public domain); CoinGecko's keyless API (crypto prices in AUD, USD,
+    EUR, GBP; the last 365 days). Each offers only series in a unit it can read as UCUM or a
+    currency, and resamples to an hour, day or month (sum for totals, mean otherwise).
 - **NFR-HON-002** An LLM never produces a result: every outcome shown comes from a kernel run
   with its run id. It may propose structure and set inputs (a rate, an initial value, a
   capacity), each marked as an assumption with its provenance until a person or calibration
