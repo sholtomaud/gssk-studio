@@ -8,6 +8,7 @@ import { isNodeType } from './catalogue.ts';
 import { parseForcing } from './forcing.ts';
 import { tidyGroups } from './groups.ts';
 import { tidyProcesses } from './processes.ts';
+import { parseMechanism } from './interactions/check.ts';
 import { isIconHref } from './icons.ts';
 import { isFillColour } from './fill.ts';
 import { isCapacityKind } from './capacity.ts';
@@ -16,6 +17,16 @@ import { uniqueId } from './ids.ts';
 import {
   controlsOf,
   type Point,
+  BRANCH_MODES,
+  type BranchMode,
+  EMERGY_CLASSES,
+  type EmergyClass,
+  CARRIER_ROLES,
+  type CarrierRole,
+  ENERGY_FORMS,
+  type EnergyForm,
+  PHASES,
+  type Phase,
   DEFAULT_CONFIG,
   EDGE_LOGICS,
   METHODS,
@@ -67,6 +78,7 @@ type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown): number | undefined =>
   typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+const isBranchMode = (v: unknown): v is BranchMode => BRANCH_MODES.includes(v as BranchMode);
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 
 export function parseModel(text: string): ParseResult {
@@ -154,6 +166,15 @@ export function normaliseModel(raw: unknown): ParseResult {
       if (pn) p.price_node = pn;
       if (Object.keys(p).length) node.params = p;
     }
+    const quality = num(rn.quality_input);
+    if (quality !== undefined && quality >= 0) node.quality_input = quality;
+    else if (rn.quality_input !== undefined)
+      notes.push(`“${id}”: its transformity (quality_input) is not a number ≥ 0 and was left out.`);
+    if (isBranchMode(rn.output_mode)) node.output_mode = rn.output_mode;
+    const qsource = str(rn._quality_source);
+    if (qsource) node._quality_source = qsource;
+    if (EMERGY_CLASSES.includes(rn._emergy_class as EmergyClass))
+      node._emergy_class = rn._emergy_class as EmergyClass;
     const nf = parseForcing(rn.forcing);
     if (nf) node.forcing = nf;
     else if (rn.forcing !== undefined)
@@ -220,6 +241,7 @@ export function normaliseModel(raw: unknown): ParseResult {
       notes.push(`Flow “${id}”: its forcing was not understood and was left out.`);
     const coupled = str(re.coupled_edge);
     if (coupled) edge.coupled_edge = coupled;
+    if (isBranchMode(re.output_mode)) edge.output_mode = re.output_mode;
     const v = isObj(re.visual) ? re.visual : {};
     const pt = (p: unknown) =>
       isObj(p) && num(p.x) !== undefined && num(p.y) !== undefined
@@ -363,6 +385,7 @@ export function normaliseModel(raw: unknown): ParseResult {
       ...(str(rp.input) ? { input: str(rp.input) } : {}),
       ...(str(rp.target) ? { target: str(rp.target) } : {}),
       ...(str(rp.sink) ? { sink: str(rp.sink) } : {}),
+      ...(parseMechanism(rp.mechanism) ? { mechanism: parseMechanism(rp.mechanism)! } : {}),
       ...(isObj(rp.rates)
         ? {
             rates: Object.fromEntries(
@@ -534,6 +557,13 @@ function parseCarriers(raw: unknown, notes: string[]): Carrier[] {
     const coin = str(rc._coin);
     if (coin) c._coin = coin;
     if (rc._money === 'fiat' || rc._money === 'crypto') c._money = rc._money;
+    // Physical description for the interaction checks (issue #75).
+    if (ENERGY_FORMS.includes(rc._energy_form as EnergyForm))
+      c._energy_form = rc._energy_form as EnergyForm;
+    if (PHASES.includes(rc._phase as Phase)) c._phase = rc._phase as Phase;
+    const species = str(rc._species);
+    if (species) c._species = species;
+    if (CARRIER_ROLES.includes(rc._role as CarrierRole)) c._role = rc._role as CarrierRole;
     // Crypto before issue #72 was a monetary count of tokens: now crypto with no coin chosen.
     if (!coin && !dti && c._kind === 'monetary' && c.unit === '{token}') {
       delete c.unit;

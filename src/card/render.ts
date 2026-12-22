@@ -1,0 +1,222 @@
+/**
+ * A model card (issue #65) as Markdown and as a printable, standalone HTML
+ * page. Every value from the model is escaped: a label is text, never markup.
+ */
+import type { CardInput, ModelCard } from './card.ts';
+
+type Table = { head: string[]; rows: string[][] };
+
+function num(v: number): string {
+  return Number.isFinite(v) ? String(+v.toPrecision(6)) : String(v);
+}
+
+function show(v: unknown): string {
+  if (typeof v === 'number') return num(v);
+  if (typeof v === 'string') return v;
+  return JSON.stringify(v);
+}
+
+interface Section {
+  heading: string;
+  paragraphs: string[];
+  tables: Table[];
+}
+
+function inputRows(inputs: readonly CardInput[]): string[][] {
+  return inputs.map((i) => [i.name, show(i.value), i.unit ?? '', i.provenance.text]);
+}
+
+/** The card as sections: one source for both Markdown and HTML. */
+export function cardSections(c: ModelCard): Section[] {
+  const s: Section[] = [];
+  const scope = c.scope;
+  s.push({
+    heading: 'Purpose and scope',
+    paragraphs: [
+      c.purpose ? c.purpose.text : 'No purpose is written in the model’s description yet.',
+      `Runs from t = ${num(scope.t_start)} to ${num(scope.t_end)}${scope.timeUnit ? ` (${scope.timeUnit})` : ''}, step ${num(scope.dt)}, method ${scope.method}.`,
+      scope.boundaries.length
+        ? `Boundary: ${scope.boundaries.join(', ')}.`
+        : 'No boundary is drawn.',
+    ],
+    tables: [],
+  });
+  s.push({
+    heading: 'Symbols and flows',
+    paragraphs: [],
+    tables: [
+      {
+        head: ['Symbol', 'Kind', 'Carrier', 'Unit'],
+        rows: c.symbols.map((x) => [x.label, x.symbol, x.carrier ?? '', x.unit ?? '']),
+      },
+      {
+        head: ['Flow', 'From', 'To', 'Logic'],
+        rows: c.flows.map((f) => [f.id, f.from, f.to, f.logic]),
+      },
+    ],
+  });
+  s.push({
+    heading: 'Inputs and where they came from',
+    paragraphs: [
+      c.assumedInputs
+        ? `${c.assumedInputs} input(s) are the assistant’s assumptions, not results (ADR 0016).`
+        : 'No input is an assumption of the assistant.',
+    ],
+    tables: [{ head: ['Input', 'Value', 'Unit', 'Provenance'], rows: inputRows(c.inputs) }],
+  });
+  s.push({
+    heading: 'Data used',
+    paragraphs: c.data.length ? [] : ['No observations are kept with the model.'],
+    tables: c.data.length
+      ? [
+          {
+            head: ['Series', 'Compared with', 'Unit', 'Source', 'Points', 'Period'],
+            rows: c.data.map((d) => [
+              d.name,
+              d.target ?? 'not mapped',
+              d.unit ?? '',
+              d.source ?? '',
+              String(d.n),
+              d.period ? `${num(d.period[0])} to ${num(d.period[1])}` : '',
+            ]),
+          },
+        ]
+      : [],
+  });
+  s.push({
+    heading: 'Calibration',
+    paragraphs: c.calibration.inputs.length ? [] : ['No input was fitted by calibration.'],
+    tables: c.calibration.inputs.length
+      ? [{ head: ['Input', 'Value', 'Unit', 'Provenance'], rows: inputRows(c.calibration.inputs) }]
+      : [],
+  });
+  s.push({
+    heading: 'Acceptance criteria',
+    paragraphs: c.criteria.length
+      ? []
+      : ['No acceptance criteria are defined for this model yet (issue #58).'],
+    tables: c.criteria.length
+      ? [
+          {
+            head: ['Criterion', 'Set by', 'Citation', 'Result'],
+            rows: c.criteria.map((x) => [x.statement, x.setBy, x.citation ?? '', x.result]),
+          },
+        ]
+      : [],
+  });
+  s.push({
+    heading: 'Runs and fit',
+    paragraphs: c.runs.length
+      ? c.runs.map(
+          (r) =>
+            `Run on GSSK ${r.manifest.kernelVersion}, ${r.manifest.method}, dt ${num(r.manifest.dt)}, ${r.manifest.stepsTaken} of ${r.manifest.steps} steps, seed ${r.manifest.seed}; solver ${r.solverConfident ? 'confident' : 'not confident (see the run’s diagnostics)'}.`
+        )
+      : ['No run of the model as it is now is included.'],
+    tables: c.runs
+      .filter((r) => r.fit.length)
+      .map((r) => ({
+        head: ['Series', 'Target', 'n', 'RMSE', 'MAE', 'Bias', 'r²', 'NSE', 'KGE'],
+        rows: r.fit.map((f) => [
+          f.series,
+          f.target,
+          String(f.n),
+          num(f.rmse),
+          num(f.mae),
+          num(f.bias),
+          num(f.r2),
+          num(f.nse),
+          num(f.kge),
+        ]),
+      })),
+  });
+  s.push({
+    heading: 'Known limitations',
+    paragraphs: c.limitations.length
+      ? c.limitations.map((l) => `${l.severity}: ${l.message}`)
+      : ['The model checks raise nothing.'],
+    tables: [],
+  });
+  s.push({
+    heading: 'Provenance',
+    paragraphs: [
+      `Kernel GSSK ${c.kernel.version}, SHA-256 ${c.kernel.sha256}.`,
+      `Model hash (SHA-256 of the canonical kernel JSON): ${c.modelHash}.`,
+      `Authors: ${c.authors.length ? c.authors.map((a) => `${a.name} (${a.kind})`).join(', ') : 'not given'}.`,
+      `Licence: ${c.licence ?? 'not given'}.`,
+      `Card generated by GSSK Studio on ${c.generated} from the model and its runs.`,
+    ],
+    tables: [],
+  });
+  return s;
+}
+
+const mdCell = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+/** Markdown text: characters that would start markup are escaped. */
+const mdText = (s: string) => s.replace(/([\\`*_[\]<>#])/g, '\\$1');
+
+export function cardMarkdown(c: ModelCard): string {
+  const out = [`# Model card: ${mdText(c.title)}`, ''];
+  for (const sec of cardSections(c)) {
+    out.push(`## ${sec.heading}`, '');
+    for (const p of sec.paragraphs) out.push(mdText(p), '');
+    for (const t of sec.tables) {
+      out.push(`| ${t.head.map(mdCell).join(' | ')} |`);
+      out.push(`| ${t.head.map(() => '---').join(' | ')} |`);
+      for (const r of t.rows) out.push(`| ${r.map((x) => mdCell(mdText(x))).join(' | ')} |`);
+      out.push('');
+    }
+  }
+  return `${out.join('\n').trimEnd()}\n`;
+}
+
+export function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+const STYLE = `body{font:14px/1.45 system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#1d1d1f}
+h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:1.6rem;border-bottom:1px solid #ccc}
+table{border-collapse:collapse;width:100%;margin:.5rem 0 1rem}th,td{border:1px solid #ccc;padding:.25rem .45rem;text-align:left;vertical-align:top}
+th{background:#f2f2f2}@media print{body{margin:0;max-width:none}h2{break-after:avoid}tr{break-inside:avoid}}`;
+
+/** A standalone page: no scripts, no external resources, printable. */
+export function cardHtml(c: ModelCard): string {
+  const e = escapeHtml;
+  const out = [
+    '<!DOCTYPE html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8" />',
+    `<title>Model card: ${e(c.title)}</title>`,
+    `<style>${STYLE}</style>`,
+    '</head>',
+    '<body>',
+    `<h1>Model card: ${e(c.title)}</h1>`,
+  ];
+  for (const sec of cardSections(c)) {
+    out.push(`<section><h2>${e(sec.heading)}</h2>`);
+    for (const p of sec.paragraphs) out.push(`<p>${e(p)}</p>`);
+    for (const t of sec.tables) {
+      out.push(
+        '<table>',
+        `<thead><tr>${t.head.map((h) => `<th>${e(h)}</th>`).join('')}</tr></thead>`,
+        '<tbody>',
+        ...t.rows.map((r) => `<tr>${r.map((x) => `<td>${e(x)}</td>`).join('')}</tr>`),
+        '</tbody>',
+        '</table>'
+      );
+    }
+    out.push('</section>');
+  }
+  out.push('</body>', '</html>');
+  return `${out.join('\n')}\n`;
+}
+
+/** The card as JSON: the same content, for machines. */
+export function cardJson(c: ModelCard): string {
+  return `${JSON.stringify(c, null, 2)}\n`;
+}

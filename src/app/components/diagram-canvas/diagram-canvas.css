@@ -609,3 +609,89 @@
   stroke: var(--good);
   stroke-width: 1.5;
 }
+
+/*
+ * The assistant's latest step (issue #57): what it adds fades in with a growing
+ * ring, what it changes pulses, what it removes fades to a struck-through
+ * ghost. A step picked in the activity log is highlighted. No motion when the
+ * person asks for less.
+ */
+:host .node.just-added,
+:host .edge.just-added {
+  animation: step-in 700ms ease-out;
+}
+:host .node.just-added .halo {
+  animation: step-ring 700ms ease-out;
+}
+:host .node.just-changed .halo,
+:host .edge.just-changed .line {
+  animation: step-pulse 450ms ease-in-out 3;
+}
+:host .gone {
+  opacity: 0.4;
+  pointer-events: none;
+}
+:host .gone.just-removed {
+  animation: step-out 700ms ease-in;
+}
+:host .gone .ghost-box,
+:host .gone .ghost-line {
+  fill: none;
+  stroke: var(--critical);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+:host .gone .strike {
+  stroke: var(--critical);
+  stroke-width: 2;
+}
+:host .gone .ghost-label {
+  text-anchor: middle;
+  font-size: 12px;
+  fill: var(--text-muted);
+  text-decoration: line-through;
+}
+:host .node.highlight .halo,
+:host .gone.highlight .ghost-box {
+  stroke: var(--accent-strong);
+  stroke-width: 4;
+  stroke-dasharray: none;
+  visibility: visible;
+  opacity: 1;
+}
+:host .edge.highlight .line,
+:host .gone.highlight .ghost-line {
+  stroke: var(--accent-strong);
+  stroke-width: 4;
+}
+@keyframes step-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes step-ring {
+  from {
+    stroke-width: 14;
+    opacity: 0;
+  }
+}
+@keyframes step-pulse {
+  50% {
+    stroke-width: 6;
+  }
+}
+@keyframes step-out {
+  from {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :host .node.just-added,
+  :host .edge.just-added,
+  :host .node.just-added .halo,
+  :host .node.just-changed .halo,
+  :host .edge.just-changed .line,
+  :host .gone.just-removed {
+    animation: none;
+  }
+}
