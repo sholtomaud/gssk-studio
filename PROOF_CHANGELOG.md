@@ -231,3 +231,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Seal the archive tests (#69): tests/unit/archive.test.ts and tests/e2e/archive.spec.ts
 - **Previous Attestation:** `a9adc4d2aeb2b671d7fe3f1d9eca88d51965fa0eeed8d17e18a2ebbe218270f8`
 - **Attestation SHA-256:** `91926d998551dc36da7bd607528670dcec758e279d619faed73cd0b8e2707228`
+
+## 2026-12-22T21:35:30Z — `5e97fa8` (PASS)
+
+- **Commit:** `5e97fa8`
+- **Timestamp:** `2026-12-22T21:35:30Z`
+- **Proof Lock Root SHA-256:** `64c8b224a9303a53b2eb26d69354c6efcc6a4b008cc91322732e1d48c3b33854`
+- **Verdict:** `PASS`
+- **Summary:** Re-seal for #67, #79, #80: new example adds a run snapshot entry and the example count in shell.spec.ts goes to 15; new test files added, with those of the PRs below it in the merge order
+- **Previous Attestation:** `91926d998551dc36da7bd607528670dcec758e279d619faed73cd0b8e2707228`
+- **Attestation SHA-256:** `b0b22c577f2d526a58c7e8ca882504028fc0cf74b242a95222b478ad64b851fc`
