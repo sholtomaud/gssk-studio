@@ -33,4 +33,4 @@
 | [0029](0029-control-lines-are-diagram-objects.md)               | A control line is an object: drawn, selected, reshaped and deleted                 |
 | [0030](0030-flows-in-and-out-chart-as-pulses.md)                | Flows in and out are charted as pulses per period, on their own axis               |
 | [0031](0031-apps-on-a-shared-origin-share-storage.md)           | Apps on one Pages origin share storage: the studio keeps no secret there           |
-| [0044](0044-the-assistant-iterates-to-acceptance-criteria.md)   | The assistant iterates a model to acceptance criteria, approved once               |
+| [0035](0035-latex-emulator-is-the-article-engine.md)            | latex-emulator is the article engine, embedded as pinned web components            |
