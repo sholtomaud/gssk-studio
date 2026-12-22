@@ -8,9 +8,18 @@
       </p>
     </div>
     <div class="actions">
-      <button type="button" class="import"><span class="i-upload"></span>Import</button>
+      <button
+        type="button"
+        class="import"
+        title="A model file (.gssk.json, a GSSK kernel model, a gssk-dia export) or a capsule (.zip)"
+      >
+        <span class="i-upload"></span>Import
+      </button>
+      <button type="button" class="import-folder" hidden title="Open a capsule folder">
+        Open capsule folder
+      </button>
       <button type="button" class="primary new"><span class="i-plus"></span>New model</button>
-      <input type="file" class="file" accept=".json,application/json" hidden />
+      <input type="file" class="file" accept=".json,.zip,application/json,application/zip" hidden />
     </div>
   </header>
 

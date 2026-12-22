@@ -17,6 +17,8 @@ import { canForceNode, forcingProblems } from './forcing.ts';
 import { convertBlocker } from './flow-forcing.ts';
 import { capacityProblems } from './capacity.ts';
 import { unitIssues } from './unit-checks.ts';
+import { emergyIssues } from './emergy/model.ts';
+import { interactionIssues } from './interactions/check.ts';
 import { portProblems } from './blocks.ts';
 import { controlsOf, type StudioModel } from './types.ts';
 
@@ -374,6 +376,12 @@ export function validate(m: StudioModel): Issue[] {
 
   // Units and dimensions (issue #62): errors here block fitting, not running.
   issues.push(...unitIssues(m));
+
+  // Emergy (issue #76, ADR 0046): branchings labelled, sources with a transformity.
+  issues.push(...emergyIssues(m));
+
+  // Which flows can interact (issue #75, ADR 0049): mechanism and conservation, not units alone.
+  issues.push(...interactionIssues(m));
 
   // Connections to placed building blocks (ADR 0017): ports and their carriers.
   issues.push(...portProblems(m));

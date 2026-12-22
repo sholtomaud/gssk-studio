@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "153110df841caf686163c1ba5c3663d98ac8e117780a481e6ee1b0786211a617",
+  "rootSha256": "86a94185bbe4b1b4030c997c5de8b61fd803de1aeaa9a12b2e09cbbd86adc429",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -49,6 +49,11 @@
       "sha256": "cd4ac6667b801acc659bece3cca4a62f1e6dc5298507ce9d2a32b51017ae9fd5"
     },
     {
+      "path": "tests/e2e/archive.spec.ts",
+      "zone": "tests",
+      "sha256": "c04fec817a290242f86c1677b2d8bec599be68ac2b9fee4d5502d2e0facd663a"
+    },
+    {
       "path": "tests/e2e/assistant.spec.ts",
       "zone": "tests",
       "sha256": "8575544dfc17867b2a9eff40294122a8f1c53b0a435ce1b86f066456b1e98f81"
@@ -82,6 +87,16 @@
       "path": "tests/e2e/capacity.spec.ts",
       "zone": "tests",
       "sha256": "48c3176451a352b15a5f10fb7dabb930dd78f77af7329c0239d72dc06cffd4f1"
+    },
+    {
+      "path": "tests/e2e/capsule.spec.ts",
+      "zone": "tests",
+      "sha256": "6b597866f79e336c741dc577ff2f546deb819aa0e6c58b63c9042a8bdbe27e0a"
+    },
+    {
+      "path": "tests/e2e/card.spec.ts",
+      "zone": "tests",
+      "sha256": "3c97e6fa5494ef66d80dd4cc79ca083ababce3c51264fe4fef0d45f8bb196fd1"
     },
     {
       "path": "tests/e2e/cistern.spec.ts",
@@ -157,6 +172,11 @@
       "path": "tests/e2e/privacy.spec.ts",
       "zone": "tests",
       "sha256": "14058b41a77d9b9f87a8b74dc5e0911dbf17c8ed56542318ccfea1b3af4cde95"
+    },
+    {
+      "path": "tests/e2e/pulses.spec.ts",
+      "zone": "tests",
+      "sha256": "0d21c083caedf96a9bbd9708bec4b706cbbd471a30827f282fc8e6f9dbbbb501"
     },
     {
       "path": "tests/e2e/sdmx.spec.ts",
@@ -239,6 +259,11 @@
       "sha256": "1fa9601878eb288c54a781cc1e63c1df6e97dce6a7be00b07a7ac4a90f395bc7"
     },
     {
+      "path": "tests/kernel/capsule.test.ts",
+      "zone": "tests",
+      "sha256": "4599ddd23f728d032fb23e26555842e165fce851fca7e5b688e271b6aea7419c"
+    },
+    {
       "path": "tests/kernel/cistern.test.ts",
       "zone": "tests",
       "sha256": "67fdb338a59ecfe79c84a1e874411ee54ae58984e0d3083b205c8edd149cfcaa"
@@ -252,6 +277,11 @@
       "path": "tests/kernel/flow-forcing.test.ts",
       "zone": "tests",
       "sha256": "76f52b216320ef1d9c813be41828e2a15315e082d8716b45dfa96698c5838e01"
+    },
+    {
+      "path": "tests/kernel/flow-totals.test.ts",
+      "zone": "tests",
+      "sha256": "6392bdfe93be2a1c0ec9493e44bc90fc58daa9669fc5f16e823ebe644cc36666"
     },
     {
       "path": "tests/kernel/forcing.test.ts",
@@ -299,6 +329,11 @@
       "sha256": "5aa29353c58c9dd18ab86262112bf95361ee906f6df431bb392805aef81ea648"
     },
     {
+      "path": "tests/unit/archive.test.ts",
+      "zone": "tests",
+      "sha256": "c6bb2a53f9881e3248c727c9e1c74121954c967b3e543bde2391c41a3d15cda7"
+    },
+    {
       "path": "tests/unit/assistant-tools.test.ts",
       "zone": "tests",
       "sha256": "d96ad41b56ecd1a2b8878780c8e08bb2e55c06002b10ebb247a8be19a3d3c570"
@@ -322,6 +357,16 @@
       "path": "tests/unit/capacity.test.ts",
       "zone": "tests",
       "sha256": "73ae17a077e5ef577f337f24db5d8350294b65aa90a46533cf2c627363c171b9"
+    },
+    {
+      "path": "tests/unit/capsule.test.ts",
+      "zone": "tests",
+      "sha256": "a33fb6155446854baa0d3143f34897ea73e87cc0bd5751eb01fd4f8030d0f9d0"
+    },
+    {
+      "path": "tests/unit/card.test.ts",
+      "zone": "tests",
+      "sha256": "f0c8945db8b713395010696325b660c6ba4d1edac3e4b172d2aab33a2d307635"
     },
     {
       "path": "tests/unit/code.test.ts",
@@ -462,6 +507,16 @@
       "path": "tests/unit/provenance.test.ts",
       "zone": "tests",
       "sha256": "cb77d1500367dc74c6e360276b32dc20109bbb3a4bd521b2409c8225c3cbd0de"
+    },
+    {
+      "path": "tests/unit/pulses-payees.test.ts",
+      "zone": "tests",
+      "sha256": "86c7fe7819d316a616f80771a77d521f75e33f1b412bef47bf2b1c0813c641e8"
+    },
+    {
+      "path": "tests/unit/pulses.test.ts",
+      "zone": "tests",
+      "sha256": "83750ea41206187d77c187d2398a3d0a07d719cd95e14b640c94610debd8c6f4"
     },
     {
       "path": "tests/unit/routes.test.ts",

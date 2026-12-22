@@ -10,10 +10,12 @@
  * 4. Each call is logged: time, provider, origin, SHA-256 of the body, bytes
  *    and status. The log lives in memory for the session.
  */
+import { DATA_ORIGINS } from '../data/registry.ts';
+import { originAllowed } from '../data/origins.ts';
 import { authHeaders, type HttpRequest, type ProviderConfig } from './providers.ts';
 
 /** Origins the assistant may call. A meta CSP cannot be widened at runtime, so this list is static. */
-export const ALLOWED_ORIGINS = [
+export const ASSISTANT_ORIGINS = [
   'http://localhost:*',
   'http://127.0.0.1:*',
   'https://api.anthropic.com',
@@ -22,17 +24,19 @@ export const ALLOWED_ORIGINS = [
   'https://openrouter.ai',
 ] as const;
 
-/** Whether a URL's origin is on the list; a `:*` entry allows any port. */
+/**
+ * The build's CSP `connect-src` list (vite.config.ts): the assistant's
+ * providers, then every data source's origins (ADR 0040), each once. Being on
+ * it lets the browser make a call; each gate still decides which of its own
+ * origins it calls, so the assistant never calls a data source.
+ */
+export const ALLOWED_ORIGINS: readonly string[] = [
+  ...new Set<string>([...ASSISTANT_ORIGINS, ...DATA_ORIGINS]),
+];
+
+/** Whether a URL's origin is one the assistant may call; a `:*` entry allows any port. */
 export function isAllowedUrl(url: string): boolean {
-  let u: URL;
-  try {
-    u = new URL(url);
-  } catch {
-    return false;
-  }
-  return ALLOWED_ORIGINS.some((o) =>
-    o.endsWith(':*') ? `${u.protocol}//${u.hostname}` === o.slice(0, -2) : u.origin === o
-  );
+  return originAllowed(url, ASSISTANT_ORIGINS);
 }
 
 export interface LogEntry {
@@ -77,6 +81,13 @@ export interface Gate {
     onEvent?: (data: string) => void
   ): Promise<unknown>;
   readonly log: readonly LogEntry[];
+  /**
+   * Loop-level consent (issue #60, ADR 0044): the person approved, once, a
+   * run of calls to one origin. The returned gate sends those without asking
+   * until `end()`, logging each one here; a call to any other origin is
+   * refused. The gate it came from still asks for every other call.
+   */
+  scope?(origin: string, purpose: string): { gate: Gate; end(): void };
 }
 
 /** Read a server-sent event stream, handing on each event's data. */
@@ -120,62 +131,85 @@ export function createGate(deps: {
   let always = false;
   const doFetch = deps.fetch ?? ((input, init) => fetch(input, init));
   const now = deps.now ?? (() => new Date().toISOString());
-  return {
-    log,
-    async send(cfg, key, req, purpose = 'A message to the assistant', onEvent) {
-      if (!isAllowedUrl(req.url)) {
-        throw new EgressRefused(
-          `${new URL(req.url).origin} is not an origin the assistant may call. Use a local server, or Anthropic, OpenAI or Gemini.`
-        );
-      }
-      const body = JSON.stringify(req.body);
-      const entry: LogEntry = {
-        at: now(),
+  const send = async (
+    cfg: ProviderConfig,
+    key: string | undefined,
+    req: HttpRequest,
+    purpose: string,
+    onEvent: ((data: string) => void) | undefined,
+    approved: boolean
+  ): Promise<unknown> => {
+    if (!isAllowedUrl(req.url)) {
+      throw new EgressRefused(
+        `${new URL(req.url).origin} is not an origin the assistant may call. Use a local server, or Anthropic, OpenAI or Gemini.`
+      );
+    }
+    const body = JSON.stringify(req.body);
+    const entry: LogEntry = {
+      at: now(),
+      provider: cfg.kind,
+      purpose,
+      origin: new URL(req.url).origin,
+      bodySha256: await sha256(body),
+      bytes: new TextEncoder().encode(body).length,
+      status: 'not sent',
+    };
+    if (!always && !approved) {
+      const answer = await deps.consent({
         provider: cfg.kind,
         purpose,
-        origin: new URL(req.url).origin,
-        bodySha256: await sha256(body),
-        bytes: new TextEncoder().encode(body).length,
-        status: 'not sent',
+        url: req.url,
+        body: JSON.stringify(req.body, null, 2),
+      });
+      if (answer === 'cancel') {
+        log.push(entry);
+        throw new EgressRefused('Not sent.');
+      }
+      if (answer === 'send-always') always = true;
+    }
+    let res: Response;
+    try {
+      res = await doFetch(req.url, {
+        method: 'POST',
+        headers: { ...req.headers, ...(key ? authHeaders(cfg, key) : {}) },
+        body,
+      });
+    } catch (err) {
+      log.push({ ...entry, status: 'failed' });
+      throw new Error(
+        `Could not reach ${entry.origin}${cfg.kind === 'local' ? ': is the local model server running?' : ''} (${err instanceof Error ? err.message : String(err)})`
+      );
+    }
+    log.push({ ...entry, status: res.status });
+    if (res.ok && onEvent && res.headers.get('content-type')?.includes('text/event-stream')) {
+      await readEvents(res, onEvent);
+      return STREAMED;
+    }
+    const text = await res.text();
+    if (!res.ok) throw new Error(`${entry.origin} answered ${res.status}: ${text.slice(0, 300)}`);
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      throw new Error(`${entry.origin} did not answer with JSON.`);
+    }
+  };
+  const gate: Gate = {
+    log,
+    send: (cfg, key, req, purpose = 'A message to the assistant', onEvent) =>
+      send(cfg, key, req, purpose, onEvent, false),
+    scope(origin, scopePurpose) {
+      let open = true;
+      const scoped: Gate = {
+        log,
+        async send(cfg, key, req, purpose = scopePurpose, onEvent) {
+          if (!open) throw new EgressRefused('The approved run has ended: nothing more is sent.');
+          if (!isAllowedUrl(req.url) || new URL(req.url).origin !== origin)
+            throw new EgressRefused(`The approved run may only call ${origin}.`);
+          return send(cfg, key, req, purpose, onEvent, true);
+        },
       };
-      if (!always) {
-        const answer = await deps.consent({
-          provider: cfg.kind,
-          purpose,
-          url: req.url,
-          body: JSON.stringify(req.body, null, 2),
-        });
-        if (answer === 'cancel') {
-          log.push(entry);
-          throw new EgressRefused('Not sent.');
-        }
-        if (answer === 'send-always') always = true;
-      }
-      let res: Response;
-      try {
-        res = await doFetch(req.url, {
-          method: 'POST',
-          headers: { ...req.headers, ...(key ? authHeaders(cfg, key) : {}) },
-          body,
-        });
-      } catch (err) {
-        log.push({ ...entry, status: 'failed' });
-        throw new Error(
-          `Could not reach ${entry.origin}${cfg.kind === 'local' ? ': is the local model server running?' : ''} (${err instanceof Error ? err.message : String(err)})`
-        );
-      }
-      log.push({ ...entry, status: res.status });
-      if (res.ok && onEvent && res.headers.get('content-type')?.includes('text/event-stream')) {
-        await readEvents(res, onEvent);
-        return STREAMED;
-      }
-      const text = await res.text();
-      if (!res.ok) throw new Error(`${entry.origin} answered ${res.status}: ${text.slice(0, 300)}`);
-      try {
-        return JSON.parse(text) as unknown;
-      } catch {
-        throw new Error(`${entry.origin} did not answer with JSON.`);
-      }
+      return { gate: scoped, end: () => (open = false) };
     },
   };
+  return gate;
 }

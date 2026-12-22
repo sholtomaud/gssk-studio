@@ -1,0 +1,90 @@
+:host .sources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+:host .source {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+:host .source h3 {
+  margin: 0;
+  font-size: 14px;
+}
+:host .source .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+:host .source p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+:host .source dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 12px;
+}
+:host .source dt {
+  color: var(--text-secondary);
+}
+:host .source dd {
+  margin: 0;
+}
+:host .source form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+:host .source form .field {
+  flex: 1 1 220px;
+}
+:host .results {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+:host .results:empty {
+  display: none;
+}
+:host .data-msg:empty {
+  display: none;
+}
+:host .data-msg {
+  margin: 0;
+  font-weight: 500;
+}
+:host .data-msg.bad {
+  color: var(--critical-text);
+}
+:host .data-msg.good {
+  color: var(--good-text);
+}
+:host table.data-calls {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-top: 8px;
+}
+:host table.data-calls th,
+:host table.data-calls td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+:host table.data-calls .num {
+  text-align: right;
+}
+:host table.data-calls code {
+  font-size: 11px;
+  word-break: break-all;
+}
