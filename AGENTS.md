@@ -60,8 +60,10 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
   series use the eight validated slots, assigned by entity, never cycled.
 - Prettier formats everything; `tsc` is the linter.
 - **No third-party runtime dependencies** (ADR 0001), except `monaco-editor` and `@tsrs/wasm`
-  for the code view (ADR 0013): exact versions, loaded on demand from `assets/code/`. Anything
-  else: write it in-house, or propose an ADR.
+  for the code view (ADR 0013): exact versions, loaded on demand from `assets/code/`; and
+  latex-emulator's components for the Write pane (ADR 0035): pinned by commit and SHA-256,
+  loaded on demand, upgraded only in their own PR. Anything else: write it in-house, or propose
+  an ADR.
 - After changing `src/sdk/`, run `npm run sdk:types` (the compiler's copy of the SDK's types)
   and, if the generated code changed, `UPDATE_ENERGESE=1 npx vitest run tests/unit/energese.test.ts`.
 - Scripts are TypeScript (`scripts/*.ts`) run directly by Node.
