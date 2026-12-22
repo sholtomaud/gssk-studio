@@ -19,6 +19,8 @@ import {
   type Point,
   BRANCH_MODES,
   type BranchMode,
+  EMERGY_CLASSES,
+  type EmergyClass,
   CARRIER_ROLES,
   type CarrierRole,
   ENERGY_FORMS,
@@ -169,6 +171,10 @@ export function normaliseModel(raw: unknown): ParseResult {
     else if (rn.quality_input !== undefined)
       notes.push(`“${id}”: its transformity (quality_input) is not a number ≥ 0 and was left out.`);
     if (isBranchMode(rn.output_mode)) node.output_mode = rn.output_mode;
+    const qsource = str(rn._quality_source);
+    if (qsource) node._quality_source = qsource;
+    if (EMERGY_CLASSES.includes(rn._emergy_class as EmergyClass))
+      node._emergy_class = rn._emergy_class as EmergyClass;
     const nf = parseForcing(rn.forcing);
     if (nf) node.forcing = nf;
     else if (rn.forcing !== undefined)

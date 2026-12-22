@@ -258,12 +258,12 @@ Odum and Odum, _Modeling for All Scales_ (2000), Appendix A, Fig. A.2 and Table 
 block's script in `GNSYSLIB.lix`), pass a four-slot array along every connector between blocks.
 Each slot maps onto the studio and the kernel:
 
-| Index | Slot             | Direction (Fig. A.2)                                        | Meaning                                                               | Here                                                                         |
-| ----- | ---------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 0     | **Code**         | forward                                                     | what flows (the carrier); −1 is unconnected                           | `carrier` on nodes and edges; a palette flow type                            |
-| 1     | **Force**        | backward, from the receiving block to the sender            | the driving quantity, such as the storage's Q that drives the outflow | implicit: the kernel reads the origin's level                                |
-| 2     | **Flow**         | forward (backward on the output side for pull-driven flows) | the rate J                                                            | the edge's J                                                                 |
-| 3     | **Transformity** | forward                                                     | the quality of what flows (sej/J)                                     | kernel `quality_input` and quality accounting (§5.8; not yet in the UI, #35) |
+| Index | Slot             | Direction (Fig. A.2)                                        | Meaning                                                               | Here                                                 |
+| ----- | ---------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- |
+| 0     | **Code**         | forward                                                     | what flows (the carrier); −1 is unconnected                           | `carrier` on nodes and edges; a palette flow type    |
+| 1     | **Force**        | backward, from the receiving block to the sender            | the driving quantity, such as the storage's Q that drives the outflow | implicit: the kernel reads the origin's level        |
+| 2     | **Flow**         | forward (backward on the output side for pull-driven flows) | the rate J                                                            | the edge's J                                         |
+| 3     | **Transformity** | forward                                                     | the quality of what flows (sej/J)                                     | kernel `quality_input` and quality accounting (§5.8) |
 
 In Table A.1 an unconnected input connector is set to `code = −1, force = flow = transformity = 0`.
 The studio's rule is the same: a flow with a loose end is not part of the model (FR-EDIT-017).
@@ -356,6 +356,18 @@ value or capacity, or a node's or flow's parameter. Every input it sets is marke
   its main input's breaks Odum's energy hierarchy and is reported.
 - The kernel's quality pass is cross-checked against the algebra on a worked corpus
   (`tests/fixtures/emergy/corpus.ts`); it differs downstream of the sources (K-18).
+- **FR-EMG-002** (issue #35) A source's or constant's inspector sets its transformity, typed or
+  from a preset table (`src/model/emergy/transformities.ts`), each preset with its unit, baseline
+  edition and citation, kept with the node as `_quality_source`; a preset not yet compared with
+  its printed table says so. Each source is marked R (renewable), N (local non-renewable) or F
+  (purchased). Once emergy is in use, a unit's inspector labels its products a split or
+  co-products.
+- **FR-EMG-003** (issue #35) Results' **Emergy** view shows, at the run's last sample: emergy and
+  transformity per flow and per unit, by the algebra; and the indices of Brown and Ulgiati
+  (1997): R, N, F, Y, renewable fraction R/Y, EYR = Y/F, ELR = (N + F)/R, ESI = EYR/ELR and
+  EIR = F/(R + N), each with its definition, undefined (never infinite) when its denominator is
+  zero, and the run's provenance (kernel, model hash, method, step). The emergy money ratio needs
+  a national em$ ratio and is not computed yet.
 - **Open questions**, documented and not enforced: dynamic emergy (storages and depreciation,
   Odum 1996 ch. 13); Giannantoni's incipient differential calculus (Giannantoni 2002), which the
   kernel's `incipient` method (a Padé `expm`) is not; the maximum empower principle, a hypothesis

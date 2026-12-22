@@ -174,6 +174,16 @@ export interface ModelNode {
    */
   output_mode?: BranchMode;
   /**
+   * Where a source's transformity comes from (issue #35): its table, year and
+   * baseline (NFR-HON-001). Editor-only; the kernel ignores `_` keys.
+   */
+  _quality_source?: string;
+  /**
+   * Which kind of emergy a source brings, for the indices (issue #35): R
+   * renewable, N local non-renewable, F purchased.
+   */
+  _emergy_class?: EmergyClass;
+  /**
    * What a storage's capacity means (issue #84, ADR 0025): a hard cap, a
    * spill, or no ceiling. Unset: `visual.capacity` is a reference level only.
    */
@@ -393,6 +403,9 @@ export interface ModelEdge {
   output_mode?: BranchMode;
   visual?: EdgeVisual;
 }
+
+export const EMERGY_CLASSES = ['R', 'N', 'F'] as const;
+export type EmergyClass = (typeof EMERGY_CLASSES)[number];
 
 /** How emergy passes a branching (the kernel's output_mode): a split, or co-products. */
 export const BRANCH_MODES = ['partition', 'replicate'] as const;
