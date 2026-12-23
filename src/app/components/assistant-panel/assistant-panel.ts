@@ -22,13 +22,16 @@ import {
   type LoopOutcome,
 } from '../../../assistant/iterate.ts';
 import { checkFigures } from '../../../assistant/figures.ts';
-import type { Turn } from '../../../assistant/providers.ts';
+import type { Turn, TurnImage } from '../../../assistant/providers.ts';
 import type { RunSummary, ToolContext } from '../../../assistant/tools.ts';
 import { serialiseModel } from '../../../model/io.ts';
 import type { ProposedChanges } from '../../../model/diff.ts';
 import type { StudioModel } from '../../../model/types.ts';
 import { assistantGate, assistantReady, onAssistantChange } from '../../assistant-state.ts';
 import { renderMarkdown } from '../../markdown.ts';
+import { blobBase64 } from '../../photo-intake.ts';
+import { getCase, photoBlob } from '../../../store/photo-cases.ts';
+import { photoBuildPrompt } from '../../../validate/prompt.ts';
 import { el, icon } from '../../ui.ts';
 import type { EditDetail } from '../diagram-canvas/diagram-canvas.ts';
 import style from './assistant-panel.css?raw';
@@ -188,8 +191,27 @@ export class AssistantPanel extends BaseComponent {
 
   // ---- conversation -----------------------------------------------------------
 
-  private async send(): Promise<void> {
-    const text = this.input.value.trim();
+  /**
+   * Build the model from a photo case (FR-VAL-011, ADR 0053): send its photos
+   * with a message asking for a faithful transcription. Like any message, it
+   * is shown in full, photos included, before anything is sent.
+   */
+  async buildFromPhotos(caseId: string): Promise<void> {
+    const c = await getCase(caseId);
+    if (!c?.photos.length) {
+      this.addNote('That case has no photos to build from.');
+      return;
+    }
+    const images: TurnImage[] = [];
+    for (const p of c.photos) {
+      const blob = await photoBlob(p.id);
+      if (blob) images.push({ mediaType: p.type, data: await blobBase64(blob), name: p.name });
+    }
+    await this.send({ text: photoBuildPrompt(c), images });
+  }
+
+  private async send(given?: { text: string; images: TurnImage[] }): Promise<void> {
+    const text = given ? given.text : this.input.value.trim();
     const m = this._model;
     if (!text || !m || this.busy) return;
     const ready = assistantReady();
@@ -227,10 +249,10 @@ export class AssistantPanel extends BaseComponent {
       ...(this.runSeries ? { runSeries: this.runSeries } : {}),
       ...(this.lastRun ? { lastRun: this.lastRun } : {}),
     };
-    this.input.value = '';
+    if (!given) this.input.value = '';
     this.busy = true;
     this.sendBtn.disabled = true;
-    this.addMessage('user', text);
+    this.addMessage('user', text, given?.images);
     this.status.textContent = 'Thinking…';
     // The reply streams in as plain text, then is drawn as Markdown with its figures checked.
     const bubble = el('div', { class: 'msg assistant streaming' });
@@ -249,6 +271,7 @@ export class AssistantPanel extends BaseComponent {
         gate: assistantGate(),
         history: this.history,
         userText: note + text,
+        ...(given?.images.length ? { images: given.images } : {}),
         ctx,
         onStep: (name) => (this.status.textContent = `Working: ${name.replace(/_/g, ' ')}…`),
         // Each edit is drawn as it lands, on a preview of the draft.
@@ -365,9 +388,20 @@ export class AssistantPanel extends BaseComponent {
     );
   }
 
-  private addMessage(who: 'user', text: string): void {
+  private addMessage(who: 'user', text: string, images?: readonly TurnImage[]): void {
     this.log.querySelector('.intro')?.remove();
-    this.log.append(el('div', { class: `msg ${who}`, text }));
+    const msg = el('div', { class: `msg ${who}`, text });
+    if (images?.length)
+      msg.append(
+        el(
+          'div',
+          { class: 'photos', 'aria-label': 'Photos sent' },
+          ...images.map((i) =>
+            el('img', { src: `data:${i.mediaType};base64,${i.data}`, alt: i.name ?? 'Photo' })
+          )
+        )
+      );
+    this.log.append(msg);
     this.log.scrollTop = this.log.scrollHeight;
   }
 

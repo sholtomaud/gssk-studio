@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "9cfa86f783626cb2009f22ed5edee372490c9a75c4338f320717d4032370b75c",
+  "rootSha256": "21989efa81337335684ac9353cd0a27d416a34799fe902e3e5f1971821939dee",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -339,6 +339,11 @@
       "sha256": "d8b33c03f395889fe4d1e6dee4efecb1fb43ccc9bb2870859708c564bb5c7404"
     },
     {
+      "path": "tests/e2e/validate.spec.ts",
+      "zone": "tests",
+      "sha256": "18c99deeb04301189009b48cabc0fb702f11fb507f14a1bee31aae74d305c5c2"
+    },
+    {
       "path": "tests/e2e/worksheet.spec.ts",
       "zone": "tests",
       "sha256": "d5ea1f3897087eaabd0afaa5691c50647a0a052a3253387bbb0454b4daaad6b3"
@@ -552,6 +557,11 @@
       "path": "tests/unit/assistant-identifiability.test.ts",
       "zone": "tests",
       "sha256": "3a4edd2f507d781567e5970d4d6a5dece18c2f51155db960c58d4aa8b3be11a4"
+    },
+    {
+      "path": "tests/unit/assistant-images.test.ts",
+      "zone": "tests",
+      "sha256": "210ca5eaf03c9188a6691fbdaa5ffbe5190f3ebcdee03fe5d492cd907c3fba35"
     },
     {
       "path": "tests/unit/assistant-interactions.test.ts",
@@ -877,6 +887,11 @@
       "path": "tests/unit/pattern.test.ts",
       "zone": "tests",
       "sha256": "01580a3e1681f4509f5e63bc3ac9f1129e14ad98533359c94aa764f7140df3b7"
+    },
+    {
+      "path": "tests/unit/photo-cases.test.ts",
+      "zone": "tests",
+      "sha256": "da2a01321ce91fe85c68a761ec8a950b4bbf53a979e5961c898c29d4a5627ce7"
     },
     {
       "path": "tests/unit/physio-import.test.ts",

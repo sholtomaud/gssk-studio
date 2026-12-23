@@ -43,8 +43,26 @@ export class ConsentDialog extends BaseComponent {
         el('p', { class: 'purpose', text: call.purpose }),
         el('p', {
           class: 'hint',
-          text: `To ${call.url}. This is exactly what is sent${withKey ? ', with your key in a header' : ''}.`,
+          text: `To ${call.url}. This is exactly what is sent${withKey ? ', with your key in a header' : ''}${call.images?.length ? ', except that each image is shown here as a picture rather than its encoded data' : ''}.`,
         }),
+        ...(call.images?.length
+          ? [
+              el(
+                'ul',
+                { class: 'images', 'aria-label': 'Images sent' },
+                ...call.images.map((i) =>
+                  el(
+                    'li',
+                    {},
+                    // A data: URL the app made from a stored photo (CSP img-src allows data:).
+                    el('img', { src: i.src, alt: i.label }),
+                    el('span', { text: i.label }),
+                    el('code', { text: `SHA-256 ${i.sha256.slice(0, 16)}…`, title: i.sha256 })
+                  )
+                )
+              ),
+            ]
+          : []),
         el('pre', { class: 'payload', tabindex: '0', text: call.body }),
         el('div', { class: 'actions' }, send, always, cancel)
       );
