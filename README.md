@@ -36,7 +36,7 @@ npm run e2e          # Playwright against the production build
 ```
 
 [AGENTS.md](AGENTS.md) is the contribution standard, [SPEC.md](SPEC.md) the requirements, and
-[docs/adr/](docs/adr/index.md) the decisions.
+[docs/adr/](docs/adr/) the decisions.
 
 ## Licence
 

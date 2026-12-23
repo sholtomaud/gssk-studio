@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "9cfa86f783626cb2009f22ed5edee372490c9a75c4338f320717d4032370b75c",
+  "rootSha256": "c5cba7355951aa1974b396c655db93df29f51d84e1b6b8b9dc831ce0bba8e6c4",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -26,7 +26,7 @@
     {
       "path": "package.json#scripts",
       "zone": "harness",
-      "sha256": "c38efe022982cf71ea3c695ae067e9e02baf63441b2c285b0389a0733c6a605a"
+      "sha256": "c629a5d23f71c85bd02f3174c6859bdd8be802bdf2b14f418d2d47c563592b9b"
     },
     {
       "path": "playwright.config.ts",
@@ -527,6 +527,11 @@
       "path": "tests/unit/acceptance.test.ts",
       "zone": "tests",
       "sha256": "6235a436959f7865325bd8c5ed29c2eab4bb22a6769724dc98cbd2ded04e9c66"
+    },
+    {
+      "path": "tests/unit/adr-index.test.ts",
+      "zone": "tests",
+      "sha256": "2330b18d9850ba1d092c79018eb93975f78afbc0b236b18b1af51a38235ca3c5"
     },
     {
       "path": "tests/unit/archive.test.ts",
