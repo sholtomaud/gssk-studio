@@ -37,8 +37,8 @@ Allow exactly two runtime dependencies, for the code view only:
 The script sandbox:
 
 - A script is compiled against the SDK's declaration files (`src/code/sdk-types.json`, generated
-  by `npm run sdk:types` and checked by the unit tests). Its `lib` is ES2022 plus `console`, so
-  `fetch` and the DOM are type errors.
+  by `npm ci` or `npm run sdk:types`, not committed, and checked by the unit tests). Its `lib` is
+  ES2022 plus `console`, so `fetch` and the DOM are type errors.
 - It runs in a **fresh worker started from a Blob URL**. A Blob-URL worker inherits the page's
   Content-Security-Policy, so `connect-src 'self'` and `script-src 'self' blob:` stop it from
   fetching or importing anything from another origin. An e2e test proves it: a script that imports
