@@ -281,3 +281,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** The Write pane (#96): package.json scripts, vite.config.ts and bundle-size.ts gain latex-emulator's vendored build and its own 1,800 kB budget; the other limits are unchanged. New unit and e2e tests. Needs allow-harness-change
 - **Previous Attestation:** `8598a6d3f4a8ef9e9c446d77db47a99830f20226fa1d5e91fb13017971ed7436`
 - **Attestation SHA-256:** `d7129c5a0438235f1d2c1dc1cd1b91085144e9978f5ce93dc50a60d2473d8aa2`
+
+## 2026-12-22T22:35:13Z — `77dbda3` (PASS)
+
+- **Commit:** `77dbda3`
+- **Timestamp:** `2026-12-22T22:35:13Z`
+- **Proof Lock Root SHA-256:** `c5cba7355951aa1974b396c655db93df29f51d84e1b6b8b9dc831ce0bba8e6c4`
+- **Verdict:** `PASS`
+- **Summary:** Generate docs/adr/index.md and src/code/sdk-types.json instead of committing them: package.json gains adr:index and prepare scripts; one new unit test. Needs allow-harness-change
+- **Previous Attestation:** `d7129c5a0438235f1d2c1dc1cd1b91085144e9978f5ce93dc50a60d2473d8aa2`
+- **Attestation SHA-256:** `682ab1f75ef784b4d5e4951bcae2c5afbf3fbde66a8a8b4c91acffc53082ccab`
