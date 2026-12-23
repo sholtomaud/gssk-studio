@@ -134,10 +134,25 @@ into a cross-level consistency check (bias and RMSE), shown beside each run's re
 roll-up is not yet fed to the kernel as a forcing of the packed symbol; a modeller binds or
 fits against it through the usual observation for now.
 
-### Keys
+### Keys (issue #51)
 
-A source with `needsKey` cannot be turned on until keys can be stored (issue #51, and the
-shared-origin risk of issue #107). None ship yet.
+ADR 0031 decides where a key lives: in memory for the page, never stored, while the studio
+shares `sholtomaud.github.io` with other apps. The vault issue #51 first proposed (AES-GCM in
+IndexedDB under a passphrase) is therefore not built: with the encrypted keys and the code that
+unlocks them on one shared origin, another app's page could capture the passphrase or the
+unlocked key, so it would protect only against a copied browser profile. It waits for the
+studio's own origin, in its own ADR.
+
+What is built: a descriptor says how its key is sent (`key`: header or query parameter, prefix,
+required or not). The key ring (`src/data/keys.ts`) holds keys by source id and serialises to
+the list of ids only. The data gate is the one reader: it refuses a source whose key is required
+and not held before asking or sending anything, attaches the key only after the origin checks
+pass (so only to that source's own origins), names it by its last 4 characters on the approval
+card, and redacts it from the log, the provenance URL and any error. Adapters build URLs without
+it, so the assistant's tools (#53) can work with sources without ever seeing a key. The local
+data server takes an optional bearer token, which is also what the e2e test uses: a token sent
+to the local server's origin and not to another source's, and found in no storage. No shipped
+public source needs a key yet.
 
 ## Consequences
 

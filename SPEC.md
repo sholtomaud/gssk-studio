@@ -1288,8 +1288,8 @@ Financial and sustainability metrics as defined outputs of a run, computed by ap
   the local network by `.local` name (`ws://*.local:*`, `DEVICE_ORIGINS`, ADR 0033). E2e tests assert that list, that building and running send nothing foreign, and
   that an Energese script reaches nothing, localhost included (ADR 0013).
 - A future service (a live data source, an AI write-up of a run) must be enabled by the user,
-  consented per call, listed in the CSP at build time, and its key held in memory or encrypted at
-  rest — never in plain `localStorage`.
+  consented per call, listed in the CSP at build time, and its key held in memory for the page
+  only while the studio is on a shared origin (NFR-SEC-002, ADR 0031).
 - **FR-DATA-001 Data sources** (issue #50, ADR 0040). A registry of live sources for model
   inputs (`src/data/registry.ts`). Each has a descriptor (id, name, publisher, licence and
   attribution, terms and rate limits, the origins it calls, whether it needs a key, the
@@ -1317,6 +1317,16 @@ Financial and sustainability metrics as defined outputs of a run, computed by ap
     height, precipitation; public domain); CoinGecko's keyless API (crypto prices in AUD, USD,
     EUR, GBP; the last 365 days). Each offers only series in a unit it can read as UCUM or a
     currency, and resamples to an hour, day or month (sum for totals, mean otherwise).
+- **FR-DATA-004 Keys for data sources** (issue #51, ADR 0031, ADR 0040). A source that takes a key
+  says how (`key`: a header or query parameter, an optional prefix such as `Bearer `, whether it is
+  required); `needsKey` is true exactly when it is required. On Settings → Data sources the person
+  types the key and **Holds** it; it is held in memory for this page only, shown only by its last 4
+  characters, and gone on reload, **Remove** or **Forget all keys**. Only the data gate reads it,
+  and attaches it only to a request to that source's own origins; a source that requires a key is
+  refused, with nothing sent, until one is held. The approval card names the key and its last 4
+  characters, never the key; logs, provenance URLs and errors redact it. Adapters, the assistant,
+  model files, Energese, run manifests and storage never see it. The local data server takes an
+  optional access token, sent as `Authorization: Bearer …`.
 - **FR-DATA-002 Binding a symbol to data** (issue #52, ADR 0040). A symbol's or flow's inspector
   has a **Live data** section: pick a source that is on, search for a site, pick a series, a role,
   a range (its start is the model's t_start) and a step, and optionally a transform (convert to a
@@ -1477,7 +1487,8 @@ and builds or changes the model with the person.
   caches (ADR 0031).
 - **NFR-SEC-002** While on a shared origin, the studio stores no secret: API keys stay in memory for
   the page and are never written to IndexedDB, Web Storage, Cache Storage or the password manager
-  (ADR 0016, ADR 0031).
+  (ADR 0016, ADR 0031). Data-source keys follow the same rule (FR-DATA-004); an e2e test checks
+  that a held key appears in neither Web Storage nor any IndexedDB store.
 - **NFR-SEC-003** Every database, storage key and cache the studio creates is prefixed
   `gssk-studio`, and the studio never clears or deletes storage outside that prefix. Moving to an
   origin of its own is the planned fix (ADR 0031).

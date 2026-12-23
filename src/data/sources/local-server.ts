@@ -9,7 +9,8 @@
  * - `GET /sites/{site}/variables/{variable}?from=&to=&step=` →
  *   `{ "t": [epoch ms…], "v": [number | null…], "unit": "<UCUM>" }`
  *
- * The server must allow this page's origin (CORS).
+ * The server must allow this page's origin (CORS), and the `Authorization`
+ * header too if it takes an access token.
  */
 import { originAllowed } from '../origins.ts';
 import { checkSeries } from '../series.ts';
@@ -107,6 +108,14 @@ export const LOCAL_SERVER: SourceDescriptor = {
     'Whatever your own data allows. Requests go only to localhost, and never leave this machine.',
   origins: LOCAL_ORIGINS,
   needsKey: false,
+  // A server behind a token (issue #51): sent as `Authorization: Bearer …` when one is held.
+  key: {
+    in: 'header',
+    name: 'authorization',
+    prefix: 'Bearer ',
+    label: 'Access token',
+    required: false,
+  },
   quantities: [{ name: 'Any series it serves', carrier: 'any', unit: 'as served' }],
   about:
     'Serve your own series from this computer with a small JSON protocol (ADR 0040), so nothing leaves the machine.',
