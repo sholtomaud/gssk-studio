@@ -1235,6 +1235,26 @@ Financial and sustainability metrics as defined outputs of a run, computed by ap
     height, precipitation; public domain); CoinGecko's keyless API (crypto prices in AUD, USD,
     EUR, GBP; the last 365 days). Each offers only series in a unit it can read as UCUM or a
     currency, and resamples to an hour, day or month (sum for totals, mean otherwise).
+- **FR-DATA-002 Binding a symbol to data** (issue #52, ADR 0040). A symbol's or flow's inspector
+  has a **Live data** section: pick a source that is on, search for a site, pick a series, a role,
+  a range (its start is the model's t_start) and a step, and optionally a transform (convert to a
+  unit, scale, offset, fill gaps by dropping, holding or joining them). **Bind and fetch** fetches
+  through the data gate, so the request is approved first; a refused or failed fetch leaves the
+  model unchanged. Roles:
+  - **observation** (any symbol or flow): an observed series (`data-<binding>`) for fitting and
+    calibration, gaps left out by default;
+  - **forcing** (a source or constant): a `table` forcing, linear between points, held after;
+  - **initial value** (a storage): the series' first value.
+
+  The model keeps the binding in `_bindings` (target, role, source, site, variable and their
+  names, range, step, transform, who made it, and the last fetch's time, URL, points, unit and
+  response SHA-256), never the source's data beyond the values it set; the kernel never sees it.
+  Values set as forcing or initial value are marked `by: "data"` with the source, series,
+  retrieval time, URL, licence and hash (§5.7). Every run's manifest lists each fetched binding
+  with its hash (`bindings`). **Refresh** refetches (skipping the cache); **Remove** takes the
+  binding away with the observation or forcing it set. The model's time unit must be set first.
+  A file's malformed binding, or one whose target is gone, is left out with a note.
+
 - **NFR-HON-002** An LLM never produces a result: every outcome shown comes from a kernel run
   with its run id. It may propose structure and set inputs (a rate, an initial value, a
   capacity), each marked as an assumption with its provenance until a person or calibration

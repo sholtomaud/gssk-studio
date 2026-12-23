@@ -63,6 +63,11 @@ import {
   type Quantity,
   type TankGeometry,
   type StudioModel,
+  type BindingRole,
+  type DataBinding,
+  type GapFill,
+  BINDING_ROLES,
+  GAP_FILLS,
 } from './types.ts';
 import { checkRegion, EXPERIMENT_SCHEMA } from '../measure/experiment.ts';
 
@@ -206,6 +211,79 @@ function observationsOf(
     });
   }
   return observations;
+}
+
+/**
+ * Data-source bindings (issue #52, ADR 0040): kept as written when well formed
+ * and their target exists; the values they set are elsewhere in the model.
+ */
+function bindingsOf(list: unknown, known: ReadonlySet<string>, notes: string[]): DataBinding[] {
+  const out: DataBinding[] = [];
+  for (const rb of Array.isArray(list) ? list : []) {
+    const id = isObj(rb) ? str(rb.id) : undefined;
+    const target = isObj(rb) ? str(rb.target) : undefined;
+    const from = isObj(rb) ? num(rb.from) : undefined;
+    const to = isObj(rb) ? num(rb.to) : undefined;
+    if (
+      !isObj(rb) ||
+      !id ||
+      !target ||
+      !BINDING_ROLES.includes(rb.role as BindingRole) ||
+      !str(rb.source) ||
+      !str(rb.site) ||
+      !str(rb.variable) ||
+      from === undefined ||
+      to === undefined ||
+      !['raw', 'hour', 'day', 'month'].includes(rb.step as string)
+    ) {
+      notes.push(`A data binding${id ? ` “${id}”` : ''} was malformed and left out.`);
+      continue;
+    }
+    if (!known.has(target)) {
+      notes.push(`The data binding “${id}” names ${target}, which is not in the model; left out.`);
+      continue;
+    }
+    const b: DataBinding = {
+      id,
+      target,
+      role: rb.role as BindingRole,
+      source: str(rb.source)!,
+      site: str(rb.site)!,
+      variable: str(rb.variable)!,
+      from,
+      to,
+      step: rb.step as DataBinding['step'],
+    };
+    if (str(rb.siteName)) b.siteName = str(rb.siteName);
+    if (str(rb.variableName)) b.variableName = str(rb.variableName);
+    if (rb.by === 'user' || rb.by === 'assistant') b.by = rb.by;
+    if (isObj(rb.transform)) {
+      const t: NonNullable<DataBinding['transform']> = {};
+      if (str(rb.transform.unit)) t.unit = str(rb.transform.unit);
+      if (num(rb.transform.scale) !== undefined) t.scale = num(rb.transform.scale);
+      if (num(rb.transform.offset) !== undefined) t.offset = num(rb.transform.offset);
+      if (GAP_FILLS.includes(rb.transform.fill as GapFill)) t.fill = rb.transform.fill as GapFill;
+      if (Object.keys(t).length) b.transform = t;
+    }
+    const f = rb.fetched;
+    if (
+      isObj(f) &&
+      str(f.at) &&
+      str(f.sha256) &&
+      str(f.url) &&
+      num(f.points) !== undefined &&
+      str(f.unit)
+    )
+      b.fetched = {
+        at: str(f.at)!,
+        sha256: str(f.sha256)!,
+        url: str(f.url)!,
+        points: num(f.points)!,
+        unit: str(f.unit)!,
+      };
+    out.push(b);
+  }
+  return out;
 }
 
 /**
@@ -694,6 +772,7 @@ export function normaliseModel(raw: unknown): ParseResult {
   const tariffs = parseTariffs(raw._tariffs, notes);
   const bills = parseBills(raw._bills, new Set(edges.map((e) => e.id)), notes);
   const document = parseDocument(raw._document);
+  const bindings = bindingsOf(raw._bindings, known, notes);
   const model: StudioModel = {
     metadata: {
       schema_version: 4,
@@ -722,6 +801,7 @@ export function normaliseModel(raw: unknown): ParseResult {
     ...(tariffs.length ? { _tariffs: tariffs } : {}),
     ...(bills.length ? { _bills: bills } : {}),
     ...(document ? { _document: document } : {}),
+    ...(bindings.length ? { _bindings: bindings } : {}),
   };
   tidyGroups(model);
   tidyProcesses(model);
