@@ -22,7 +22,8 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
    input it sets is marked as an assumption with its provenance (ADR 0016).
 5. **Deterministic** (NFR-DET-001): every stochastic step takes an explicit seed.
 6. **No real data in the repository** (NFR-PRIV-002). Fixtures are synthetic.
-7. **Spec deviations are ADRs** in `docs/adr/`.
+7. **Spec deviations are ADRs** in `docs/adr/`. Take the next free number; a unit test fails
+   when two files share one.
 
 ## Layout
 
@@ -33,14 +34,14 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
 | `src/model/`          | The model document: types, symbol catalogue, edit operations, checks, history, import/export, kernel JSON, examples.                            |
 | `src/code/`           | The code view's DOM-free parts: the virtual project, the SDK's declaration files, diagnostics, module linking, running a script (ADR 0013).     |
 | `src/sdk/`            | `gssk/`, the domain-neutral model builder; `energese/`, Odum's symbols as constructs, and code generation (ADR 0012). Never imports `src/app/`. |
-| `src/validate/`       | Validating against published figures: photo cases, sizing, grouping a folder, the build-from-photos message (ADR 0053).                         |
+| `src/validate/`       | Validating against published figures: photo cases, sizing, grouping a folder, the build-from-photos message (ADR 0054).                         |
 | `src/measure/`        | Measurement methods: raw readings, their units and uncertainty, and the transform to a model quantity (ADR 0041).                               |
 | `src/diagram/`        | Odum symbols as SVG and the geometry of anchors and Bézier flows.                                                                               |
 | `src/data/`           | Data sources (ADR 0040): the registry, adapters, the data egress gate, series checks and the cache logic.                                       |
 | `src/sim/`            | `gssk.ts`, the only code that touches WASM memory; `run.ts`, a whole run with sampling, manifest and diagnostics.                               |
 | `src/capsule/`        | The model capsule (ADR 0034): layout, `capsule.json`, run files, figures, reading with hash checks; folder I/O.                                 |
 | `src/card/`           | The model card (issue #65): built from the model and its runs; Markdown, HTML, JSON and the bundle.                                             |
-| `src/archive/`        | Archiving (ADR 0051): eligibility, the privacy list, and the Zenodo draft client (never publishes).                                             |
+| `src/archive/`        | Archiving (ADR 0051): eligibility, the privacy list, creators and consent text, the Zenodo draft client and transport (never publishes).        |
 | `src/viz/`            | Chart scales, series colour slots, results CSV.                                                                                                 |
 | `src/store/`          | IndexedDB with versioned migrations; the model library.                                                                                         |
 | `src/workers/`        | `sim.worker.ts` and the in-house RPC. The UI never touches WASM directly.                                                                       |
@@ -74,8 +75,9 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
   latex-emulator's components for the Write pane (ADR 0035): pinned by commit and SHA-256,
   loaded on demand, upgraded only in their own PR. Anything else: write it in-house, or propose
   an ADR.
-- After changing `src/sdk/`, run `npm run sdk:types` (the compiler's copy of the SDK's types)
-  and, if the generated code changed, `UPDATE_ENERGESE=1 npx vitest run tests/unit/energese.test.ts`.
+- `npm ci` generates `src/code/sdk-types.json` (the compiler's copy of the SDK's types) and
+  `docs/adr/index.md`. Neither is committed: PRs would conflict on them.
+- After changing `src/sdk/`, or pulling a change to it, run `npm run sdk:types` and, if the generated code changed, `UPDATE_ENERGESE=1 npx vitest run tests/unit/energese.test.ts`.
 - Scripts are TypeScript (`scripts/*.ts`) run directly by Node.
 
 ## Before every push

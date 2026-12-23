@@ -826,8 +826,13 @@ boundaries and layout are not in it.
   0051: cited, passing acceptance criteria; no check errors; a complete model card) and lists
   every reason it is refused, and every file and data field an upload would publish. The Zenodo
   client creates a draft deposition (or a new version under the same concept DOI), uploads the
-  bundle and fills its metadata, and never publishes; the person publishes on zenodo.org. Until
-  Zenodo's origins join the CSP (ADR 0051 step 2), nothing is sent.
+  bundle and fills its metadata, and never publishes; the person publishes on zenodo.org.
+- **FR-ARC-002** Once a model qualifies, the dialog uploads it to zenodo.org or the sandbox as a
+  draft (ADR 0051 step 2): the person enters the creators and licence, chooses whether the
+  observed data goes, types a token kept only while the dialog is open, and agrees to the whole
+  upload, shown call by call with the metadata, before anything is sent. The dialog then links
+  to the draft and its reserved DOI. The model card lists the model's active acceptance criteria
+  with their verdicts and citations.
 
 - **FR-DEV-001** Devices (issue #103, ADR 0045): a Devices screen keeps device records
   (firmware version and hash, sensor, measurement method with its linear transform and
@@ -897,7 +902,7 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   problems, so colour is never the only signal. Clicking the badge selects it. Lights and badges
   are left out of diagram exports.
 
-### 10.1 Validating against published figures (FR-VAL-010, ADR 0053)
+### 10.1 Validating against published figures (FR-VAL-010, ADR 0054)
 
 The studio is checked against published models, such as the figures of Odum's books, and they
 against the kernel: photograph a figure, have the assistant transcribe it, run it, and compare
@@ -927,7 +932,7 @@ the run with the published plot.
   size and SHA-256, and the body with each image's data replaced by a placeholder; what is sent
   is the body with the images. The chat shows the photos with the message. What the assistant
   builds is a card like any other (§13.1), its numbers marked (§5.7).
-- **Next** (planned, ADR 0053): straightening a photo by its corners, digitising a plot into
+- **Next** (planned, ADR 0054): straightening a photo by its corners, digitising a plot into
   observations (FR-OBS), and **Validate all**: a batch run with a report of each case's fit.
 
 ## 11. Observations and fitness (M3)

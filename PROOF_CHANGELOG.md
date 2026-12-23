@@ -282,12 +282,22 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Previous Attestation:** `8598a6d3f4a8ef9e9c446d77db47a99830f20226fa1d5e91fb13017971ed7436`
 - **Attestation SHA-256:** `d7129c5a0438235f1d2c1dc1cd1b91085144e9978f5ce93dc50a60d2473d8aa2`
 
-## 2026-12-23T01:33:19Z — `b4ee918` (PASS)
+## 2026-12-22T22:35:13Z — `77dbda3` (PASS)
 
-- **Commit:** `b4ee918`
-- **Timestamp:** `2026-12-23T01:33:19Z`
-- **Proof Lock Root SHA-256:** `21989efa81337335684ac9353cd0a27d416a34799fe902e3e5f1971821939dee`
+- **Commit:** `77dbda3`
+- **Timestamp:** `2026-12-22T22:35:13Z`
+- **Proof Lock Root SHA-256:** `c5cba7355951aa1974b396c655db93df29f51d84e1b6b8b9dc831ce0bba8e6c4`
 - **Verdict:** `PASS`
-- **Summary:** Add photo-validation tests (ADR 0053): photo cases, images in assistant messages, Validate page e2e
+- **Summary:** Generate docs/adr/index.md and src/code/sdk-types.json instead of committing them: package.json gains adr:index and prepare scripts; one new unit test. Needs allow-harness-change
 - **Previous Attestation:** `d7129c5a0438235f1d2c1dc1cd1b91085144e9978f5ce93dc50a60d2473d8aa2`
-- **Attestation SHA-256:** `e7f04c451c01a2c4e1c724e72765a2d437f40500ac338eb7a82b6294fb286fd0`
+- **Attestation SHA-256:** `682ab1f75ef784b4d5e4951bcae2c5afbf3fbde66a8a8b4c91acffc53082ccab`
+
+## 2026-12-23T01:34:28Z — `de8d4de` (PASS)
+
+- **Commit:** `de8d4de`
+- **Timestamp:** `2026-12-23T01:34:28Z`
+- **Proof Lock Root SHA-256:** `90a891ffc0af2981ddfbad28a5deaeef0795041881690567fed084b9bffca8f2`
+- **Verdict:** `PASS`
+- **Summary:** Zenodo upload (#69): privacy.spec and data-sources-keyless.test allow Zenodo's origins beside the others; new unit and e2e tests. Needs allow-test-change
+- **Previous Attestation:** `682ab1f75ef784b4d5e4951bcae2c5afbf3fbde66a8a8b4c91acffc53082ccab`
+- **Attestation SHA-256:** `4f703cfcaf9ec66284948763ad82add5a1378073cd5f37765dc63e8f676e7200`

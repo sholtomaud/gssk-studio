@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "21989efa81337335684ac9353cd0a27d416a34799fe902e3e5f1971821939dee",
+  "rootSha256": "90a891ffc0af2981ddfbad28a5deaeef0795041881690567fed084b9bffca8f2",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -26,7 +26,7 @@
     {
       "path": "package.json#scripts",
       "zone": "harness",
-      "sha256": "c38efe022982cf71ea3c695ae067e9e02baf63441b2c285b0389a0733c6a605a"
+      "sha256": "c629a5d23f71c85bd02f3174c6859bdd8be802bdf2b14f418d2d47c563592b9b"
     },
     {
       "path": "playwright.config.ts",
@@ -52,6 +52,11 @@
       "path": "tests/e2e/acceptance.spec.ts",
       "zone": "tests",
       "sha256": "d423a018a1c4b23cab9176b91c046281bce531899cbde73e180661f29d95d557"
+    },
+    {
+      "path": "tests/e2e/archive-upload.spec.ts",
+      "zone": "tests",
+      "sha256": "adb045893b30b2896b35648c27df1859d0afb79dc53aa9f59c8274824d7784f1"
     },
     {
       "path": "tests/e2e/archive.spec.ts",
@@ -281,7 +286,7 @@
     {
       "path": "tests/e2e/privacy.spec.ts",
       "zone": "tests",
-      "sha256": "783a052f2b3ae6d62ccd1213627b1e978948af6db79b3f18d35c26023d2759d6"
+      "sha256": "708d0a612c91a0dcf392ee9c066d023360152ff9274c4c190abba9236bf823b1"
     },
     {
       "path": "tests/e2e/pulses.spec.ts",
@@ -337,11 +342,6 @@
       "path": "tests/e2e/units.spec.ts",
       "zone": "tests",
       "sha256": "d8b33c03f395889fe4d1e6dee4efecb1fb43ccc9bb2870859708c564bb5c7404"
-    },
-    {
-      "path": "tests/e2e/validate.spec.ts",
-      "zone": "tests",
-      "sha256": "18c99deeb04301189009b48cabc0fb702f11fb507f14a1bee31aae74d305c5c2"
     },
     {
       "path": "tests/e2e/worksheet.spec.ts",
@@ -534,6 +534,16 @@
       "sha256": "6235a436959f7865325bd8c5ed29c2eab4bb22a6769724dc98cbd2ded04e9c66"
     },
     {
+      "path": "tests/unit/adr-index.test.ts",
+      "zone": "tests",
+      "sha256": "2330b18d9850ba1d092c79018eb93975f78afbc0b236b18b1af51a38235ca3c5"
+    },
+    {
+      "path": "tests/unit/archive-upload.test.ts",
+      "zone": "tests",
+      "sha256": "1432c9d2fa11cece2748ce182ff9b686a21e3f9e1b10d3341cf3a189763a4899"
+    },
+    {
       "path": "tests/unit/archive.test.ts",
       "zone": "tests",
       "sha256": "c6bb2a53f9881e3248c727c9e1c74121954c967b3e543bde2391c41a3d15cda7"
@@ -557,11 +567,6 @@
       "path": "tests/unit/assistant-identifiability.test.ts",
       "zone": "tests",
       "sha256": "3a4edd2f507d781567e5970d4d6a5dece18c2f51155db960c58d4aa8b3be11a4"
-    },
-    {
-      "path": "tests/unit/assistant-images.test.ts",
-      "zone": "tests",
-      "sha256": "210ca5eaf03c9188a6691fbdaa5ffbe5190f3ebcdee03fe5d492cd907c3fba35"
     },
     {
       "path": "tests/unit/assistant-interactions.test.ts",
@@ -639,6 +644,11 @@
       "sha256": "a33fb6155446854baa0d3143f34897ea73e87cc0bd5751eb01fd4f8030d0f9d0"
     },
     {
+      "path": "tests/unit/card-criteria.test.ts",
+      "zone": "tests",
+      "sha256": "dde7f98f5589bfc231b28fcc748fe0c9eddaed90159f81fed2d54ec57a53ce52"
+    },
+    {
       "path": "tests/unit/card.test.ts",
       "zone": "tests",
       "sha256": "f0c8945db8b713395010696325b660c6ba4d1edac3e4b172d2aab33a2d307635"
@@ -661,7 +671,7 @@
     {
       "path": "tests/unit/data-sources-keyless.test.ts",
       "zone": "tests",
-      "sha256": "94fb9288cfd7c233bab0dbd3c7c341679f1e6036e7d1a59f91bbf9f92ef61d0e"
+      "sha256": "939f6f6443ef7a61d7b74d038a58889c55c7bc97bf91a3995049dd1c238942de"
     },
     {
       "path": "tests/unit/data-sources.test.ts",
@@ -887,11 +897,6 @@
       "path": "tests/unit/pattern.test.ts",
       "zone": "tests",
       "sha256": "01580a3e1681f4509f5e63bc3ac9f1129e14ad98533359c94aa764f7140df3b7"
-    },
-    {
-      "path": "tests/unit/photo-cases.test.ts",
-      "zone": "tests",
-      "sha256": "da2a01321ce91fe85c68a761ec8a950b4bbf53a979e5961c898c29d4a5627ce7"
     },
     {
       "path": "tests/unit/physio-import.test.ts",

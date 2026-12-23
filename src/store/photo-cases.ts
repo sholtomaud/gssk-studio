@@ -1,5 +1,5 @@
 /**
- * Photo cases in IndexedDB (FR-VAL-010, ADR 0053): each case's record, and
+ * Photo cases in IndexedDB (FR-VAL-010, ADR 0054): each case's record, and
  * each photo's image as a Blob under the photo's id. Photos of published
  * pages stay in this browser: they are never in the repository, and leave
  * only in a request to the assistant the person agreed to.

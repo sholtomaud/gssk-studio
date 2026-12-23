@@ -1,5 +1,5 @@
 /**
- * Taking photos in (FR-VAL-010, ADR 0053): decode a picked, photographed or
+ * Taking photos in (FR-VAL-010, ADR 0054): decode a picked, photographed or
  * dropped image in the browser, shrink it so its long edge is at most
  * MAX_EDGE, and store it as JPEG. Nothing is uploaded.
  */

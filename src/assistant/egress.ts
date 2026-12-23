@@ -10,6 +10,7 @@
  * 4. Each call is logged: time, provider, origin, SHA-256 of the body, bytes
  *    and status. The log lives in memory for the session.
  */
+import { ARCHIVE_ORIGINS } from '../archive/zenodo.ts';
 import { DATA_ORIGINS } from '../data/registry.ts';
 import { originAllowed } from '../data/origins.ts';
 import { authHeaders, type HttpRequest, type ProviderConfig } from './providers.ts';
@@ -26,12 +27,13 @@ export const ASSISTANT_ORIGINS = [
 
 /**
  * The build's CSP `connect-src` list (vite.config.ts): the assistant's
- * providers, then every data source's origins (ADR 0040), each once. Being on
- * it lets the browser make a call; each gate still decides which of its own
- * origins it calls, so the assistant never calls a data source.
+ * providers, then every data source's origins (ADR 0040), then Zenodo for
+ * archiving (ADR 0051), each once. Being on it lets the browser make a call;
+ * each gate still decides which of its own origins it calls, so the assistant
+ * never calls a data source or Zenodo.
  */
 export const ALLOWED_ORIGINS: readonly string[] = [
-  ...new Set<string>([...ASSISTANT_ORIGINS, ...DATA_ORIGINS]),
+  ...new Set<string>([...ASSISTANT_ORIGINS, ...DATA_ORIGINS, ...ARCHIVE_ORIGINS]),
 ];
 
 /** Whether a URL's origin is one the assistant may call; a `:*` entry allows any port. */

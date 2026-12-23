@@ -1,6 +1,6 @@
 /**
  * <validate-page>: validating against published figures (FR-VAL-010,
- * FR-VAL-011, ADR 0053). Cases, one per published model, each with its
+ * FR-VAL-011, ADR 0054). Cases, one per published model, each with its
  * photos: taken with the phone's camera, picked, or dropped as a folder, shrunk
  * and kept in this browser. "Build from photos" opens a model whose assistant
  * is sent the photos, after the person agrees.

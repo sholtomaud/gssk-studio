@@ -1,5 +1,5 @@
 /**
- * Photo cases for validating against published figures (FR-VAL-010, ADR 0053):
+ * Photo cases for validating against published figures (FR-VAL-010, ADR 0054):
  * a published model (a figure in an Odum book or article) and the photos of
  * it, each tagged as its energy diagram, its program listing or coefficients,
  * or its plot of results. DOM-free: sizing, which files are photos, grouping

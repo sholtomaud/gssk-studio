@@ -1,6 +1,6 @@
 /**
  * The message that asks the assistant to build a model from a case's photos
- * (FR-VAL-011, ADR 0053). DOM-free, so its wording is tested.
+ * (FR-VAL-011, ADR 0054). DOM-free, so its wording is tested.
  */
 import { citation, type PhotoCase, type PhotoRole } from './photos.ts';
 

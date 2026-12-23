@@ -192,7 +192,7 @@ export class AssistantPanel extends BaseComponent {
   // ---- conversation -----------------------------------------------------------
 
   /**
-   * Build the model from a photo case (FR-VAL-011, ADR 0053): send its photos
+   * Build the model from a photo case (FR-VAL-011, ADR 0054): send its photos
    * with a message asking for a faithful transcription. Like any message, it
    * is shown in full, photos included, before anything is sent.
    */

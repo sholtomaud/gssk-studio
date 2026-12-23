@@ -82,7 +82,7 @@ export interface ToolCall {
   input: Record<string, unknown>;
 }
 
-/** An image in the person's message (FR-VAL-011, ADR 0053): base64, without a data: prefix. */
+/** An image in the person's message (FR-VAL-011, ADR 0054): base64, without a data: prefix. */
 export interface TurnImage {
   mediaType: string;
   data: string;

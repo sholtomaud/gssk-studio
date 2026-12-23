@@ -23,7 +23,7 @@ const MIGRATIONS: readonly Migration[] = [
     const readings = db.createObjectStore('readings', { autoIncrement: true });
     readings.createIndex('device', 'device');
   },
-  // Photo cases and their photos, for validating against published figures (ADR 0053).
+  // Photo cases and their photos, for validating against published figures (ADR 0054).
   (db) => {
     db.createObjectStore('cases', { keyPath: 'id' });
     db.createObjectStore('photos');

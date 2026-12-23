@@ -1,4 +1,4 @@
-# ADR 0053 — Validate against published figures from photos
+# ADR 0054 — Validate against published figures from photos
 
 **Status**: accepted (phases 1 and 2). Amends ADR 0016 (what the assistant may send).
 

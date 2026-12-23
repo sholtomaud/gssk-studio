@@ -44,7 +44,7 @@ import { downloadBlob, downloadText, el, icon, iconButton, toast } from '../../u
 import { diagramSvg, svgToPng } from '../../diagram-export.ts';
 import { cardFor, downloadCard, downloadCardBundle } from '../../card-export.ts';
 import { archiveDialog } from '../archive-dialog/archive-dialog.ts';
-import { archiveEligibility } from '../../../archive/eligibility.ts';
+import { creatorsText } from '../../../archive/plan.ts';
 import { publicationList } from '../../../archive/privacy.ts';
 import { cardBundle } from '../../../card/bundle.ts';
 import {
@@ -749,23 +749,34 @@ export class StudioPage extends BaseComponent {
         ),
         item(
           'Archive to Zenodo…',
-          'Check the model against the archiving rules and see what an upload would publish (issue #69)',
-          async () => {
+          'Check the model against the archiving rules, then upload it as a draft you publish on Zenodo (issue #69)',
+          () => {
             const m = this.model;
             if (!m) return;
-            const card = await cardFor(m, cardRuns());
-            const files = cardBundle(m, card, {
-              includeData: true,
-              ...(code() ? { energese: code()! } : {}),
-            });
+            const calibration = this.acceptanceCalibration();
             const enc = new TextEncoder();
-            archiveDialog().open(
-              archiveEligibility(card, this.issues),
-              publicationList(
-                m,
-                files.map((f) => ({ name: f.name, bytes: enc.encode(f.text ?? '').length }))
-              )
-            );
+            archiveDialog().open({
+              card: (authors, licence) =>
+                cardFor(m, cardRuns(), {
+                  authors,
+                  ...(licence ? { licence } : {}),
+                  ...(calibration ? { calibration } : {}),
+                }),
+              issues: this.issues,
+              files: (card, includeData) =>
+                cardBundle(m, card, {
+                  includeData,
+                  ...(code() ? { energese: code()! } : {}),
+                }).map((f) => ({ name: f.name, bytes: f.bytes ?? enc.encode(f.text ?? '') })),
+              items: (files) =>
+                publicationList(
+                  m,
+                  files.map((f) => ({ name: f.name, bytes: f.bytes.length }))
+                ),
+              creators: creatorsText(this.capsuleMeta?.authors ?? []),
+              licence: this.capsuleMeta?.licence ?? '',
+              studio: { repo: 'https://github.com/sholtomaud/gssk-studio' },
+            });
           }
         ),
         item('Diagram (SVG)', 'The diagram as a vector picture', () =>

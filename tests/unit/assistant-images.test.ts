@@ -33,7 +33,7 @@ const gemini: ProviderConfig = {
 const img: TurnImage = { mediaType: 'image/jpeg', data: 'aGVsbG8=', name: 'fig2-6-diagram.jpg' };
 const withImage: Turn[] = [{ role: 'user', text: 'Build this', images: [img] }];
 
-describe('images in a message to the assistant (FR-VAL-011, ADR 0053)', () => {
+describe('images in a message to the assistant (FR-VAL-011, ADR 0054)', () => {
   it('sends Claude image blocks before the text', () => {
     const body = chatRequest(claude, { system: 'S', turns: withImage, tools: [] }).body;
     expect((body.messages as unknown[])[0]).toEqual({
