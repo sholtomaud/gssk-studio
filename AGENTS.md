@@ -22,7 +22,8 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
    input it sets is marked as an assumption with its provenance (ADR 0016).
 5. **Deterministic** (NFR-DET-001): every stochastic step takes an explicit seed.
 6. **No real data in the repository** (NFR-PRIV-002). Fixtures are synthetic.
-7. **Spec deviations are ADRs** in `docs/adr/`.
+7. **Spec deviations are ADRs** in `docs/adr/`. Take the next free number; a unit test fails
+   when two files share one.
 
 ## Layout
 
@@ -73,8 +74,9 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
   latex-emulator's components for the Write pane (ADR 0035): pinned by commit and SHA-256,
   loaded on demand, upgraded only in their own PR. Anything else: write it in-house, or propose
   an ADR.
-- After changing `src/sdk/`, run `npm run sdk:types` (the compiler's copy of the SDK's types)
-  and, if the generated code changed, `UPDATE_ENERGESE=1 npx vitest run tests/unit/energese.test.ts`.
+- `npm ci` generates `src/code/sdk-types.json` (the compiler's copy of the SDK's types) and
+  `docs/adr/index.md`. Neither is committed: PRs would conflict on them.
+- After changing `src/sdk/`, or pulling a change to it, run `npm run sdk:types` and, if the generated code changed, `UPDATE_ENERGESE=1 npx vitest run tests/unit/energese.test.ts`.
 - Scripts are TypeScript (`scripts/*.ts`) run directly by Node.
 
 ## Before every push

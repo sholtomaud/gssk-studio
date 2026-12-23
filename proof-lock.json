@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "24f4be1e708b48e6a116d60ed6b9e3e3b8c92f1f95959cb8b68b6a573b6c512d",
+  "rootSha256": "c5cba7355951aa1974b396c655db93df29f51d84e1b6b8b9dc831ce0bba8e6c4",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -26,7 +26,7 @@
     {
       "path": "package.json#scripts",
       "zone": "harness",
-      "sha256": "c38efe022982cf71ea3c695ae067e9e02baf63441b2c285b0389a0733c6a605a"
+      "sha256": "c629a5d23f71c85bd02f3174c6859bdd8be802bdf2b14f418d2d47c563592b9b"
     },
     {
       "path": "playwright.config.ts",
@@ -52,11 +52,6 @@
       "path": "tests/e2e/acceptance.spec.ts",
       "zone": "tests",
       "sha256": "d423a018a1c4b23cab9176b91c046281bce531899cbde73e180661f29d95d557"
-    },
-    {
-      "path": "tests/e2e/archive-upload.spec.ts",
-      "zone": "tests",
-      "sha256": "adb045893b30b2896b35648c27df1859d0afb79dc53aa9f59c8274824d7784f1"
     },
     {
       "path": "tests/e2e/archive.spec.ts",
@@ -286,7 +281,7 @@
     {
       "path": "tests/e2e/privacy.spec.ts",
       "zone": "tests",
-      "sha256": "708d0a612c91a0dcf392ee9c066d023360152ff9274c4c190abba9236bf823b1"
+      "sha256": "783a052f2b3ae6d62ccd1213627b1e978948af6db79b3f18d35c26023d2759d6"
     },
     {
       "path": "tests/e2e/pulses.spec.ts",
@@ -534,9 +529,9 @@
       "sha256": "6235a436959f7865325bd8c5ed29c2eab4bb22a6769724dc98cbd2ded04e9c66"
     },
     {
-      "path": "tests/unit/archive-upload.test.ts",
+      "path": "tests/unit/adr-index.test.ts",
       "zone": "tests",
-      "sha256": "1432c9d2fa11cece2748ce182ff9b686a21e3f9e1b10d3341cf3a189763a4899"
+      "sha256": "2330b18d9850ba1d092c79018eb93975f78afbc0b236b18b1af51a38235ca3c5"
     },
     {
       "path": "tests/unit/archive.test.ts",
@@ -639,11 +634,6 @@
       "sha256": "a33fb6155446854baa0d3143f34897ea73e87cc0bd5751eb01fd4f8030d0f9d0"
     },
     {
-      "path": "tests/unit/card-criteria.test.ts",
-      "zone": "tests",
-      "sha256": "dde7f98f5589bfc231b28fcc748fe0c9eddaed90159f81fed2d54ec57a53ce52"
-    },
-    {
       "path": "tests/unit/card.test.ts",
       "zone": "tests",
       "sha256": "f0c8945db8b713395010696325b660c6ba4d1edac3e4b172d2aab33a2d307635"
@@ -666,7 +656,7 @@
     {
       "path": "tests/unit/data-sources-keyless.test.ts",
       "zone": "tests",
-      "sha256": "939f6f6443ef7a61d7b74d038a58889c55c7bc97bf91a3995049dd1c238942de"
+      "sha256": "94fb9288cfd7c233bab0dbd3c7c341679f1e6036e7d1a59f91bbf9f92ef61d0e"
     },
     {
       "path": "tests/unit/data-sources.test.ts",

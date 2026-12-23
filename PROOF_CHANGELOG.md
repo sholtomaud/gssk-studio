@@ -282,12 +282,12 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Previous Attestation:** `8598a6d3f4a8ef9e9c446d77db47a99830f20226fa1d5e91fb13017971ed7436`
 - **Attestation SHA-256:** `d7129c5a0438235f1d2c1dc1cd1b91085144e9978f5ce93dc50a60d2473d8aa2`
 
-## 2026-12-22T22:35:09Z — `a5cd96e` (PASS)
+## 2026-12-22T22:35:13Z — `77dbda3` (PASS)
 
-- **Commit:** `a5cd96e`
-- **Timestamp:** `2026-12-22T22:35:09Z`
-- **Proof Lock Root SHA-256:** `24f4be1e708b48e6a116d60ed6b9e3e3b8c92f1f95959cb8b68b6a573b6c512d`
+- **Commit:** `77dbda3`
+- **Timestamp:** `2026-12-22T22:35:13Z`
+- **Proof Lock Root SHA-256:** `c5cba7355951aa1974b396c655db93df29f51d84e1b6b8b9dc831ce0bba8e6c4`
 - **Verdict:** `PASS`
-- **Summary:** Zenodo drafts (#69 step 2): CSP lists Zenodo; seal archive-upload and card-criteria tests
+- **Summary:** Generate docs/adr/index.md and src/code/sdk-types.json instead of committing them: package.json gains adr:index and prepare scripts; one new unit test. Needs allow-harness-change
 - **Previous Attestation:** `d7129c5a0438235f1d2c1dc1cd1b91085144e9978f5ce93dc50a60d2473d8aa2`
-- **Attestation SHA-256:** `22b191e965964c0bf221929a3ead8488a13386f5b2790a66718a518650a86754`
+- **Attestation SHA-256:** `682ab1f75ef784b4d5e4951bcae2c5afbf3fbde66a8a8b4c91acffc53082ccab`
