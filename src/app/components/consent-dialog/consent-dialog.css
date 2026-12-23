@@ -36,3 +36,28 @@
   gap: 6px;
   flex-wrap: wrap;
 }
+:host dialog.consent ul.images {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+:host dialog.consent ul.images li {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+}
+:host dialog.consent ul.images img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+:host dialog.consent ul.images code {
+  font: 10.5px var(--font-mono);
+  color: var(--text-secondary);
+}

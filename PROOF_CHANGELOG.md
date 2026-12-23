@@ -291,3 +291,23 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Generate docs/adr/index.md and src/code/sdk-types.json instead of committing them: package.json gains adr:index and prepare scripts; one new unit test. Needs allow-harness-change
 - **Previous Attestation:** `d7129c5a0438235f1d2c1dc1cd1b91085144e9978f5ce93dc50a60d2473d8aa2`
 - **Attestation SHA-256:** `682ab1f75ef784b4d5e4951bcae2c5afbf3fbde66a8a8b4c91acffc53082ccab`
+
+## 2026-12-23T01:34:28Z — `de8d4de` (PASS)
+
+- **Commit:** `de8d4de`
+- **Timestamp:** `2026-12-23T01:34:28Z`
+- **Proof Lock Root SHA-256:** `90a891ffc0af2981ddfbad28a5deaeef0795041881690567fed084b9bffca8f2`
+- **Verdict:** `PASS`
+- **Summary:** Zenodo upload (#69): privacy.spec and data-sources-keyless.test allow Zenodo's origins beside the others; new unit and e2e tests. Needs allow-test-change
+- **Previous Attestation:** `682ab1f75ef784b4d5e4951bcae2c5afbf3fbde66a8a8b4c91acffc53082ccab`
+- **Attestation SHA-256:** `4f703cfcaf9ec66284948763ad82add5a1378073cd5f37765dc63e8f676e7200`
+
+## 2026-12-23T01:44:11Z — `9177efe` (PASS)
+
+- **Commit:** `9177efe`
+- **Timestamp:** `2026-12-23T01:44:11Z`
+- **Proof Lock Root SHA-256:** `42b658361212d9f7d4ee16f4924d1f6c368aa5cc71026f78bceca1e90673cfb6`
+- **Verdict:** `PASS`
+- **Summary:** Photo validation (#157): seals its new unit and e2e tests, on top of the Zenodo upload (#69)
+- **Previous Attestation:** `4f703cfcaf9ec66284948763ad82add5a1378073cd5f37765dc63e8f676e7200`
+- **Attestation SHA-256:** `0258d6ed47177c18fcc9502bc2770a758198795dd36bbdf6be2bd4321f9a1e5a`

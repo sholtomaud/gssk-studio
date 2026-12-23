@@ -841,8 +841,13 @@ boundaries and layout are not in it.
   0051: cited, passing acceptance criteria; no check errors; a complete model card) and lists
   every reason it is refused, and every file and data field an upload would publish. The Zenodo
   client creates a draft deposition (or a new version under the same concept DOI), uploads the
-  bundle and fills its metadata, and never publishes; the person publishes on zenodo.org. Until
-  Zenodo's origins join the CSP (ADR 0051 step 2), nothing is sent.
+  bundle and fills its metadata, and never publishes; the person publishes on zenodo.org.
+- **FR-ARC-002** Once a model qualifies, the dialog uploads it to zenodo.org or the sandbox as a
+  draft (ADR 0051 step 2): the person enters the creators and licence, chooses whether the
+  observed data goes, types a token kept only while the dialog is open, and agrees to the whole
+  upload, shown call by call with the metadata, before anything is sent. The dialog then links
+  to the draft and its reserved DOI. The model card lists the model's active acceptance criteria
+  with their verdicts and citations.
 
 - **FR-DEV-001** Devices (issue #103, ADR 0045): a Devices screen keeps device records
   (firmware version and hash, sensor, measurement method with its linear transform and
@@ -911,6 +916,39 @@ GSSK is a general kernel and Energese is one language over it (ADR 0012). See
   The pulse stops under reduced motion. Each also carries a "!" badge whose tooltip lists its
   problems, so colour is never the only signal. Clicking the badge selects it. Lights and badges
   are left out of diagram exports.
+
+### 10.1 Validating against published figures (FR-VAL-010, ADR 0054)
+
+The studio is checked against published models, such as the figures of Odum's books, and they
+against the kernel: photograph a figure, have the assistant transcribe it, run it, and compare
+the run with the published plot.
+
+- **FR-VAL-010** The **Validate** page (`/validate`) keeps **cases**, one per published model:
+  a title, the source, figure numbers and page, and its photos, each tagged as the **energy
+  diagram**, the **program or coefficients**, the **plot of results** or **other**. **Take
+  photo** opens the phone's rear camera (a file input with `capture="environment"`, so no
+  camera permission is asked and it works in the installed PWA); **Add images…** and dropping
+  files on a case add to it. **Add many photos** takes images or a whole folder (picked or
+  dropped) and makes cases of them: files whose names differ only in a role word
+  ("fig2-6-diagram.jpg", "fig2-6-plot.jpg") become one case, tagged by that word; other files
+  become a case each. Each image is decoded in the browser, turned upright, shrunk to at most
+  1,600 px on its long edge and kept as JPEG in IndexedDB with its size and SHA-256. A file that
+  is not a JPEG, PNG, WebP, GIF or AVIF image, or will not decode, is named and skipped; a HEIC
+  file says how to get a readable one. Nothing is uploaded, and photos of published pages never
+  go in the repository (NFR-PRIV-002): tests use synthetic figures.
+- **FR-VAL-011** **Build from photos** opens the case's model (a new, empty one the first time,
+  described as built from the cited figure) and sends the assistant the case's photos with a
+  message asking for a faithful transcription: every symbol and flow the diagram shows,
+  coefficients and initial values from the listing with where each was read in its "why",
+  assumptions marked as such without one, the plot used only for the run's length and time
+  unit, and no results. Images go to every provider: Anthropic `image` blocks before the text,
+  `image_url` data URLs for OpenAI-compatible servers (a local llama-server with a vision model,
+  OpenAI, Gemini, OpenRouter). The consent dialog shows each image as a picture with its type,
+  size and SHA-256, and the body with each image's data replaced by a placeholder; what is sent
+  is the body with the images. The chat shows the photos with the message. What the assistant
+  builds is a card like any other (§13.1), its numbers marked (§5.7).
+- **Next** (planned, ADR 0054): straightening a photo by its corners, digitising a plot into
+  observations (FR-OBS), and **Validate all**: a batch run with a report of each case's fit.
 
 ## 11. Observations and fitness (M3)
 

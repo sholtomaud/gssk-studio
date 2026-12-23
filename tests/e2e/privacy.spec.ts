@@ -19,9 +19,10 @@ test('no request goes outside the app origin', async ({ page, baseURL }) => {
 
 /**
  * The page may reach only its own origin, the assistant's providers (ADR 0016),
- * the data sources (ADR 0040) and devices on the local network by .local name (ADR 0033).
+ * the data sources (ADR 0040), Zenodo (ADR 0051) and devices on the local network by .local
+ * name (ADR 0033).
  */
-test('the CSP lists only its own origin, the assistant’s providers, data sources and .local devices', async ({
+test('the CSP lists only its own origin, the assistant’s providers, data sources, Zenodo and .local devices', async ({
   page,
 }) => {
   await page.goto('./');
@@ -41,6 +42,9 @@ test('the CSP lists only its own origin, the assistant’s providers, data sourc
     'https://environment.data.gov.uk',
     'https://api.waterdata.usgs.gov',
     'https://api.coingecko.com',
+    // Zenodo, for archiving drafts the person reviews and publishes there (ADR 0051).
+    'https://zenodo.org',
+    'https://sandbox.zenodo.org',
     'ws://*.local:*',
   ]);
 });

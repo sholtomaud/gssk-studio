@@ -1,0 +1,87 @@
+<section class="screen">
+  <h1>Validate</h1>
+  <p class="lede">
+    Check the studio against published models, and the published models against the kernel.
+    Photograph a figure in an Odum book or article (its energy diagram, its program listing or
+    coefficients, and its plot of results) and have the assistant build the model from the photos.
+    Photos are shrunk and kept in this browser. They leave it only in a message to the assistant
+    that you agree to send.
+  </p>
+
+  <article class="card">
+    <h2>New case</h2>
+    <form class="add" aria-label="New case">
+      <div class="fields">
+        <label class="field">Title <input name="title" placeholder="Pond" required /></label>
+        <label class="field"
+          >Source <input name="source" placeholder="Odum and Odum (2000), Modeling for All Scales"
+        /></label>
+      </div>
+      <div class="fields">
+        <label class="field">Figure <input name="figure" placeholder="Fig. 2.6" /></label>
+        <label class="field">Page <input name="page" placeholder="32" /></label>
+      </div>
+      <div class="row">
+        <button type="submit" class="primary">Add case</button>
+      </div>
+    </form>
+  </article>
+
+  <article class="card bulk" aria-label="Add many photos">
+    <h2>Add many photos</h2>
+    <p>
+      Pick images or a folder of scans, or drop them here. Files named for the same figure
+      (“fig2-6-diagram.jpg”, “fig2-6-plot.jpg”) become one case, tagged by the word in their name;
+      other files become a case each.
+    </p>
+    <div class="row">
+      <button type="button" class="bulk-files">Add images…</button>
+      <input type="file" class="bulk-input" accept="image/*" multiple hidden />
+      <button type="button" class="bulk-folder">Add a folder…</button>
+      <input type="file" class="folder-input" webkitdirectory multiple hidden />
+    </div>
+  </article>
+
+  <p class="note" role="status" aria-live="polite"></p>
+  <p class="empty hint">No cases yet.</p>
+  <div class="list"></div>
+
+  <template class="case-tpl">
+    <article class="card case">
+      <div class="fields">
+        <label class="field title">Title <input name="title" required /></label>
+        <label class="field">Source <input name="source" /></label>
+      </div>
+      <div class="fields">
+        <label class="field">Figure <input name="figure" /></label>
+        <label class="field">Page <input name="page" /></label>
+      </div>
+      <p class="photos-empty hint">
+        No photos yet. Take the energy diagram, the program listing or table of coefficients if
+        there is one, and the plot of results.
+      </p>
+      <ul class="photos" aria-label="Photos"></ul>
+      <div class="row">
+        <button type="button" class="take">Take photo</button>
+        <input type="file" class="take-input" accept="image/*" capture="environment" hidden />
+        <button type="button" class="add-images">Add images…</button>
+        <input type="file" class="add-input" accept="image/*" multiple hidden />
+        <button type="button" class="primary build">Build from photos</button>
+        <a class="button ghost open-model" hidden>Open model</a>
+        <button type="button" class="ghost delete">Delete case</button>
+      </div>
+    </article>
+  </template>
+
+  <template class="photo-tpl">
+    <li class="photo">
+      <img alt="" />
+      <span class="name"></span>
+      <label class="field"
+        >Shows
+        <select name="role"></select>
+      </label>
+      <button type="button" class="ghost remove">Remove</button>
+    </li>
+  </template>
+</section>

@@ -6,6 +6,8 @@
  * marks as the assistant's. Pure and DOM-free; `render.ts` writes it as
  * Markdown and HTML, and the JSON form is this structure itself.
  */
+import { evaluateAcceptance } from '../fit/acceptance.ts';
+import type { CalibrationResult } from '../fit/calibrate.ts';
 import { fitSeries, type FitStats } from '../fit/stats.ts';
 import { kernelHash } from '../model/kernel-json.ts';
 import { inputsOf, marksOf } from '../model/provenance.ts';
@@ -77,9 +79,9 @@ export interface CardRun {
 }
 
 /**
- * An acceptance criterion and its result (issue #58). The criteria model is
- * not built yet, so cards list none and say so; the shape is fixed here so
- * that #58 and archiving (#69) can fill it.
+ * An active acceptance criterion (issue #58, ADR 0037) and its verdict on the
+ * card's latest run. `citation` is the standard the criterion names as its
+ * source; archiving (#69) requires one for every criterion.
  */
 export interface CardCriterion {
   id: string;
@@ -184,6 +186,43 @@ export interface CardOptions {
   generated: string;
   authors?: CardAuthor[];
   licence?: string;
+  /** The last applied calibration, while it is still this model's (for identifiability criteria). */
+  calibration?: Pick<CalibrationResult, 'params' | 'uncertainty'> | null;
+}
+
+const SET_BY: Record<Provenance['by'], string> = {
+  user: 'the author',
+  assistant: 'the assistant, approved by the author',
+  calibration: 'calibration',
+  data: 'a data source',
+  example: 'an example',
+  device: 'a device',
+};
+
+/**
+ * The active criteria with their verdicts on the latest run of this model; a
+ * criterion that can't be judged (no run, or n/a) is "not run". Inactive ones
+ * (suggestions not yet approved) are left out: they are not the model's yet.
+ */
+function cardCriteria(
+  m: StudioModel,
+  run: RunResult | undefined,
+  calibration: CardOptions['calibration']
+): CardCriterion[] {
+  const active = (m._acceptance ?? []).filter((c) => c.active);
+  const verdicts = run
+    ? new Map(evaluateAcceptance(m, run, calibration).results.map((r) => [r.id, r.verdict]))
+    : new Map<string, string>();
+  return active.map((c) => {
+    const v = verdicts.get(c.id);
+    return {
+      id: c.id,
+      statement: c.name,
+      setBy: SET_BY[c.by.by],
+      ...(c.by.source?.trim() ? { citation: c.by.source.trim() } : {}),
+      result: v === 'pass' || v === 'fail' ? v : 'not run',
+    };
+  });
 }
 
 export async function modelCard(m: StudioModel, o: CardOptions): Promise<ModelCard> {
@@ -246,21 +285,20 @@ export async function modelCard(m: StudioModel, o: CardOptions): Promise<ModelCa
   });
 
   const inModel = observationsInModelUnits(m);
-  const runs: CardRun[] = (o.runs ?? [])
-    .filter((r) => r.manifest.modelHash === modelHash)
-    .map((r) => ({
-      manifest: r.manifest,
-      solverConfident: r.diagnostics.solverConfident,
-      fit: inModel.flatMap((s) => {
-        if (!s.target) return [];
-        const sim = s.target.startsWith('flow:')
-          ? r.flows.find((f) => f.id === s.target!.slice(5))?.values
-          : r.nodes.find((n) => n.id === s.target)?.values;
-        return sim
-          ? [{ series: s.id, target: s.target, ...fitSeries(r.times, sim, s.times, s.values) }]
-          : [];
-      }),
-    }));
+  const current = (o.runs ?? []).filter((r) => r.manifest.modelHash === modelHash);
+  const runs: CardRun[] = current.map((r) => ({
+    manifest: r.manifest,
+    solverConfident: r.diagnostics.solverConfident,
+    fit: inModel.flatMap((s) => {
+      if (!s.target) return [];
+      const sim = s.target.startsWith('flow:')
+        ? r.flows.find((f) => f.id === s.target!.slice(5))?.values
+        : r.nodes.find((n) => n.id === s.target)?.values;
+      return sim
+        ? [{ series: s.id, target: s.target, ...fitSeries(r.times, sim, s.times, s.values) }]
+        : [];
+    }),
+  }));
 
   const limitations = validate(m)
     .filter((i) => i.severity !== 'error' || i.blocks === 'fit')
@@ -284,7 +322,7 @@ export async function modelCard(m: StudioModel, o: CardOptions): Promise<ModelCa
     inputs,
     data,
     calibration: { inputs: inputs.filter((i) => i.provenance.by === 'calibration') },
-    criteria: [],
+    criteria: cardCriteria(m, current.at(-1), o.calibration),
     runs,
     limitations,
     assumedInputs: inputs.filter((i) => i.provenance.by === 'assistant').length,
