@@ -641,6 +641,11 @@ export interface ModelMetadata {
    * which has no time unit, so it leaves the model hash unchanged.
    */
   _time_unit?: string;
+  /**
+   * The model's own currency, ISO 4217 (ADR 0053): what new fiat flows carry
+   * and results are reported in. Editor-only, so the model hash is unchanged.
+   */
+  _currency?: string;
 }
 
 /**

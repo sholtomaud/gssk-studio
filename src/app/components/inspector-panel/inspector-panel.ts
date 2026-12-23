@@ -44,6 +44,7 @@ import {
   currencies,
   currencyName,
   findCarrier,
+  flowCarrierId,
   isCoicop,
   kindOf,
   kindOfCarrierId,
@@ -62,6 +63,7 @@ import {
   FIAT_TYPE,
   importRates,
   isMoneyCode,
+  modelCurrency,
   moneyCode,
   moneyDoubt,
   moneyName,
@@ -71,6 +73,7 @@ import {
   rates,
   removeRate,
   setFlowMoney,
+  setModelCurrency,
   updateRate,
 } from '../../../model/money.ts';
 import { setFlowType } from '../../../model/flows.ts';
@@ -211,7 +214,7 @@ import {
 import { marksFor } from '../../../model/provenance.ts';
 import { inputOrigin, type InputOrigin } from '../../../model/input-origin.ts';
 import { inputMarkSvg } from '../../../diagram/input-marks.ts';
-import { BUILTIN_ICONS, builtinIcon, DEFAULT_ICON } from '../../../diagram/icons.ts';
+import { BUILTIN_ICONS, defaultIconChoice } from '../../../diagram/icons.ts';
 import { FILL_SWATCHES, isFillColour, setNodeFill } from '../../../model/fill.ts';
 import {
   addIcon,
@@ -1441,6 +1444,28 @@ export class InspectorPanel extends BaseComponent {
           },
           'time_unit'
         ),
+        this.selectField(
+          'Currency',
+          modelCurrency(m) ?? '',
+          [
+            { value: '', label: '— not set —' },
+            ...currencies().map((code) => ({
+              value: code,
+              label: `${code} · ${currencyName(code)}`,
+            })),
+          ],
+          // ADR 0053: what new fiat flows carry and results are reported in. Not sent to the kernel.
+          (v) => {
+            this.emit(setModelCurrency(cur(), v), 'Currency', 'currency');
+            // Exchange rates start from it: redraw them.
+            this.renderForm(true);
+          },
+          'currency'
+        ),
+        el('p', {
+          class: 'hint',
+          text: 'Any currency works on a store or flow without adding it to Carriers. The model’s currency is what new fiat money flows carry, and what results are reported in.',
+        }),
         el('p', {
           class: 'hint',
           text: 'auto lets the kernel pick the matrix exponential where it can and verify it against RK4.',
@@ -1641,10 +1666,12 @@ export class InspectorPanel extends BaseComponent {
         )
       );
     });
+    // Rates start from the model's own currency, when it has one (ADR 0053).
     const base = el('input', {
       type: 'text',
       name: 'rate-base',
-      placeholder: 'EUR',
+      placeholder: modelCurrency(m) ?? 'EUR',
+      value: modelCurrency(m) ?? '',
       spellcheck: 'false',
     });
     const quote = el('input', {
@@ -1843,7 +1870,8 @@ export class InspectorPanel extends BaseComponent {
   private carrierField(
     m: StudioModel,
     value: string | undefined,
-    commit: (v: string) => void
+    commit: (v: string) => void,
+    inherited?: { id: string; from: string }
   ): HTMLLabelElement {
     const listId = 'carrier-options';
     const input = el('input', {
@@ -1858,8 +1886,18 @@ export class InspectorPanel extends BaseComponent {
     for (const c of m.carriers ?? []) {
       list.append(el('option', { value: c.id, text: `${c._label ?? c.id} · ${unitOf(c) ?? '?'}` }));
     }
+    // Fiat money is built in (ADR 0053): the model's currency and the common ones, undeclared.
+    const offered = [modelCurrency(m), 'AUD', 'USD', 'EUR', 'GBP', 'JPY', 'CNY', 'NZD', 'CAD'];
+    for (const code of new Set(offered)) {
+      if (!code || (m.carriers ?? []).some((c) => c.id === code.toLowerCase())) continue;
+      list.append(
+        el('option', { value: code.toLowerCase(), text: `${currencyName(code)} · ${code}` })
+      );
+    }
     const c = findCarrier(m, value);
     const kind = c ? kindOf(c) : undefined;
+    const builtin = c !== undefined && !(m.carriers ?? []).some((x) => x.id === c.id);
+    const from = inherited ? findCarrier(m, inherited.id) : undefined;
     return el(
       'label',
       { class: 'field' },
@@ -1869,12 +1907,25 @@ export class InspectorPanel extends BaseComponent {
       el('span', {
         class: 'hint',
         text: c
-          ? `${c._label ?? c.id}: ${kind ?? 'kind unknown'}${unitOf(c) ? `, in ${unitOf(c)}` : ''}`
+          ? builtin
+            ? `${c._label ?? c.id}: fiat money, built in (${unitOf(c)}).`
+            : `${c._label ?? c.id}: ${kind ?? 'kind unknown'}${unitOf(c) ? `, in ${unitOf(c)}` : ''}`
           : value
-            ? 'Not in the model’s carriers: add it under Carriers (select nothing).'
-            : 'What flows: pick one of the model’s carriers.',
+            ? 'Not in the model’s carriers: add it under Carriers (select nothing), or type a currency code such as aud.'
+            : inherited
+              ? `Carries what ${inherited.from} holds: ${from?._label ?? inherited.id}${from && unitOf(from) ? ` (${unitOf(from)})` : ''}. Set one only if this flow carries something else.`
+              : 'What flows: pick one of the model’s carriers, or type a currency code such as aud.',
       })
     );
+  }
+
+  /** What a flow with no carrier of its own carries, and whose it is (ADR 0053). */
+  private inheritedCarrier(m: StudioModel, e: ModelEdge): { id: string; from: string } | undefined {
+    if (e.carrier !== undefined) return undefined;
+    const id = flowCarrierId(m, e);
+    if (id === undefined) return undefined;
+    const n = m.nodes.find((x) => x.carrier === id && (x.id === e.origin || x.id === e.target));
+    return { id, from: `“${n?.visual.label ?? n?.id ?? id}”` };
   }
 
   /** The model's carriers (FR-TYP-001, ADR 0015): unit, currency, kind. */
@@ -2548,7 +2599,6 @@ export class InspectorPanel extends BaseComponent {
   private iconField(m: StudioModel, n: ModelNode): HTMLElement {
     const cur = () => this._model ?? m;
     const own = iconsOf(m);
-    const def = builtinIcon(DEFAULT_ICON[n.type]);
     const file = el('input', {
       type: 'file',
       accept:
@@ -2572,7 +2622,7 @@ export class InspectorPanel extends BaseComponent {
       'Icon (in the icon view)',
       n.visual.icon ?? '',
       [
-        { value: '', label: `Its symbol’s own (${def?.label ?? n.type})` },
+        { value: '', label: defaultIconChoice(n.type) },
         ...own.map((i) => ({ value: i.id, label: `${i.label} (this model’s)` })),
         ...BUILTIN_ICONS.map((i) => ({ value: `builtin:${i.name}`, label: i.label })),
         { value: '+', label: 'Add your own picture…' },
@@ -3254,8 +3304,11 @@ export class InspectorPanel extends BaseComponent {
               'numerator_node'
             )
           : null,
-        this.carrierField(m, e.carrier, (v) =>
-          patch('Carrier', 'carrier', (x) => (v ? (x.carrier = v) : delete x.carrier))
+        this.carrierField(
+          m,
+          e.carrier,
+          (v) => patch('Carrier', 'carrier', (x) => (v ? (x.carrier = v) : delete x.carrier)),
+          this.inheritedCarrier(m, e)
         ),
         this.moneyField(m, e),
         needsControl

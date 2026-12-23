@@ -14,7 +14,13 @@ import type { EnsembleOptions, EnsembleResult, EnsembleSeries } from '../../../s
 import { runningMax } from '../../../model/capacity.ts';
 import type { ObservationSeries, StudioModel } from '../../../model/types.ts';
 import { explainRun, type RunExplanation } from '../../../sim/explain.ts';
-import { describeRate, moneyCodes, rates, reportSeries } from '../../../model/money.ts';
+import {
+  describeRate,
+  modelCurrency,
+  moneyCodes,
+  rates,
+  reportSeries,
+} from '../../../model/money.ts';
 import type { ExchangeRate } from '../../../model/types.ts';
 import { resultCsv } from '../../../viz/csv.ts';
 import { seriesColor, SlotAssigner } from '../../../viz/colors.ts';
@@ -173,6 +179,8 @@ export class ResultsPanel extends BaseComponent {
   private money: StudioModel | null = null;
   /** Show money in this currency or coin; '' shows each as it is carried. */
   private reporting = '';
+  /** The model's own currency when last seen, so a change makes it the reporting one. */
+  private ownCurrency: string | undefined;
   private reportingEl!: HTMLSelectElement;
   private reportingLabel!: HTMLLabelElement;
   /** The period pulses are summed over, in run time units; null picks one to suit the run. */
@@ -350,6 +358,12 @@ export class ResultsPanel extends BaseComponent {
       ? [...new Set([...moneyCodes(m), ...rates(m).flatMap((r) => [r.base, r.quote])])]
       : [];
     if (this.reporting && !codes.includes(this.reporting)) this.reporting = '';
+    // Reported in the model's own currency by default, once it is set or changed (ADR 0053).
+    const own = m ? modelCurrency(m) : undefined;
+    if (own !== this.ownCurrency) {
+      this.ownCurrency = own;
+      if (own) this.reporting = own;
+    }
     if (!this.reportingEl) return;
     this.reportingEl.replaceChildren(
       el('option', { value: '', text: 'each currency' }),
