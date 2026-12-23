@@ -23,7 +23,9 @@
     "gssk:update": "sh scripts/gssk-update.sh",
     "emulator:verify": "node scripts/emulator-verify.ts",
     "emulator:update": "sh scripts/emulator-update.sh",
-    "sdk:types": "node scripts/sdk-types.ts"
+    "sdk:types": "node scripts/sdk-types.ts",
+    "adr:index": "node scripts/adr-index.ts",
+    "prepare": "npm run sdk:types && npm run adr:index"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",

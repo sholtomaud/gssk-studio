@@ -3,7 +3,8 @@
  * The SDK's declaration files for the code view's compiler (ADR 0013):
  * `tsc --emitDeclarationOnly` over `src/sdk/`, laid out as the packages a
  * script imports, `@gssk/builder` and `energese`, and written to
- * `src/code/sdk-types.json`. Run after changing the SDK; `--check` (in the
+ * `src/code/sdk-types.json`, which is not committed: `npm ci` writes it. Run
+ * again after changing the SDK; `--check` (in the
  * unit tests) fails when the file is out of date.
  */
 import { execFileSync } from 'node:child_process';
