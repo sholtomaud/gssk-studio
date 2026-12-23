@@ -18,6 +18,7 @@ import type {
   SeriesRequest,
   Site,
   SourceDescriptor,
+  Variable,
 } from '../data/types.ts';
 import { idbSeriesStore } from '../store/series-store.ts';
 import { consentDialog } from './components/consent-dialog/consent-dialog.ts';
@@ -117,9 +118,17 @@ export function searchSource(source: SourceDescriptor, query: string): Promise<S
   return source.adapter.search(query, context(source));
 }
 
-/** A series from the cache, or fetched (with consent) and cached. */
-export async function fetchSeries(source: SourceDescriptor, req: SeriesRequest): Promise<Series> {
-  const hit = await seriesCache().get(source.id, req);
+export function sourceVariables(source: SourceDescriptor, site: string): Promise<Variable[]> {
+  return source.adapter.series(site, context(source));
+}
+
+/** A series from the cache, or fetched (with consent) and cached; `fresh` skips the cache. */
+export async function fetchSeries(
+  source: SourceDescriptor,
+  req: SeriesRequest,
+  fresh = false
+): Promise<Series> {
+  const hit = fresh ? undefined : await seriesCache().get(source.id, req);
   if (hit) return hit;
   const s = await source.adapter.fetch(req, context(source));
   await seriesCache().put(source.id, req, s);

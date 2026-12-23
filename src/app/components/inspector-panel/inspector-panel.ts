@@ -5,6 +5,7 @@
  * owns history and saving.
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
+import { DataBindingSection } from '../data-binding-section/data-binding-section.ts';
 import { logicFor, symbolFor } from '../../../model/catalogue.ts';
 import {
   findEdge,
@@ -417,12 +418,18 @@ export class InspectorPanel extends BaseComponent {
     if (!m) return;
     if (s?.kind === 'node') {
       const n = findNode(m, s.id);
-      if (n) return this.nodeForm(m, n);
+      if (n) {
+        this.nodeForm(m, n);
+        return this.dataSection(m, n.id);
+      }
     } else if (s?.kind === 'nodes') {
       return this.multiForm(m, s.ids);
     } else if (s?.kind === 'edge') {
       const e = findEdge(m, s.id);
-      if (e) return this.edgeForm(m, e);
+      if (e) {
+        this.edgeForm(m, e);
+        return this.dataSection(m, `flow:${e.id}`);
+      }
     } else if (s?.kind === 'flow') {
       const f = findLoose(m, s.id);
       if (f) return this.looseForm(m, f);
@@ -478,6 +485,18 @@ export class InspectorPanel extends BaseComponent {
       }
     }
     this.modelForm(m);
+  }
+
+  /** The selected symbol's or flow's live data (issue #52): bound series, and binding a new one. */
+  private dataSection(m: StudioModel, target: string): void {
+    const section = document.createElement('data-binding-section') as DataBindingSection;
+    // A binding changes other fields (the forcing, the initial value), so the whole form is redrawn.
+    const onEdit = (next: StudioModel, label: string) => {
+      this.emit(next, label);
+      this.renderForm(true);
+    };
+    this.form.append(section);
+    section.configure(m, target, onEdit);
   }
 
   /**
