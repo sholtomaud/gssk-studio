@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "42b658361212d9f7d4ee16f4924d1f6c368aa5cc71026f78bceca1e90673cfb6",
+  "rootSha256": "1f40af125d2b8cd4c379b114ee538dc4c69d99aabdfe6e9783b87dc45c0de787",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -16,7 +16,7 @@
     {
       "path": ".github/workflows/ci.yml",
       "zone": "harness",
-      "sha256": "5372d9bf619ac06347b65b1ee61174ba11990a9dd4e41559617648a6ffa6f311"
+      "sha256": "8284a6a470dc5f2716d7730aafb4ecfdf94cb525b4794cacbaa9e8740cba3f10"
     },
     {
       "path": ".github/workflows/uplift.yml",
@@ -354,6 +354,11 @@
       "sha256": "d5ea1f3897087eaabd0afaa5691c50647a0a052a3253387bbb0454b4daaad6b3"
     },
     {
+      "path": "tests/e2e/write-runs.spec.ts",
+      "zone": "tests",
+      "sha256": "9fc2eb2b4a834898123e1f1008913a147e5c1ffdfab578b5166316a8f72c9b32"
+    },
+    {
       "path": "tests/e2e/write.spec.ts",
       "zone": "tests",
       "sha256": "7840a71f287c0356de4f192d95482403297403173096a7dbebe858292c8623ed"
@@ -482,6 +487,11 @@
       "path": "tests/kernel/learned-term.test.ts",
       "zone": "tests",
       "sha256": "3b5fdaf70bf450114e17df8bc2b31463b846d57d6d49156132de869446f9f59b"
+    },
+    {
+      "path": "tests/kernel/papers.test.ts",
+      "zone": "tests",
+      "sha256": "0e8a2916dfdbac941232527811b528a2809b08f63efaaf137c626437937017a6"
     },
     {
       "path": "tests/kernel/physio-blocks.test.ts",
@@ -719,6 +729,11 @@
       "sha256": "5142f4d9e900c9e1b12c181be6530461f350f6d1f02c7b68edc70207cd665886"
     },
     {
+      "path": "tests/unit/document-runs.test.ts",
+      "zone": "tests",
+      "sha256": "0d6521d2fa728eee05de883febd19f193cd3155b606a1434a6a920e09a3d3f9f"
+    },
+    {
       "path": "tests/unit/document.test.ts",
       "zone": "tests",
       "sha256": "6620c002c2401d9e646b941a37aca7edc52cef5e3c55d9eeba739b87339244d6"
@@ -902,6 +917,11 @@
       "path": "tests/unit/panes.test.ts",
       "zone": "tests",
       "sha256": "02b61be2c62c7c289df6572665bfd9f8bb48ddd429eeddd195bc790d78d3b6b1"
+    },
+    {
+      "path": "tests/unit/paper-folder.test.ts",
+      "zone": "tests",
+      "sha256": "a35a4f4603066a829fa4a6a993981089f3073ec2c19add3cb6fc4b46255651e8"
     },
     {
       "path": "tests/unit/pattern.test.ts",
