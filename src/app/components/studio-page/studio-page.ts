@@ -1127,6 +1127,7 @@ export class StudioPage extends BaseComponent {
         this.commit((e as CustomEvent<EditDetail>).detail)
       );
       wp.model = this.model;
+      wp.result = this.result;
       this.centre.prepend(wp);
       this.writePane = wp;
     }
@@ -1254,7 +1255,10 @@ export class StudioPage extends BaseComponent {
           };
     this.canvas.model = shown;
     if (this.codeView) this.codeView.model = m;
-    if (this.writePane) this.writePane.model = m;
+    if (this.writePane) {
+      this.writePane.model = m;
+      this.writePane.result = this.result;
+    }
     this.inspector.model = m;
     this.assistant.model = m;
     this.inspector.selection = this.selection;

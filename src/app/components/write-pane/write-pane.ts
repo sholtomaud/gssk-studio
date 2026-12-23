@@ -6,13 +6,34 @@
  * `diagram-edit` events, so the studio keeps them, saves them and undoes
  * them; the pane never owns the model.
  *
+ * Figures and tables come from the studio's current run (issue #97): a
+ * levels figure (its SVG kept with the paper, drawn as PNG for the preview)
+ * and a fit table from the capsule's CSV, each marked with its run, listed
+ * under the bar as current or stale, and figures moved to a new run on
+ * request.
+ *
  * Loaded on demand with the emulator (loadEmulator), so the studio's first
  * load is unchanged.
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
 import { el, toast } from '../../ui.ts';
-import { documentOf, withTex } from '../../../model/document.ts';
-import type { StudioModel } from '../../../model/types.ts';
+import { fitTableCsv, runId } from '../../../capsule/capsule.ts';
+import { levelsChartSvg } from '../../../capsule/figure.ts';
+import { documentOf, setDocument, withTex } from '../../../model/document.ts';
+import {
+  bindings,
+  figureLatex,
+  figurePath,
+  fitTableLatex,
+  manifestText,
+  updateFigure,
+  withRun,
+  type Binding,
+} from '../../../model/document-runs.ts';
+import { kernelHash } from '../../../model/kernel-json.ts';
+import type { BoundRun, ModelDocument, StudioModel } from '../../../model/types.ts';
+import type { RunResult } from '../../../sim/run.ts';
+import { svgToPng } from '../../diagram-export.ts';
 import type { EditDetail } from '../diagram-canvas/diagram-canvas.ts';
 import style from './write-pane.css?raw';
 
@@ -25,18 +46,34 @@ const EMULATOR = `${import.meta.env.BASE_URL}assets/write/latex-emulator/`;
 /** The parts of latex-emulator's components that the pane uses (emulator ADR 0032). */
 interface SourceEditor extends HTMLElement {
   value: string;
+  insert(text: string): void;
   renderDiagnostics: { source: string; diagnostics: unknown[] };
   whenLoaded(): Promise<void>;
 }
 interface LatexDocument extends HTMLElement {
   source: string;
   bibFiles: Record<string, string>;
+  images: Record<string, Blob>;
   print(job?: { title?: string }): Promise<void>;
 }
 interface RenderedDetail {
   source: string;
   renderDiagnostics: unknown[];
   title: string;
+}
+
+/** The current run, as a document binds it. */
+interface RunSource {
+  id: string;
+  run: BoundRun;
+  svg: string;
+  fitCsv: string | null;
+}
+
+/** Put a block before `\end{document}`, or at the end when there is none. */
+function insertBeforeEnd(tex: string, block: string): string {
+  const at = tex.lastIndexOf('\\end{document}');
+  return at < 0 ? `${tex}\n${block}` : `${tex.slice(0, at)}${block}\n${tex.slice(at)}`;
 }
 
 let loading: Promise<void> | null = null;
@@ -68,6 +105,19 @@ export class WritePane extends BaseComponent {
   private editor: SourceEditor | null = null;
   private doc: LatexDocument | null = null;
   private stateEl!: HTMLElement;
+  private bindingsEl!: HTMLElement;
+  private figureBtn!: HTMLButtonElement;
+  private tableBtn!: HTMLButtonElement;
+  private updateBtn!: HTMLButtonElement;
+  private _result: RunResult | null = null;
+  /** The latest run, once its id is known. */
+  private source: RunSource | null = null;
+  private modelHash = '';
+  private hashToken = 0;
+  /** Whether the person has put the cursor in the editor: inserts go there, else before \end{document}. */
+  private focused = false;
+  private readonly pngs = new Map<string, Promise<Blob>>();
+  private shownImages: string | null = null;
 
   constructor() {
     super('', style);
@@ -81,6 +131,14 @@ export class WritePane extends BaseComponent {
     if (m === this._model) return;
     this._model = m;
     if (this.editor) this.sync();
+    void this.rehash();
+  }
+
+  /** The studio's latest run, whatever model it is of. */
+  set result(r: RunResult | null) {
+    if (r === this._result) return;
+    this._result = r;
+    void this.resolveRun();
   }
 
   override init(): void {
@@ -93,9 +151,32 @@ export class WritePane extends BaseComponent {
       title: 'Print the paper, as the preview shows it (choose Save as PDF)',
     });
     download.onclick = () => void this.print();
+    this.figureBtn = el('button', {
+      type: 'button',
+      text: 'Insert levels figure',
+      title: 'Insert the current run’s levels as a figure, bound to that run',
+      disabled: '',
+    });
+    this.tableBtn = el('button', {
+      type: 'button',
+      text: 'Insert fit table',
+      title: 'Insert the current run’s fit to the observations as a table, bound to that run',
+      disabled: '',
+    });
+    this.updateBtn = el('button', {
+      type: 'button',
+      text: 'Update figures',
+      title: 'Move every stale figure to the current run',
+      hidden: '',
+    });
+    this.figureBtn.onclick = () => this.insertFigure();
+    this.tableBtn.onclick = () => void this.insertTable();
+    this.updateBtn.onclick = () => this.updateFigures();
+    this.bindingsEl = el('ul', { class: 'bindings', 'aria-label': 'Bound to runs', hidden: '' });
     this.editor = document.createElement('latex-source-editor') as SourceEditor;
     this.doc = document.createElement('latex-document') as LatexDocument;
     this.editor.setAttribute('aria-label', 'The paper’s LaTeX');
+    this.editor.addEventListener('focusin', () => (this.focused = true));
     this.editor.addEventListener('latex-change', (e) =>
       this.edited((e as CustomEvent<string>).detail)
     );
@@ -105,7 +186,17 @@ export class WritePane extends BaseComponent {
         this.editor.renderDiagnostics = { source: d.source, diagnostics: d.renderDiagnostics };
     });
     this.setContent(
-      el('header', { class: 'bar' }, this.stateEl, el('span', { class: 'spacer' }), download),
+      el(
+        'header',
+        { class: 'bar' },
+        this.stateEl,
+        el('span', { class: 'spacer' }),
+        this.figureBtn,
+        this.tableBtn,
+        this.updateBtn,
+        download
+      ),
+      this.bindingsEl,
       el('div', { class: 'split' }, this.editor, this.doc)
     );
     this.sync();
@@ -132,6 +223,8 @@ export class WritePane extends BaseComponent {
       ? 'Saved with the model'
       : 'A starter paper: saved with the model once you edit it';
     this.doc.bibFiles = d.bib ?? {};
+    this.showBindings();
+    void this.showImages(d);
     if (d.tex === this.held) return;
     // Undo, redo or another change of the document: it replaces an unsaved edit.
     clearTimeout(this.timer);
@@ -162,6 +255,161 @@ export class WritePane extends BaseComponent {
         detail: { model: next, label: 'Edit the paper', coalesce: 'write-pane' },
       })
     );
+  }
+
+  // ---- runs (issue #97) ------------------------------------------------------
+
+  private async rehash(): Promise<void> {
+    const m = this._model;
+    const token = ++this.hashToken;
+    const hash = m ? await kernelHash(m) : '';
+    if (token !== this.hashToken) return;
+    this.modelHash = hash;
+    this.showBindings();
+  }
+
+  private async resolveRun(): Promise<void> {
+    const r = this._result;
+    const m = this._model;
+    let source: RunSource | null = null;
+    if (r && m) {
+      const id = await runId(r.manifest);
+      if (r !== this._result) return;
+      const x = r.manifest;
+      source = {
+        id,
+        run: {
+          modelHash: x.modelHash,
+          method: x.method,
+          t_start: x.t_start,
+          t_end: x.t_end,
+          dt: x.dt,
+          kernelVersion: x.kernelVersion,
+        },
+        svg: levelsChartSvg(r, m.metadata._time_unit),
+        fitCsv: fitTableCsv(m, r),
+      };
+    }
+    this.source = source;
+    this.showBindings();
+  }
+
+  /** The latest run, if it is of the model as it is. */
+  private currentSource(): RunSource | null {
+    const s = this.source;
+    return s && this.modelHash && s.run.modelHash === this.modelHash ? s : null;
+  }
+
+  private showBindings(): void {
+    if (!this.bindingsEl || !this._model) return;
+    const src = this.currentSource();
+    this.figureBtn.disabled = !src;
+    this.tableBtn.disabled = !src?.fitCsv;
+    const list = this.modelHash ? bindings(documentOf(this._model), this.modelHash) : [];
+    this.updateBtn.hidden = !src || !list.some((b) => b.figure && b.state !== 'current');
+    this.bindingsEl.replaceChildren(...list.map((b) => this.bindingItem(b)));
+    this.bindingsEl.hidden = list.length === 0;
+  }
+
+  private bindingItem(b: Binding): HTMLElement {
+    const state =
+      b.state === 'current'
+        ? 'current'
+        : b.state === 'stale'
+          ? 'stale: the model has changed since this run'
+          : 'not a run this paper knows';
+    return el(
+      'li',
+      {
+        'data-run': b.id,
+        'data-state': b.state,
+        title: b.run ? manifestText(b.id, b.run) : b.id,
+      },
+      el('span', { class: 'what', text: b.figure ? 'Figure' : 'Table' }),
+      el('code', { text: b.id }),
+      el('span', { class: 'state', text: state })
+    );
+  }
+
+  /** Give the preview each bound figure as PNG, drawn from its SVG. */
+  private async showImages(d: ModelDocument): Promise<void> {
+    const figures = d.figures ?? {};
+    const key = Object.keys(figures).sort().join(' ');
+    if (key === this.shownImages) return;
+    this.shownImages = key;
+    const images: Record<string, Blob> = {};
+    for (const [id, svg] of Object.entries(figures)) {
+      let png = this.pngs.get(svg);
+      if (!png) {
+        png = svgToPng(svg);
+        this.pngs.set(svg, png);
+      }
+      try {
+        images[`${figurePath(id)}.png`] = await png;
+      } catch {
+        this.pngs.delete(svg);
+      }
+    }
+    if (this.doc && key === this.shownImages) this.doc.images = images;
+  }
+
+  /** Save the document's runs and text, and show the text, as one edit. */
+  private replaceDocument(next: ModelDocument, label: string): void {
+    const m = this._model;
+    if (!m || !this.editor || !this.doc) return;
+    this.held = next.tex;
+    this.editor.value = next.tex;
+    this.doc.source = next.tex;
+    this.dispatchEvent(
+      new CustomEvent<EditDetail>('diagram-edit', {
+        bubbles: true,
+        detail: { model: setDocument(m, next), label },
+      })
+    );
+  }
+
+  private insertBlock(src: RunSource, block: string, svg: boolean, label: string): void {
+    this.flush();
+    const m = this._model;
+    if (!m || !this.editor) return;
+    const bound = withRun(documentOf(m), src.id, src.run, svg ? src.svg : undefined);
+    if (!this.focused) {
+      this.replaceDocument({ ...bound, tex: insertBeforeEnd(bound.tex, block) }, label);
+      return;
+    }
+    // At the cursor: the run first, then the text, as one undo step (one coalesce key).
+    this.dispatchEvent(
+      new CustomEvent<EditDetail>('diagram-edit', {
+        bubbles: true,
+        detail: { model: setDocument(m, bound), label, coalesce: 'write-pane' },
+      })
+    );
+    this.editor.insert(block);
+  }
+
+  private insertFigure(): void {
+    const src = this.currentSource();
+    if (src) this.insertBlock(src, figureLatex(src.id), true, 'Insert a figure');
+  }
+
+  private async insertTable(): Promise<void> {
+    const src = this.currentSource();
+    const table = src?.fitCsv ? await fitTableLatex(src.id, src.fitCsv) : null;
+    if (src && table) this.insertBlock(src, table, false, 'Insert a table');
+  }
+
+  /** Move each stale figure to the current run; a table keeps its numbers until re-inserted. */
+  private updateFigures(): void {
+    this.flush();
+    const src = this.currentSource();
+    const m = this._model;
+    if (!src || !m) return;
+    let doc = documentOf(m);
+    for (const b of bindings(doc, this.modelHash)) {
+      if (b.figure && b.state !== 'current' && b.id !== src.id)
+        doc = updateFigure(doc, b.id, src.id, src.run, src.svg);
+    }
+    this.replaceDocument(doc, 'Update figures to the latest run');
   }
 
   private async print(): Promise<void> {

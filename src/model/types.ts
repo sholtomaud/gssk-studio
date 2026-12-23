@@ -789,6 +789,20 @@ export interface StudioModel {
 export interface ModelDocument {
   tex: string;
   bib?: Record<string, string>;
+  /** The runs its figures and tables come from, by run id (issue #97). */
+  runs?: Record<string, BoundRun>;
+  /** Each bound run's levels figure as SVG, by run id; the studio draws its PNG. */
+  figures?: Record<string, string>;
+}
+
+/** What a document keeps of a run it cites: enough to trace it and to tell it is stale. */
+export interface BoundRun {
+  modelHash: string;
+  method: string;
+  t_start: number;
+  t_end: number;
+  dt: number;
+  kernelVersion: string;
 }
 
 /**

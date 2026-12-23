@@ -106,3 +106,12 @@ warning, and its text is still shown.
   (sholtomaud/latex-emulator#114).
 - Two Monacos can be loaded in one session (the code view's and the emulator's). Both set
   `MonacoEnvironment` to Monaco's generic editor worker, so either serves both.
+
+## Implementation notes (#97)
+
+- A figure or table is bound to a run by a comment in the `.tex` (`% gssk run <run-id>`, the
+  capsule's run id), so the text stays standard LaTeX and the binding survives copy and paste.
+  The paper keeps each cited run's manifest and each figure's SVG beside the text in
+  `_document` (`runs`, `figures`), and drops them when the text stops citing the run.
+- The preview gets each figure as a PNG drawn from its SVG in the browser, so the emulator
+  needs no SVG support and pdflatex gets the same PNG in an exported project folder.
