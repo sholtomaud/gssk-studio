@@ -5,7 +5,8 @@
  * saved, backed up and exported with it and never reaches the kernel (the
  * model hash is unchanged).
  */
-import type { ModelDocument, StudioModel } from './types.ts';
+import { pruneRuns } from './document-runs.ts';
+import type { BoundRun, ModelDocument, StudioModel } from './types.ts';
 
 /** LaTeX-safe text for a title or author line. */
 function texText(s: string): string {
@@ -65,7 +66,15 @@ export function documentOf(m: StudioModel): ModelDocument {
 
 /** A new model with this document; the input is left as it is. */
 export function setDocument(m: StudioModel, doc: ModelDocument): StudioModel {
-  return { ...m, _document: { tex: doc.tex, ...(doc.bib ? { bib: { ...doc.bib } } : {}) } };
+  return {
+    ...m,
+    _document: {
+      tex: doc.tex,
+      ...(doc.bib ? { bib: { ...doc.bib } } : {}),
+      ...(doc.runs ? { runs: { ...doc.runs } } : {}),
+      ...(doc.figures ? { figures: { ...doc.figures } } : {}),
+    },
+  };
 }
 
 /** A document read from a file, or undefined when it is not one. */
@@ -73,19 +82,48 @@ export function parseDocument(raw: unknown): ModelDocument | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const r = raw as Record<string, unknown>;
   if (typeof r.tex !== 'string') return undefined;
-  const bib =
-    typeof r.bib === 'object' && r.bib !== null
+  const bib = strings(r.bib);
+  const figures = strings(r.figures);
+  const runs =
+    typeof r.runs === 'object' && r.runs !== null
       ? Object.fromEntries(
-          Object.entries(r.bib as Record<string, unknown>).filter(
-            (e): e is [string, string] => typeof e[1] === 'string'
+          Object.entries(r.runs as Record<string, unknown>).filter((e): e is [string, BoundRun] =>
+            isBoundRun(e[1])
           )
         )
       : undefined;
-  return { tex: r.tex, ...(bib && Object.keys(bib).length ? { bib } : {}) };
+  return {
+    tex: r.tex,
+    ...(bib && Object.keys(bib).length ? { bib } : {}),
+    ...(runs && Object.keys(runs).length ? { runs } : {}),
+    ...(figures && Object.keys(figures).length ? { figures } : {}),
+  };
+}
+
+function strings(raw: unknown): Record<string, string> | undefined {
+  return typeof raw === 'object' && raw !== null
+    ? Object.fromEntries(
+        Object.entries(raw as Record<string, unknown>).filter(
+          (e): e is [string, string] => typeof e[1] === 'string'
+        )
+      )
+    : undefined;
+}
+
+function isBoundRun(raw: unknown): raw is BoundRun {
+  if (typeof raw !== 'object' || raw === null) return false;
+  const r = raw as Record<string, unknown>;
+  return (
+    typeof r.modelHash === 'string' &&
+    typeof r.method === 'string' &&
+    typeof r.kernelVersion === 'string' &&
+    ['t_start', 't_end', 'dt'].every((k) => typeof r[k] === 'number')
+  );
 }
 
 /** The model with its document's text replaced, or null when the text is what it already has. */
 export function withTex(m: StudioModel, tex: string): StudioModel | null {
   const d = documentOf(m);
-  return d.tex === tex ? null : setDocument(m, { ...d, tex });
+  // Runs and figures the text no longer cites go with it (issue #97).
+  return d.tex === tex ? null : setDocument(m, pruneRuns({ ...d, tex }));
 }

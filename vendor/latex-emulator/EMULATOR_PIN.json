@@ -1,6 +1,6 @@
 {
   "repo": "https://github.com/sholtomaud/latex-emulator",
-  "commit": "05e6c5963a4a1cde37fea99c9e739a4eba6a6afa",
+  "commit": "fdfb1b957ebc8200195534a3f9ed68ad0f1aad64",
   "build": "npm run build:embed",
   "sha256": {
     "GUST-FONT-LICENSE.TXT": "49ea6cb9257bbee0a3979c48a774cd221550ac1c20c95549efe45fc99cc18050",

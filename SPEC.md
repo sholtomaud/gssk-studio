@@ -801,9 +801,19 @@ boundaries and layout are not in it.
 - **FR-DOC-002** Download PDF prints the preview's pages through the browser, named after the
   paper's title, with no studio chrome. The emulator loads on demand from this origin (no other
   request), under the studio's CSP unchanged.
-- **FR-DOC-003** Still to do: figures and tables bound to runs (#97), the equations inserted
-  from the model (#111), a project-folder export compiled by pdflatex in CI, and the cistern
-  paper (#98).
+- **FR-DOC-003** Figures and tables bound to runs (#97, `src/model/document-runs.ts`). Insert
+  levels figure puts a plain `\includegraphics{figures/<run-id>-levels}` in a `figure` float;
+  Insert fit table writes the run's fit statistics (the capsule's `tables/<run-id>-fit.csv`) as
+  `tabular` with booktabs rules. Each is marked with a comment naming its run, and the table's
+  names its CSV and SHA-256; no new LaTeX commands. The paper keeps each cited run's manifest
+  (model hash, method, span, kernel version) and each figure's SVG (the preview draws its PNG).
+  The Write pane lists every bound run as current, or stale once the model's hash differs
+  (FR-RES-005), with its manifest on hover; Update figures moves stale figures to the current
+  run, and a table keeps its numbers until it is inserted again. Inserting needs a run of the
+  model as it is.
+- **FR-DOC-004** Still to do: the equations inserted from the model (#111), a project-folder
+  export (with each figure's PNG) compiled by pdflatex in CI, a calibrated-parameters table,
+  and the cistern paper (#98).
 
 ### 9.2 Model capsules (FR-CAP, M9, ADR 0034)
 
