@@ -1265,6 +1265,22 @@ Financial and sustainability metrics as defined outputs of a run, computed by ap
   binding away with the observation or forcing it set. The model's time unit must be set first.
   A file's malformed binding, or one whose target is gone, is left out with a note.
 
+- **FR-DATA-003 Rolling data up a level** (issue #54, ADR 0040). A group's inspector has a
+  **Data roll-up** section that combines its members' observed series (those whose target is
+  inside the group) into one for the group, such as every rain gauge in a catchment into the
+  catchment's rainfall. Rules: **sum** (flows into one storage), **mean**, **weighted mean**
+  (area or Thiessen weights, one per member, positive), **max** and **min**. The default is sum
+  for a flow (a unit per time) and mean for anything else. Units are checked first: members are
+  converted to the first member's unit, and members that measure different things (or different
+  currencies) are refused with the reason. Members are aligned on the span all of them cover, at
+  every time any of them has there, joined linearly, and the points each member needed filled are
+  reported. Packed, the group shows the combined series; unpacked, it lists the members. A
+  roll-up may name a series of the group itself; then its bias and RMSE against the combined
+  series are shown in the section and beside each run's results, a check that the levels agree.
+  The model keeps roll-ups in `_rollups` (group, rule, members, weights, the check series), the
+  kernel never sees them, and each run's manifest lists them (`rollups`). A file's malformed
+  roll-up, or one whose group is gone, is left out with a note.
+
 - **NFR-HON-002** An LLM never produces a result: every outcome shown comes from a kernel run
   with its run id. It may propose structure and set inputs (a rate, an initial value, a
   capacity), each marked as an assumption with its provenance until a person or calibration
