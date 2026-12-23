@@ -6,7 +6,7 @@
  * refused by GSSK_Init, and the run reports that verbatim.
  */
 import pin from '../../vendor/gssk/GSSK_PIN.json' with { type: 'json' };
-import { carrierProblems } from './carriers.ts';
+import { carrierProblems, findCarrier } from './carriers.ts';
 import { looseFlows, looseGaps } from './flows.ts';
 import { moneyDoubt, rateProblems, rates, unratedMeetings } from './money.ts';
 import { logicFor, symbolFor } from './catalogue.ts';
@@ -245,7 +245,8 @@ export function validate(m: StudioModel): Issue[] {
     }
   }
   const undeclared = (id: string | undefined, ref: Issue['ref'], what: string) => {
-    if (id !== undefined && !carrierIds.has(id))
+    // A currency code is built in (ADR 0053): only other carriers need declaring.
+    if (id !== undefined && !carrierIds.has(id) && !findCarrier(m, id))
       warn(
         'carrier-undeclared',
         `${what} carries “${id}”, which is not in the model's carriers: add it with a unit or currency.`,

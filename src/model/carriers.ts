@@ -101,8 +101,62 @@ export function isTicker(code: string): boolean {
   return /^[A-Z0-9]{2,10}$/.test(code);
 }
 
-export function findCarrier(m: StudioModel, id: string | undefined): Carrier | undefined {
+/**
+ * Fiat money is built in (ADR 0053): an ISO 4217 code, in either case, names
+ * that currency without being declared, so a store of `aud` is a store of
+ * Australian dollars. Undefined for anything else.
+ */
+export function builtinCarrier(id: string | undefined): Carrier | undefined {
+  if (!id || !/^[A-Za-z]{3}$/.test(id)) return undefined;
+  const code = id.toUpperCase();
+  return isCurrency(code) ? { id, _label: currencyName(code), _currency: code } : undefined;
+}
+
+/** A carrier the model itself declares (not a built-in currency). */
+export function declaredCarrier(m: StudioModel, id: string | undefined): Carrier | undefined {
   return id === undefined ? undefined : m.carriers?.find((c) => c.id === id);
+}
+
+/** A carrier by id: one the model declares, else a built-in currency. */
+export function findCarrier(m: StudioModel, id: string | undefined): Carrier | undefined {
+  if (id === undefined) return undefined;
+  return m.carriers?.find((c) => c.id === id) ?? builtinCarrier(id);
+}
+
+/**
+ * The model's carriers and the built-in currencies its symbols and flows
+ * carry without declaring them, in that order: what the kernel is given.
+ */
+export function carriersOf(m: StudioModel): Carrier[] {
+  const out = [...(m.carriers ?? [])];
+  const ids = [
+    ...m.nodes.map((n) => n.carrier),
+    ...m.edges.map((e) => e.carrier),
+    ...(m._diagram.flows ?? []).map((f) => f.carrier),
+  ];
+  for (const id of ids) {
+    if (id === undefined || out.some((c) => c.id === id)) continue;
+    const c = builtinCarrier(id);
+    if (c) out.push(c);
+  }
+  return out;
+}
+
+/**
+ * What a flow carries (ADR 0053): its own carrier, else what the symbol it
+ * leaves holds, else what the symbol it enters holds. A flow out of a store
+ * of AUD is AUD without being told.
+ */
+export function flowCarrierId(
+  m: StudioModel,
+  f: { carrier?: string; origin?: string; target?: string }
+): string | undefined {
+  if (f.carrier !== undefined) return f.carrier;
+  for (const end of [f.origin, f.target]) {
+    const c = end === undefined ? undefined : m.nodes.find((n) => n.id === end)?.carrier;
+    if (c !== undefined) return c;
+  }
+  return undefined;
 }
 
 /** The kind of what a flow carries, by its carrier id. */

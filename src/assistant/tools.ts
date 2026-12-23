@@ -14,6 +14,7 @@ import { equationsLatex, modelEquations, parameterTableLatex } from '../model/eq
 import { CATALOGUE, isNodeType, logicFor, PALETTE, symbolFor } from '../model/catalogue.ts';
 import {
   addCarrier,
+  declaredCarrier,
   findCarrier,
   isCurrency,
   kindOf,
@@ -261,7 +262,9 @@ export const TOOLS: readonly ToolSpec[] = [
       y: optNum('Canvas y, or null'),
       value: optNum('Initial level, supply or value; null keeps the default'),
       capacity: optNum('For a storage: the level its gauge reads as full; null keeps the default'),
-      carrier: optStr('A declared carrier id (see add_carrier), or null'),
+      carrier: optStr(
+        'A declared carrier id (see add_carrier), a currency code such as aud (built in), or null'
+      ),
       why: WHY,
     }),
   },
@@ -278,7 +281,7 @@ export const TOOLS: readonly ToolSpec[] = [
         description: 'The flow logic; null for linear (J = k·Q of the origin)',
       },
       k: optNum('The rate k; null keeps the default 0.1'),
-      carrier: optStr('A declared carrier id, or null'),
+      carrier: optStr('A declared carrier id, a currency code such as aud (built in), or null'),
       why: WHY,
     }),
   },
@@ -385,11 +388,12 @@ export const TOOLS: readonly ToolSpec[] = [
   },
   {
     name: 'set_carrier',
-    description: 'Say what a symbol holds or a flow carries, by a declared carrier id.',
+    description:
+      'Say what a symbol holds or a flow carries, by a declared carrier id or a currency code (aud, usd: fiat money is built in). A flow with no carrier carries what the store it leaves holds.',
     parameters: schema({
       kind: oneOf(['node', 'edge'], 'A symbol (node) or a flow (edge)'),
       id: str('Its id'),
-      carrier: str('A declared carrier id'),
+      carrier: str('A declared carrier id, or a currency code such as aud'),
     }),
   },
   {
@@ -828,7 +832,9 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
   };
   const carrierOk = (id: string | undefined) => {
     if (id && !findCarrier(m, id))
-      refuse(`There is no carrier “${id}”. Declare it first with add_carrier.`);
+      refuse(
+        `There is no carrier “${id}”. Declare it first with add_carrier (currency codes such as aud need no declaring).`
+      );
   };
 
   switch (name) {
@@ -1032,7 +1038,7 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
 
     case 'describe_carrier': {
       const id = s(a, 'id');
-      if (!id || !findCarrier(m, id))
+      if (!id || !declaredCarrier(m, id))
         refuse(`There is no carrier “${id ?? ''}”. Declare it first with add_carrier.`);
       const form = s(a, 'energy_form');
       const phase = s(a, 'phase');
@@ -1052,7 +1058,7 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
         }
       }
       const next = cloneModel(m);
-      const c = findCarrier(next, id)!;
+      const c = declaredCarrier(next, id)!;
       if (form) c._energy_form = form as EnergyForm;
       if (phase) c._phase = phase as Phase;
       if (species) c._species = species;
@@ -1148,7 +1154,7 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
       const unit = s(a, 'unit');
       const currency = s(a, 'currency')?.toUpperCase();
       if (!id) refuse('Give the carrier an id.');
-      if (findCarrier(m, id)) return { id, note: 'Already declared.' };
+      if (declaredCarrier(m, id)) return { id, note: 'Already declared.' };
       if (currency && !isCurrency(currency))
         refuse(`“${currency}” is not an ISO 4217 currency code.`);
       if (!unit && !currency)

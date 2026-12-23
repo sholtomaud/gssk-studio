@@ -10,6 +10,7 @@ import { kindOf } from './carriers.ts';
 import {
   CRYPTO_TYPE,
   declareDefaultMoney,
+  defaultIsGuess,
   FIAT_TYPE,
   followEnds,
   isMoneyType,
@@ -130,7 +131,7 @@ export function placeFlow(
     from: { x: at.x - length / 2, y: at.y },
     to: { x: at.x + length / 2, y: at.y },
   };
-  if (isMoneyType(type)) markDefault(f);
+  if (isMoneyType(type) && defaultIsGuess(next, type._money!)) markDefault(f);
   (next._diagram.flows ??= []).push(f);
   return { model: next, id };
 }
@@ -147,7 +148,7 @@ export function setFlowType(m: StudioModel, id: string, type: Carrier): StudioMo
   const had = next.carriers?.find((c) => c.id === f.carrier);
   if (isMoneyType(type) && moneyOf(had) === type._money) return m;
   f.carrier = declare(next, type, [f.origin, f.target]);
-  if (isMoneyType(type)) markDefault(f);
+  if (isMoneyType(type) && defaultIsGuess(next, type._money!)) markDefault(f);
   else if (f.visual?.money_default) {
     const { money_default: _d, ...rest } = f.visual;
     if (Object.keys(rest).length) f.visual = rest;

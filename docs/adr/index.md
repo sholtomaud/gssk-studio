@@ -34,3 +34,4 @@
 | [0030](0030-flows-in-and-out-chart-as-pulses.md)                | Flows in and out are charted as pulses per period, on their own axis               |
 | [0031](0031-apps-on-a-shared-origin-share-storage.md)           | Apps on one Pages origin share storage: the studio keeps no secret there           |
 | [0035](0035-latex-emulator-is-the-article-engine.md)            | latex-emulator is the article engine, embedded as pinned web components            |
+| [0053](0053-fiat-is-built-in-and-constants-draw-as-sources.md)  | Fiat money is built in, flows carry their store's money, constants draw as sources |

@@ -313,6 +313,7 @@ export function normaliseModel(raw: unknown): ParseResult {
   const name = str(meta.name) ?? str(raw.title) ?? 'Imported model';
   const description = str(meta.description);
   const timeUnit = str(meta._time_unit);
+  const currency = str(meta._currency);
 
   const nodes: ModelNode[] = [];
   raw.nodes.forEach((rn: unknown, i: number) => {
@@ -700,6 +701,7 @@ export function normaliseModel(raw: unknown): ParseResult {
       name,
       ...(description ? { description } : {}),
       ...(timeUnit ? { _time_unit: timeUnit } : {}),
+      ...(currency ? { _currency: currency } : {}),
     },
     config,
     nodes,

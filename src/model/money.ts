@@ -7,7 +7,15 @@
  * provenance (NFR-HON-001), used to report money in one currency and to tell
  * where two currencies meet.
  */
-import { currencyName, findCarrier, isCurrency, isTicker, kindOf } from './carriers.ts';
+import {
+  carriersOf,
+  currencyName,
+  findCarrier,
+  flowCarrierId,
+  isCurrency,
+  isTicker,
+  kindOf,
+} from './carriers.ts';
 import { uniqueId } from './ids.ts';
 import {
   cloneModel,
@@ -123,7 +131,41 @@ export function defaultCode(
   kind: MoneyKind,
   ends: readonly (string | undefined)[] = []
 ): string {
-  return endCode(m, kind, ends) ?? MONEY_DEFAULTS[kind];
+  return (
+    endCode(m, kind, ends) ??
+    (kind === 'fiat' ? modelCurrency(m) : undefined) ??
+    MONEY_DEFAULTS[kind]
+  );
+}
+
+/** The model's own currency (ADR 0053), ISO 4217, if one is set. */
+export function modelCurrency(m: StudioModel): string | undefined {
+  const c = m.metadata._currency;
+  return c && isCurrency(c) ? c : undefined;
+}
+
+/**
+ * Set the model's own currency by its ISO 4217 code, or clear it with ''.
+ * New fiat flows carry it, already chosen, and results are reported in it.
+ * Editor data: the kernel model and its hash do not change. Refuses a code
+ * that is not a currency, returning the model unchanged.
+ */
+export function setModelCurrency(m: StudioModel, code: string): StudioModel {
+  const c = code.trim().toUpperCase();
+  if (c && !isCurrency(c)) return m;
+  const next = cloneModel(m);
+  if (c) next.metadata._currency = c;
+  else delete next.metadata._currency;
+  return next;
+}
+
+/**
+ * Is a new money flow's currency or coin a guess, to be flagged until it is
+ * confirmed? Not for fiat money in a model that names its own currency: the
+ * person chose it there (ADR 0053).
+ */
+export function defaultIsGuess(m: StudioModel, kind: MoneyKind): boolean {
+  return !(kind === 'fiat' && modelCurrency(m));
 }
 
 /** The currency or coin of that kind a symbol at either end holds, if one does. */
@@ -375,8 +417,10 @@ export function describeRate(r: ExchangeRate): string {
 
 /** The currencies and coins the model's money is in, in the order first carried. */
 export function moneyCodes(m: StudioModel): string[] {
-  const out: string[] = [];
-  for (const c of m.carriers ?? []) {
+  // The model's own currency first, then built-in currencies carried undeclared (ADR 0053).
+  const own = modelCurrency(m);
+  const out: string[] = own ? [own] : [];
+  for (const c of carriersOf(m)) {
     const code = moneyOf(c) ? moneyCode(c) : undefined;
     if (code && !out.includes(code)) out.push(code);
   }
@@ -402,7 +446,7 @@ export function unratedMeetings(m: StudioModel): { node: string; codes: string[]
     if (own) codes.add(own);
     for (const e of m.edges) {
       if (e.origin !== n.id && e.target !== n.id) continue;
-      const code = codeOfCarrierId(m, e.carrier);
+      const code = codeOfCarrierId(m, flowCarrierId(m, e));
       if (code) codes.add(code);
     }
     const list = [...codes];
@@ -487,7 +531,8 @@ export function importRates(m: StudioModel, list: Omit<ExchangeRate, 'id'>[]): S
 export function codeOfSeries(m: StudioModel, seriesId: string): string | undefined {
   if (seriesId.startsWith('flow:')) {
     const id = seriesId.slice(5);
-    return codeOfCarrierId(m, m.edges.find((e) => e.id === id)?.carrier);
+    const e = m.edges.find((x) => x.id === id);
+    return e ? codeOfCarrierId(m, flowCarrierId(m, e)) : undefined;
   }
   return codeOfCarrierId(m, m.nodes.find((n) => n.id === seriesId)?.carrier);
 }

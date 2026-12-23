@@ -43,10 +43,6 @@ export const SYMBOL_DEFS = `
   <line x1="34" y1="68" x2="66" y2="68" ${LINE} />
   <line x1="42" y1="78" x2="58" y2="78" ${LINE} />
 </symbol>
-<symbol id="odum-constant" viewBox="0 0 100 100">
-  <rect x="22" y="22" width="56" height="56" rx="6" ${LINE} />
-  <text x="50" y="60" text-anchor="middle" font-size="26" font-style="italic" font-weight="600" ${SOLID}>k</text>
-</symbol>
 <symbol id="odum-producer" viewBox="0 0 100 100">
   <path d="${OUTLINES['odum-producer']}" ${LINE} />
 </symbol>

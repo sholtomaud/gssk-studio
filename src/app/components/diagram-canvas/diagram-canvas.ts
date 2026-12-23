@@ -9,7 +9,7 @@ import { BaseComponent, define } from '../../core/base-component.ts';
 import { isNodeType, symbolFor } from '../../../model/catalogue.ts';
 import { fillScale } from '../../../model/capacity.ts';
 import { describeForcing } from '../../../model/forcing.ts';
-import { findCarrier, kindOfCarrierId } from '../../../model/carriers.ts';
+import { findCarrier, flowCarrierId, kindOfCarrierId } from '../../../model/carriers.ts';
 import { moneyCode, moneyDoubt, moneyMark, moneyName, moneyOf } from '../../../model/money.ts';
 import { describePattern } from '../../../model/pattern.ts';
 import {
@@ -816,7 +816,7 @@ export class DiagramCanvas extends BaseComponent {
       edge: ModelEdge | undefined,
       marker: 'arrow' | 'control-arrow' = 'arrow'
     ) => {
-      const kind = edge ? kindOfCarrierId(m, edge.carrier) : undefined;
+      const kind = edge ? kindOfCarrierId(m, flowCarrierId(m, edge)) : undefined;
       const pg = svg('g', { class: `edge process-path${kind ? ` kind-${kind}` : ''}` });
       pg.append(
         svg('path', { class: 'hit', d }),
@@ -860,7 +860,7 @@ export class DiagramCanvas extends BaseComponent {
         ? { x: pr.x + c.bend.x, y: pr.y + c.bend.y }
         : { x: entry.x + 26, y: entry.y - 55 };
       const edge = ways.uses.get(c.node);
-      const kind = edge ? kindOfCarrierId(m, edge.carrier) : undefined;
+      const kind = edge ? kindOfCarrierId(m, flowCarrierId(m, edge)) : undefined;
       const pg = svg('g', { class: `edge process-path${kind ? ` kind-${kind}` : ''}` });
       pg.append(
         this.controlLine(
@@ -1265,7 +1265,8 @@ export class DiagramCanvas extends BaseComponent {
     const curve = this.curveOf(m, e);
     if (!curve) return;
     const selected = this._selection?.kind === 'edge' && this._selection.id === e.id;
-    const kind = kindOfCarrierId(m, e.carrier);
+    // A flow with no carrier of its own carries its store's (ADR 0053).
+    const kind = kindOfCarrierId(m, flowCarrierId(m, e));
     const g = svg('g', {
       // Odum's line styles by what flows (ADR 0015): money dashed, information dotted.
       class: `edge ${e.logic}${kind ? ` kind-${kind}` : ''}${selected ? ' selected' : ''}${this.mark(e.id)}${this._preview?.has(e.id) ? ' proposed' : ''}${this.stepMark(e.id)}`,
@@ -1480,7 +1481,7 @@ export class DiagramCanvas extends BaseComponent {
     curve: Curve,
     g: SVGGElement
   ): string {
-    const c = findCarrier(m, f.carrier);
+    const c = findCarrier(m, flowCarrierId(m, f));
     if (!moneyOf(c)) return '';
     const code = moneyCode(c);
     const doubt = moneyDoubt(m, f);

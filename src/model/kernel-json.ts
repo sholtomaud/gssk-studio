@@ -4,7 +4,7 @@
  * what it reads keeps the run manifest's model hash about the model, not the
  * layout — moving a symbol must not change a run's identity.
  */
-import { conservedOf, unitOf } from './carriers.ts';
+import { carriersOf, conservedOf, unitOf } from './carriers.ts';
 import { compileBilling } from './billing.ts';
 import { capacityNodeId, ceilingOf, isSpill, refusedNodeId, refuseEdgeId } from './capacity.ts';
 import { PATTERN_THRESHOLD, patternEdgeId, patternNodeId } from './pattern.ts';
@@ -176,9 +176,10 @@ export function toKernelModel(m: StudioModel): KernelModel {
       ...billing.edges,
     ],
     // Without a carrier list the kernel gets none, so older models keep their hash.
-    ...(m.carriers?.length
+    // Built-in currencies a symbol or flow carries are sent as declared ones (ADR 0053).
+    ...(carriersOf(m).length
       ? {
-          carriers: m.carriers.map((c) =>
+          carriers: carriersOf(m).map((c) =>
             defined({ id: c.id, unit: unitOf(c), conserved: conservedOf(c) })
           ) as { id: string; unit?: string; conserved: boolean }[],
         }
