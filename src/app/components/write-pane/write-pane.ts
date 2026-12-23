@@ -32,6 +32,7 @@ import {
 } from '../../../model/document-runs.ts';
 import { kernelHash } from '../../../model/kernel-json.ts';
 import { paperFolder, paperFolderName } from '../../../model/paper-folder.ts';
+import { paperTemplate } from '../../../model/paper-template.ts';
 import { zipFiles, type ZipEntry } from '../../../store/zip.ts';
 import type { BoundRun, ModelDocument, StudioModel } from '../../../model/types.ts';
 import type { RunResult } from '../../../sim/run.ts';
@@ -70,6 +71,7 @@ interface RunSource {
   run: BoundRun;
   svg: string;
   fitCsv: string | null;
+  kernelSha256: string;
 }
 
 /** Put a block before `\end{document}`, or at the end when there is none. */
@@ -111,6 +113,7 @@ export class WritePane extends BaseComponent {
   private figureBtn!: HTMLButtonElement;
   private tableBtn!: HTMLButtonElement;
   private updateBtn!: HTMLButtonElement;
+  private templateBtn!: HTMLButtonElement;
   private _result: RunResult | null = null;
   /** The latest run, once its id is known. */
   private source: RunSource | null = null;
@@ -177,6 +180,14 @@ export class WritePane extends BaseComponent {
       title: 'Move every stale figure to the current run',
       hidden: '',
     });
+    this.templateBtn = el('button', {
+      type: 'button',
+      text: 'Use the paper template',
+      title:
+        'Start the paper from the template: an elsarticle preprint with the current run’s figure, fit table and availability',
+      disabled: '',
+    });
+    this.templateBtn.onclick = () => void this.useTemplate();
     this.figureBtn.onclick = () => this.insertFigure();
     this.tableBtn.onclick = () => void this.insertTable();
     this.updateBtn.onclick = () => this.updateFigures();
@@ -199,6 +210,7 @@ export class WritePane extends BaseComponent {
         { class: 'bar' },
         this.stateEl,
         el('span', { class: 'spacer' }),
+        this.templateBtn,
         this.figureBtn,
         this.tableBtn,
         this.updateBtn,
@@ -297,6 +309,7 @@ export class WritePane extends BaseComponent {
         },
         svg: levelsChartSvg(r, m.metadata._time_unit),
         fitCsv: fitTableCsv(m, r),
+        kernelSha256: x.kernelSha256,
       };
     }
     this.source = source;
@@ -314,6 +327,9 @@ export class WritePane extends BaseComponent {
     const src = this.currentSource();
     this.figureBtn.disabled = !src;
     this.tableBtn.disabled = !src?.fitCsv;
+    // Offered only over the starter: never over a paper someone has written.
+    this.templateBtn.hidden = Boolean(this._model._document);
+    this.templateBtn.disabled = !src;
     const list = this.modelHash ? bindings(documentOf(this._model), this.modelHash) : [];
     this.updateBtn.hidden = !src || !list.some((b) => b.figure && b.state !== 'current');
     this.bindingsEl.replaceChildren(...list.map((b) => this.bindingItem(b)));
@@ -405,6 +421,25 @@ export class WritePane extends BaseComponent {
     const src = this.currentSource();
     const table = src?.fitCsv ? await fitTableLatex(src.id, src.fitCsv) : null;
     if (src && table) this.insertBlock(src, table, false, 'Insert a table');
+  }
+
+  /** Replace the starter with the paper template, filled from the current run (issue #98). */
+  private async useTemplate(): Promise<void> {
+    this.flush();
+    const src = this.currentSource();
+    const m = this._model;
+    if (!src || !m || m._document) return;
+    const fitTable = src.fitCsv ? await fitTableLatex(src.id, src.fitCsv) : null;
+    this.replaceDocument(
+      paperTemplate(m, {
+        id: src.id,
+        run: src.run,
+        svg: src.svg,
+        fitTable,
+        kernelSha256: src.kernelSha256,
+      }),
+      'Use the paper template'
+    );
   }
 
   /** Move each stale figure to the current run; a table keeps its numbers until re-inserted. */
