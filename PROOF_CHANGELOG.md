@@ -301,3 +301,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Zenodo upload (#69): privacy.spec and data-sources-keyless.test allow Zenodo's origins beside the others; new unit and e2e tests. Needs allow-test-change
 - **Previous Attestation:** `682ab1f75ef784b4d5e4951bcae2c5afbf3fbde66a8a8b4c91acffc53082ccab`
 - **Attestation SHA-256:** `4f703cfcaf9ec66284948763ad82add5a1378073cd5f37765dc63e8f676e7200`
+
+## 2026-12-23T01:44:11Z — `9177efe` (PASS)
+
+- **Commit:** `9177efe`
+- **Timestamp:** `2026-12-23T01:44:11Z`
+- **Proof Lock Root SHA-256:** `42b658361212d9f7d4ee16f4924d1f6c368aa5cc71026f78bceca1e90673cfb6`
+- **Verdict:** `PASS`
+- **Summary:** Photo validation (#157): seals its new unit and e2e tests, on top of the Zenodo upload (#69)
+- **Previous Attestation:** `4f703cfcaf9ec66284948763ad82add5a1378073cd5f37765dc63e8f676e7200`
+- **Attestation SHA-256:** `0258d6ed47177c18fcc9502bc2770a758198795dd36bbdf6be2bd4321f9a1e5a`
