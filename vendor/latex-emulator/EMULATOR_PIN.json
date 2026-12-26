@@ -1,6 +1,6 @@
 {
   "repo": "https://github.com/sholtomaud/latex-emulator",
-  "commit": "fee1b81ab0ffe49b2fc8544a29ee74db1bf69900",
+  "commit": "c157f0b9c6fc6ef62c86245583e55832f02e2285",
   "build": "npm run build:embed",
   "sha256": {
     "GUST-FONT-LICENSE.TXT": "49ea6cb9257bbee0a3979c48a774cd221550ac1c20c95549efe45fc99cc18050",
@@ -20,8 +20,8 @@
     "figures-CBzs16Hg.js": "8ba8c3238cf523e874dbf8d72e8963ba07873fec569a2cb7ca6ee1c27b7ecc18",
     "font-77f90255.ttf": "77f902557231f95c4c71ae517d09a1a842753656f5f665086b3e5ad8095538da",
     "languages-BEVMfBf4.js": "3875fabfced49dc8d3440cc7841a2704b0f79911d0f5f061ff66133a1d513dbc",
-    "latex-emulator.d.ts": "b88c429a5a64593fc0a6b12ece2b806774496a27c0d1b6f316efbd1530c9c0bf",
-    "latex-emulator.js": "3aa09464fe17bccd04767d65454cf24bd2c2d12ee3d33a28fbbb61ffe0153fd1",
+    "latex-emulator.d.ts": "6070b39b4c1060c395e44ef16b58a85d903fe076f20f4d7a3fa82e7ab6f11599",
+    "latex-emulator.js": "48e065ab806ee661436c9307ed45c6dbff866bb3e2a743b75b4e4a532b756d29",
     "latinmodern-math.woff2": "70a7d4c56b68b94990f83da24b9a538ae6b8fb07c782c6d1eedaa8096fb55f20",
     "lmmono10-italic.woff2": "f1167faf5cc638014bd686e5070d0e449312fe5643dfb9ac954078a32a704f50",
     "lmmono10-regular.woff2": "380e720b829074ea89617e545d680800fb59fda345cc445ea314857d66421dd4",
