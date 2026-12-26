@@ -4,7 +4,7 @@
  * pages stay in this browser: they are never in the repository, and leave
  * only in a request to the assistant the person agreed to.
  */
-import { normaliseCase, type PhotoCase } from '../validate/photos.ts';
+import { normaliseCase, originalId, type PhotoCase } from '../validate/photos.ts';
 import { openDb, request, store } from './db.ts';
 
 export async function listCases(): Promise<PhotoCase[]> {
@@ -34,15 +34,17 @@ export async function saveCase(c: PhotoCase): Promise<void> {
   await request((await store('cases', 'readwrite')).put(normaliseCase(c)));
 }
 
-/** Keep a case and new photos' images in one transaction. */
+/** Keep a case and new photos' images, and drop images no longer needed, in one transaction. */
 export async function saveCaseWithPhotos(
   c: PhotoCase,
-  images: readonly { id: string; blob: Blob }[]
+  images: readonly { id: string; blob: Blob }[],
+  drop: readonly string[] = []
 ): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(['cases', 'photos'], 'readwrite');
   tx.objectStore('cases').put(normaliseCase(c));
   for (const i of images) tx.objectStore('photos').put(i.blob, i.id);
+  for (const id of drop) tx.objectStore('photos').delete(id);
   await done(tx, 'Could not keep the photos');
 }
 
@@ -58,6 +60,7 @@ export async function removePhoto(c: PhotoCase, photoId: string): Promise<PhotoC
   const tx = db.transaction(['cases', 'photos'], 'readwrite');
   tx.objectStore('cases').put(normaliseCase(next));
   tx.objectStore('photos').delete(photoId);
+  tx.objectStore('photos').delete(originalId(photoId));
   await done(tx, 'Could not remove the photo');
   return next;
 }
@@ -67,7 +70,10 @@ export async function deleteCase(c: PhotoCase): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(['cases', 'photos'], 'readwrite');
   tx.objectStore('cases').delete(c.id);
-  for (const p of c.photos) tx.objectStore('photos').delete(p.id);
+  for (const p of c.photos) {
+    tx.objectStore('photos').delete(p.id);
+    tx.objectStore('photos').delete(originalId(p.id));
+  }
   await done(tx, 'Could not delete the case');
 }
 

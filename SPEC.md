@@ -958,8 +958,23 @@ the run with the published plot.
   size and SHA-256, and the body with each image's data replaced by a placeholder; what is sent
   is the body with the images. The chat shows the photos with the message. What the assistant
   builds is a card like any other (§13.1), its numbers marked (§5.7).
-- **Next** (planned, ADR 0054): straightening a photo by its corners, digitising a plot into
-  observations (FR-OBS), and **Validate all**: a batch run with a report of each case's fit.
+- **FR-VAL-012** **Straighten…** on any photo squares up one taken at an angle. Four marks go on
+  the corners of the plot's frame or the page, by dragging (a magnifier shows what is under the
+  mark) or with the arrow keys; what is between them is redrawn as a rectangle by the projective
+  map of those corners, its sides the longer of each opposite pair. Corners that cross or fold
+  are refused in words. It always works from the photo as taken, which is kept and can be put
+  back. The straightened image is what the assistant is sent and the plot is read from;
+  straightening again clears points already read, after asking.
+- **FR-VAL-013** **Digitise…** on a plot reads its curves by hand. Two marks on each axis, with
+  the values of the ticks they sit on, give the scale, linear or log; clicks along a curve add
+  points, which can be dragged, nudged by keyboard or removed. Up to eight curves, each with a
+  name, a unit and what it is compared with. Points are kept as places on the photo, so
+  correcting an axis corrects every reading, and each change is saved with the case. **Add to
+  model** puts the curves in the case's model as observations (FR-OBS-001), each saying it was
+  digitised by hand, from which photo and citation; adding again replaces them. **Download CSV**
+  gives a file Observations → Import reads. Nothing is read by the assistant.
+- **Next** (planned, ADR 0054): points proposed by the assistant for the person to correct, and
+  **Validate all**: a batch run with a report of each case's fit.
 
 ## 11. Observations and fitness (M3)
 
