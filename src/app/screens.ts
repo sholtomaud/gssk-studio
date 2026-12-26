@@ -6,6 +6,7 @@ export const screens: RouteDef[] = [
   { path: '/model/:id', component: 'studio-page', title: 'Studio' },
   { path: '/kernel', component: 'kernel-page', title: 'Kernel' },
   { path: '/devices', component: 'devices-page', title: 'Devices' },
+  { path: '/validate', component: 'validate-page', title: 'Validate' },
   { path: '/reference', component: 'reference-page', title: 'Reference' },
   { path: '/settings', component: 'settings-page', title: 'Settings' },
 ];

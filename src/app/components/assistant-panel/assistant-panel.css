@@ -294,3 +294,15 @@
 :host .loop[data-stop='passed'] {
   border-color: var(--good);
 }
+:host .msg .photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+:host .msg .photos img {
+  height: 64px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-sunken);
+}

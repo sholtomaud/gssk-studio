@@ -33,6 +33,7 @@ import { layoutIssues, tidyLayout } from '../../../diagram/layout.ts';
 import type { RunResult } from '../../../sim/run.ts';
 import type { EnsembleOptions } from '../../../sim/ensemble.ts';
 import { getModel, saveModel } from '../../../store/models.ts';
+import { takePhotoBuild } from '../../photo-build.ts';
 import { importNotes } from '../../import-notes.ts';
 import { simWorker } from '../../sim-client.ts';
 import { symbolIcon } from '../../symbol-icon.ts';
@@ -238,6 +239,12 @@ export class StudioPage extends BaseComponent {
     }
     this.update();
     document.title = `${saved.model.metadata.name} · GSSK Studio`;
+    // Opened by "Build from photos" on the Validate page (FR-VAL-011): send the case's photos.
+    const photoCase = takePhotoBuild(this.modelId);
+    if (photoCase) {
+      this.reveal('assistant');
+      void this.assistant.buildFromPhotos(photoCase);
+    }
   }
 
   private build(): void {
