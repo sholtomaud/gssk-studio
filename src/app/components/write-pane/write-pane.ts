@@ -16,7 +16,7 @@
  * load is unchanged.
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
-import { el, toast } from '../../ui.ts';
+import { downloadBlob, el, toast } from '../../ui.ts';
 import { fitTableCsv, runId } from '../../../capsule/capsule.ts';
 import { levelsChartSvg } from '../../../capsule/figure.ts';
 import { documentOf, setDocument, withTex } from '../../../model/document.ts';
@@ -31,6 +31,8 @@ import {
   type Binding,
 } from '../../../model/document-runs.ts';
 import { kernelHash } from '../../../model/kernel-json.ts';
+import { paperFolder, paperFolderName } from '../../../model/paper-folder.ts';
+import { zipFiles, type ZipEntry } from '../../../store/zip.ts';
 import type { BoundRun, ModelDocument, StudioModel } from '../../../model/types.ts';
 import type { RunResult } from '../../../sim/run.ts';
 import { svgToPng } from '../../diagram-export.ts';
@@ -151,6 +153,12 @@ export class WritePane extends BaseComponent {
       title: 'Print the paper, as the preview shows it (choose Save as PDF)',
     });
     download.onclick = () => void this.print();
+    const project = el('button', {
+      type: 'button',
+      text: 'Download project (.zip)',
+      title: 'The paper as a folder pdflatex compiles: main.tex, .bib files and figures',
+    });
+    project.onclick = () => void this.downloadProject();
     this.figureBtn = el('button', {
       type: 'button',
       text: 'Insert levels figure',
@@ -194,6 +202,7 @@ export class WritePane extends BaseComponent {
         this.figureBtn,
         this.tableBtn,
         this.updateBtn,
+        project,
         download
       ),
       this.bindingsEl,
@@ -410,6 +419,34 @@ export class WritePane extends BaseComponent {
         doc = updateFigure(doc, b.id, src.id, src.run, src.svg);
     }
     this.replaceDocument(doc, 'Update figures to the latest run');
+  }
+
+  /** The paper's project folder as a zip, each figure's PNG drawn from its SVG. */
+  private async downloadProject(): Promise<void> {
+    this.flush();
+    const m = this._model;
+    if (!m) return;
+    const name = paperFolderName(m);
+    const entries: ZipEntry[] = Object.entries(paperFolder(m)).map(([path, text]) => ({
+      name: `${name}/${path}`,
+      text,
+    }));
+    try {
+      for (const [id, svg] of Object.entries(documentOf(m).figures ?? {})) {
+        const png = await svgToPng(svg);
+        entries.push({
+          name: `${name}/${figurePath(id)}.png`,
+          bytes: new Uint8Array(await png.arrayBuffer()),
+        });
+      }
+    } catch (err) {
+      toast(`A figure did not draw: ${err instanceof Error ? err.message : String(err)}`);
+      return;
+    }
+    downloadBlob(
+      `${name}.zip`,
+      new Blob([zipFiles(entries) as BlobPart], { type: 'application/zip' })
+    );
   }
 
   private async print(): Promise<void> {

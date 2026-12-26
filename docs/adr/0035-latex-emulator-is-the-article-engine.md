@@ -115,3 +115,6 @@ warning, and its text is still shown.
   `_document` (`runs`, `figures`), and drops them when the text stops citing the run.
 - The preview gets each figure as a PNG drawn from its SVG in the browser, so the emulator
   needs no SVG support and pdflatex gets the same PNG in an exported project folder.
+- A paper's project folder (`src/model/paper-folder.ts`) is the submission artefact. The
+  browser zips it with each figure's PNG; CI writes the same folders from real runs, draws the
+  PNGs with `rsvg-convert`, and compiles them in pdflatex (decision 6).

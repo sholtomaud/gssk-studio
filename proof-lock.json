@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "42b658361212d9f7d4ee16f4924d1f6c368aa5cc71026f78bceca1e90673cfb6",
+  "rootSha256": "1f04b7b2eb710f66f171907f898ff23f094aab213ca183e93b42d7ded98f7e05",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -16,7 +16,7 @@
     {
       "path": ".github/workflows/ci.yml",
       "zone": "harness",
-      "sha256": "5372d9bf619ac06347b65b1ee61174ba11990a9dd4e41559617648a6ffa6f311"
+      "sha256": "8284a6a470dc5f2716d7730aafb4ecfdf94cb525b4794cacbaa9e8740cba3f10"
     },
     {
       "path": ".github/workflows/uplift.yml",
@@ -149,6 +149,11 @@
       "sha256": "5393603972d5cbe6ae4b2692ddac8d83b9918afc6220609b923da36ec749caa5"
     },
     {
+      "path": "tests/e2e/data-bindings.spec.ts",
+      "zone": "tests",
+      "sha256": "cadfe23e4f6a5b6b2567276e467b83e4fb9ad942997f92300b6ad0ab02d17f6b"
+    },
+    {
       "path": "tests/e2e/data-sources-keyless.spec.ts",
       "zone": "tests",
       "sha256": "bd216e8e70509a4c5d3e1cd21315fdd6a8088218708a6d88992571874f15d878"
@@ -197,6 +202,11 @@
       "path": "tests/e2e/export-level-fill.spec.ts",
       "zone": "tests",
       "sha256": "0f9a3f40b3566f1594983f362025ab89977c8d294382d9b76353de55e42c41c4"
+    },
+    {
+      "path": "tests/e2e/fiat-carriers.spec.ts",
+      "zone": "tests",
+      "sha256": "ec0199b37d99fb4b258eb3c5ec7642becda2bba7a3ae2bd122c538b5402a79a3"
     },
     {
       "path": "tests/e2e/files.spec.ts",
@@ -354,6 +364,11 @@
       "sha256": "d5ea1f3897087eaabd0afaa5691c50647a0a052a3253387bbb0454b4daaad6b3"
     },
     {
+      "path": "tests/e2e/write-runs.spec.ts",
+      "zone": "tests",
+      "sha256": "9fc2eb2b4a834898123e1f1008913a147e5c1ffdfab578b5166316a8f72c9b32"
+    },
+    {
       "path": "tests/e2e/write.spec.ts",
       "zone": "tests",
       "sha256": "7840a71f287c0356de4f192d95482403297403173096a7dbebe858292c8623ed"
@@ -419,6 +434,11 @@
       "sha256": "67fdb338a59ecfe79c84a1e874411ee54ae58984e0d3083b205c8edd149cfcaa"
     },
     {
+      "path": "tests/kernel/data-bindings.test.ts",
+      "zone": "tests",
+      "sha256": "98a9269c20df5845ae18286d41bf9095ea346cfda4eab38246408d15c5fe1236"
+    },
+    {
       "path": "tests/kernel/device-streams.test.ts",
       "zone": "tests",
       "sha256": "4f92b6922f67513715c220d9dac5645bb20b59b14125fb06000d8b13539d245d"
@@ -442,6 +462,11 @@
       "path": "tests/kernel/experiment.test.ts",
       "zone": "tests",
       "sha256": "de13e485208e0d73c0d31030db7ec13ddc1e1f39b3382be03c2c67c2bb07a4e2"
+    },
+    {
+      "path": "tests/kernel/fiat-carriers.test.ts",
+      "zone": "tests",
+      "sha256": "9ef88d855acf7c32857acdd5c6022e8cd4d33c21edd1b3ca67e044af69cd6388"
     },
     {
       "path": "tests/kernel/flow-forcing.test.ts",
@@ -482,6 +507,11 @@
       "path": "tests/kernel/learned-term.test.ts",
       "zone": "tests",
       "sha256": "3b5fdaf70bf450114e17df8bc2b31463b846d57d6d49156132de869446f9f59b"
+    },
+    {
+      "path": "tests/kernel/papers.test.ts",
+      "zone": "tests",
+      "sha256": "0e8a2916dfdbac941232527811b528a2809b08f63efaaf137c626437937017a6"
     },
     {
       "path": "tests/kernel/physio-blocks.test.ts",
@@ -669,6 +699,11 @@
       "sha256": "f830c8a878d25ac89bb07b22866759be7aa3779ee1a8a304912c328543bb1848"
     },
     {
+      "path": "tests/unit/constant-symbol.test.ts",
+      "zone": "tests",
+      "sha256": "094a149948f2e01a4cd3faef815c4616d3f9a081b79881364fb993dcaff37afb"
+    },
+    {
       "path": "tests/unit/control-lines.test.ts",
       "zone": "tests",
       "sha256": "ff80039ff9ec59cee8dc2ab8b5da2e03eb862a1e9cf7bbfa7ac1f2c2dc5c7584"
@@ -677,6 +712,11 @@
       "path": "tests/unit/controls.test.ts",
       "zone": "tests",
       "sha256": "f949431600f6aca54a89973a92136125324a36e3d02b7f2f4166911390edb77f"
+    },
+    {
+      "path": "tests/unit/data-bindings.test.ts",
+      "zone": "tests",
+      "sha256": "4d6c06b94e39d9fbc0338102a9bb485d16d0cd52b5f6cdc7cf002460c7e59546"
     },
     {
       "path": "tests/unit/data-sources-keyless.test.ts",
@@ -719,6 +759,11 @@
       "sha256": "5142f4d9e900c9e1b12c181be6530461f350f6d1f02c7b68edc70207cd665886"
     },
     {
+      "path": "tests/unit/document-runs.test.ts",
+      "zone": "tests",
+      "sha256": "0d6521d2fa728eee05de883febd19f193cd3155b606a1434a6a920e09a3d3f9f"
+    },
+    {
       "path": "tests/unit/document.test.ts",
       "zone": "tests",
       "sha256": "6620c002c2401d9e646b941a37aca7edc52cef5e3c55d9eeba739b87339244d6"
@@ -757,6 +802,11 @@
       "path": "tests/unit/experiment.test.ts",
       "zone": "tests",
       "sha256": "08a411b33598de303bd0cbd99f05beba805a22c6c9856b26ad3d2047148579c6"
+    },
+    {
+      "path": "tests/unit/fiat-carriers.test.ts",
+      "zone": "tests",
+      "sha256": "4f9a2b4394162343759b52b309e4e880f454ee0a4a9ab13c429e9e65d7d14e56"
     },
     {
       "path": "tests/unit/fill.test.ts",
@@ -902,6 +952,11 @@
       "path": "tests/unit/panes.test.ts",
       "zone": "tests",
       "sha256": "02b61be2c62c7c289df6572665bfd9f8bb48ddd429eeddd195bc790d78d3b6b1"
+    },
+    {
+      "path": "tests/unit/paper-folder.test.ts",
+      "zone": "tests",
+      "sha256": "a35a4f4603066a829fa4a6a993981089f3073ec2c19add3cb6fc4b46255651e8"
     },
     {
       "path": "tests/unit/pattern.test.ts",

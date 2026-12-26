@@ -311,3 +311,23 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Photo validation (#157): seals its new unit and e2e tests, on top of the Zenodo upload (#69)
 - **Previous Attestation:** `4f703cfcaf9ec66284948763ad82add5a1378073cd5f37765dc63e8f676e7200`
 - **Attestation SHA-256:** `0258d6ed47177c18fcc9502bc2770a758198795dd36bbdf6be2bd4321f9a1e5a`
+
+## 2026-12-23T01:44:35Z — `f830e3a` (PASS)
+
+- **Commit:** `f830e3a`
+- **Timestamp:** `2026-12-23T01:44:35Z`
+- **Proof Lock Root SHA-256:** `1f40af125d2b8cd4c379b114ee538dc4c69d99aabdfe6e9783b87dc45c0de787`
+- **Verdict:** `PASS`
+- **Summary:** A paper's project folder (#97): ci.yml gains the job that compiles the papers in pdflatex; new unit, kernel and e2e tests. Needs allow-harness-change
+- **Previous Attestation:** `0258d6ed47177c18fcc9502bc2770a758198795dd36bbdf6be2bd4321f9a1e5a`
+- **Attestation SHA-256:** `cb816281a7e80d404b9579b543da8b630f3ac8f6c61371aad56eb06be81bfb0a`
+
+## 2026-12-26T11:34:04Z — `f12b327` (PASS)
+
+- **Commit:** `f12b327`
+- **Timestamp:** `2026-12-26T11:34:04Z`
+- **Proof Lock Root SHA-256:** `1f04b7b2eb710f66f171907f898ff23f094aab213ca183e93b42d7ded98f7e05`
+- **Verdict:** `PASS`
+- **Summary:** Re-seal after merging #158 into the paper project folder (#97): its ci.yml papers job, the generated SDK types and #158's tests
+- **Previous Attestation:** `cb816281a7e80d404b9579b543da8b630f3ac8f6c61371aad56eb06be81bfb0a`
+- **Attestation SHA-256:** `7a4f1a3281a9a980194b88867e4ad37fdba48713d2d60418018e65f77538a622`
