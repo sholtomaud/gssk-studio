@@ -23,6 +23,11 @@ const MIGRATIONS: readonly Migration[] = [
     const readings = db.createObjectStore('readings', { autoIncrement: true });
     readings.createIndex('device', 'device');
   },
+  // Photo cases and their photos, for validating against published figures (ADR 0054).
+  (db) => {
+    db.createObjectStore('cases', { keyPath: 'id' });
+    db.createObjectStore('photos');
+  },
 ];
 
 export const DB_VERSION = MIGRATIONS.length;
@@ -52,7 +57,7 @@ export function request<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-export type StoreName = 'models' | 'kv' | 'series' | 'devices' | 'readings';
+export type StoreName = 'models' | 'kv' | 'series' | 'devices' | 'readings' | 'cases' | 'photos';
 
 export async function store(name: StoreName, mode: IDBTransactionMode): Promise<IDBObjectStore> {
   const db = await openDb();

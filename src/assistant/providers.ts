@@ -82,9 +82,17 @@ export interface ToolCall {
   input: Record<string, unknown>;
 }
 
+/** An image in the person's message (FR-VAL-011, ADR 0054): base64, without a data: prefix. */
+export interface TurnImage {
+  mediaType: string;
+  data: string;
+  /** The file it came from, for the person; never sent. */
+  name?: string;
+}
+
 /** A conversation, provider-neutral. */
 export type Turn =
-  | { role: 'user'; text: string }
+  | { role: 'user'; text: string; images?: TurnImage[] }
   /** `raw` is the provider's own message content, replayed unchanged on the next request. */
   | { role: 'assistant'; text: string; calls: ToolCall[]; raw: unknown }
   | { role: 'tool'; results: { id: string; content: string; isError?: boolean }[] };
@@ -134,9 +142,39 @@ export function authHeaders(cfg: ProviderConfig, key: string): Record<string, st
   return cfg.kind === 'anthropic' ? { 'x-api-key': key } : { authorization: `Bearer ${key}` };
 }
 
+/** Claude: image blocks first, then the words, as Anthropic advises. */
+function anthropicUser(t: Extract<Turn, { role: 'user' }>): unknown {
+  if (!t.images?.length) return { role: 'user', content: t.text };
+  return {
+    role: 'user',
+    content: [
+      ...t.images.map((i) => ({
+        type: 'image',
+        source: { type: 'base64', media_type: i.mediaType, data: i.data },
+      })),
+      { type: 'text', text: t.text },
+    ],
+  };
+}
+
+/** OpenAI-compatible servers (llama-server with a vision model, OpenAI, Gemini, OpenRouter). */
+function openaiUser(t: Extract<Turn, { role: 'user' }>): unknown {
+  if (!t.images?.length) return { role: 'user', content: t.text };
+  return {
+    role: 'user',
+    content: [
+      { type: 'text', text: t.text },
+      ...t.images.map((i) => ({
+        type: 'image_url',
+        image_url: { url: `data:${i.mediaType};base64,${i.data}` },
+      })),
+    ],
+  };
+}
+
 function anthropicMessages(turns: readonly Turn[]): unknown[] {
   return turns.map((t) => {
-    if (t.role === 'user') return { role: 'user', content: t.text };
+    if (t.role === 'user') return anthropicUser(t);
     if (t.role === 'assistant') return { role: 'assistant', content: t.raw };
     return {
       role: 'user',
@@ -153,7 +191,7 @@ function anthropicMessages(turns: readonly Turn[]): unknown[] {
 function openaiMessages(system: string, turns: readonly Turn[]): unknown[] {
   const out: unknown[] = [{ role: 'system', content: system }];
   for (const t of turns) {
-    if (t.role === 'user') out.push({ role: 'user', content: t.text });
+    if (t.role === 'user') out.push(openaiUser(t));
     else if (t.role === 'assistant') out.push(t.raw);
     else
       for (const r of t.results) out.push({ role: 'tool', tool_call_id: r.id, content: r.content });

@@ -10,6 +10,7 @@ import {
   streamReader,
   type ProviderConfig,
   type Turn,
+  type TurnImage,
 } from './providers.ts';
 import {
   callTool,
@@ -90,6 +91,8 @@ export async function runTurn(opts: {
   gate: Gate;
   history: Turn[];
   userText: string;
+  /** Photos sent with the person's message (FR-VAL-011): once, in this message only. */
+  images?: readonly TurnImage[];
   ctx: ToolContext;
   /** The tools offered, all of the chat's by default; a call to any other is refused. */
   tools?: readonly ToolSpec[];
@@ -107,6 +110,7 @@ export async function runTurn(opts: {
   history.push({
     role: 'user',
     text: `[The model now]\n${modelBrief(ctx.draft)}\n\n${opts.userText}`,
+    ...(opts.images?.length ? { images: [...opts.images] } : {}),
   });
   const toolText: string[] = [];
   const tokens = { input: 0, output: 0 };

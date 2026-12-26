@@ -1,0 +1,84 @@
+:host {
+  display: block;
+  overflow: auto;
+  flex: 1;
+}
+:host .lede {
+  color: var(--text-secondary);
+  margin: 8px 0 24px;
+  max-width: 70ch;
+}
+:host .card {
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+}
+:host .card > p {
+  color: var(--text-secondary);
+  margin: 0;
+}
+:host .add {
+  display: grid;
+  gap: 12px;
+}
+:host .fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+:host .fields .field {
+  flex: 1 1 160px;
+}
+:host .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+:host .bulk.over,
+:host .case.over {
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+}
+:host .photos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+:host .photos:empty,
+:host .note:empty {
+  display: none;
+}
+:host .photo {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+:host .photo img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--surface-sunken);
+  border-radius: var(--radius);
+}
+:host .photo .name {
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+:host .note {
+  margin: 0 0 12px;
+  max-width: 760px;
+}
+:host .note.good {
+  color: var(--good-text);
+}
+:host .note.bad {
+  color: var(--critical-text);
+}
