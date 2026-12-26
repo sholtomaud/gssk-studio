@@ -15,6 +15,9 @@ import { escapeHtml } from '../card/render.ts';
 export const ZENODO = 'https://zenodo.org/api';
 export const ZENODO_SANDBOX = 'https://sandbox.zenodo.org/api';
 
+/** The origins archiving may call: in the build's CSP connect-src (ADR 0051, step 2). */
+export const ARCHIVE_ORIGINS = ['https://zenodo.org', 'https://sandbox.zenodo.org'] as const;
+
 export interface HttpCall {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE';
   url: string;
@@ -65,7 +68,7 @@ export interface MetadataOptions {
   creators: ZenodoCreator[];
   keywords?: string[];
   version?: string;
-  studio: { repo: string; version: string };
+  studio: { repo: string; version?: string };
 }
 
 /**
@@ -223,5 +226,45 @@ export async function createDraft(send: Transport, r: DraftRequest): Promise<Dra
     html: done.links.html ?? draft.links.html ?? '',
     ...(done.conceptrecid ? { conceptrecid: done.conceptrecid } : {}),
     ...(done.metadata?.prereserve_doi?.doi ? { doi: done.metadata.prereserve_doi.doi } : {}),
+  };
+}
+
+/**
+ * The browser transport: `fetch`, only to Zenodo's origins, with no cookies.
+ * A JSON reply is parsed; any other reply is returned as text.
+ */
+export function fetchTransport(doFetch: typeof fetch): Transport {
+  return async (c) => {
+    let origin: string;
+    try {
+      origin = new URL(c.url).origin;
+    } catch {
+      throw new ZenodoError(`Refused: ${c.url} is not a URL.`, 0);
+    }
+    if (!(ARCHIVE_ORIGINS as readonly string[]).includes(origin)) {
+      throw new ZenodoError(`Refused: ${origin} is not Zenodo.`, 0);
+    }
+    let res: Response;
+    try {
+      res = await doFetch(c.url, {
+        method: c.method,
+        headers: c.headers,
+        credentials: 'omit',
+        ...(c.body !== undefined ? { body: c.body as BodyInit } : {}),
+      });
+    } catch (err) {
+      throw new ZenodoError(
+        `Could not reach Zenodo while ${c.purpose} (${err instanceof Error ? err.message : String(err)}).`,
+        0
+      );
+    }
+    const text = await res.text();
+    let body: unknown = text;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch {
+      // Not JSON: keep the text.
+    }
+    return { status: res.status, body };
   };
 }
