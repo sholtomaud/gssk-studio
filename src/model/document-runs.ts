@@ -6,13 +6,18 @@
  * lives with the document, not in new LaTeX: each cited run's manifest
  * (model hash, method, span) and each figure's SVG, so a figure whose run
  * is of an older model can be marked stale (FR-RES-005) and moved to a new
- * run. Pure: no DOM; the studio draws the SVG and its PNG.
+ * run. The model's diagram is a figure too, drawn from the model as it is.
+ * Pure: no DOM; the studio draws the SVGs.
  */
 import type { BoundRun, ModelDocument } from './types.ts';
 
 export type { BoundRun } from './types.ts';
 
-const RUN_MARK = /% gssk run (run-[0-9a-f]{12})\b/g;
+/** A run is cited by its mark, or by its figure's path (as a chosen suggestion writes it). */
+const RUN_CITED = /(?:% gssk run |figures\/)(run-[0-9a-f]{12})(?:\b(?!-)|(?=-levels))/g;
+
+/** The model's diagram in the paper, without its extension. Drawn from the model, never stored. */
+export const DIAGRAM_PATH = 'figures/diagram';
 
 /** Where a run's levels figure sits in a project folder, without its extension. */
 export function figurePath(id: string): string {
@@ -31,7 +36,48 @@ export function figureLatex(id: string): string {
 `;
 }
 
-/** LaTeX-safe text for a table cell. */
+/** A figure float for the model's diagram. */
+export function diagramLatex(modelName: string): string {
+  return `\\begin{figure}[htbp]
+\\centering
+\\includegraphics[width=\\linewidth]{${DIAGRAM_PATH}}
+\\caption{${texText(diagramCaption(modelName))}}
+\\label{fig:diagram}
+\\end{figure}
+`;
+}
+
+const diagramCaption = (modelName: string) =>
+  `Energy systems diagram of ${modelName.trim() || 'the model'}.`;
+
+/** A figure the editor offers while \\includegraphics{ is typed (emulator ADR 0033). */
+export interface OfferedFigure {
+  name: string;
+  title: string;
+  caption: string;
+}
+
+/** The diagram, the current run's levels, then those of the paper's other runs. */
+export function offeredFigures(
+  doc: ModelDocument,
+  currentRun: string | null,
+  modelName: string
+): OfferedFigure[] {
+  const levels = (id: string, title: string) => ({
+    name: `${figurePath(id)}.svg`,
+    title,
+    caption: 'Levels over time.',
+  });
+  return [
+    { name: `${DIAGRAM_PATH}.svg`, title: 'Model diagram', caption: diagramCaption(modelName) },
+    ...(currentRun ? [levels(currentRun, 'Levels, current run')] : []),
+    ...Object.keys(doc.figures ?? {})
+      .filter((id) => id !== currentRun)
+      .map((id) => levels(id, 'Levels, earlier run')),
+  ];
+}
+
+/** LaTeX-safe text for a caption or a table cell. */
 function texText(s: string): string {
   return s.replace(/[\\{}_&%$#^~]/g, (c) =>
     c === '\\' ? '\\textbackslash{}' : c === '~' || c === '^' ? `\\${c}{}` : `\\${c}`
@@ -112,7 +158,7 @@ ${rows.join('\n')}
 
 /** The runs a document's text cites, once each, in order. */
 export function boundRunIds(tex: string): string[] {
-  return [...new Set(Array.from(tex.matchAll(RUN_MARK), (m) => m[1]!))];
+  return [...new Set(Array.from(tex.matchAll(RUN_CITED), (m) => m[1]!))];
 }
 
 export interface Binding {
@@ -148,6 +194,18 @@ export function withRun(
       ? { figures: { ...doc.figures, ...(svg !== undefined ? { [id]: svg } : {}) } }
       : {}),
   };
+}
+
+/** Keep the run and its figure's SVG once the text includes that figure; else the same document. */
+export function bindCited(
+  doc: ModelDocument,
+  id: string,
+  run: BoundRun,
+  svg: string
+): ModelDocument {
+  return doc.figures?.[id] === undefined && doc.tex.includes(figurePath(id))
+    ? withRun(doc, id, run, svg)
+    : doc;
 }
 
 /** Keep only the runs and figures the text still cites. */

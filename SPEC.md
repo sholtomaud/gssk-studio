@@ -816,11 +816,17 @@ boundaries and layout are not in it.
   Insert fit table writes the run's fit statistics (the capsule's `tables/<run-id>-fit.csv`) as
   `tabular` with booktabs rules. Each is marked with a comment naming its run, and the table's
   names its CSV and SHA-256; no new LaTeX commands. The paper keeps each cited run's manifest
-  (model hash, method, span, kernel version) and each figure's SVG (the preview draws its PNG).
+  (model hash, method, span, kernel version) and each figure's SVG, which the preview draws.
   The Write pane lists every bound run as current, or stale once the model's hash differs
   (FR-RES-005), with its manifest on hover; Update figures moves stale figures to the current
   run, and a table keeps its numbers until it is inserted again. Inserting needs a run of the
   model as it is.
+- **FR-DOC-007** The model's diagram is a figure too. Insert diagram puts a plain
+  `\includegraphics{figures/diagram}` in a `figure` float; the preview draws the model as it is, in
+  light colours without selection, problem marks or playback, and again when the model changes. It
+  is drawn, not stored. Typing `\includegraphics{` offers the diagram, the current run's levels and
+  those of the paper's earlier runs; choosing a run's figure binds it as inserting it does.
+  Double-clicking the diagram in the preview opens the Diagram view.
 - **FR-DOC-004** Still to do: the equations inserted from the model (#111), a project-folder
   export (with each figure's PNG) compiled by pdflatex in CI, a calibrated-parameters table,
   and the cistern paper (#98).
