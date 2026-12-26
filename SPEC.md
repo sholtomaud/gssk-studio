@@ -130,7 +130,7 @@ One symbol per kernel node type. `src/model/catalogue.ts` is the only table of n
 | Source             | `source`       | no              | Held at its value                                                                                   |
 | Storage (tank)     | `storage`      | yes             | dQ/dt = inflows − outflows                                                                          |
 | Heat sink          | `sink`         | yes             | Accumulates degraded energy                                                                         |
-| Constant           | `constant`     | no              | Not in the palette: a source does the same job; imported constants still draw and run               |
+| Constant source    | `constant`     | no              | Not in the palette; drawn as a source (ADR 0053). Imported constants still draw and run             |
 | Producer           | `producer`     | yes (composite) | Expands to body, gate, heat; charted by its body                                                    |
 | Consumer           | `consumer`     | yes (composite) | Expands to body, heat                                                                               |
 | Interaction        | (a process)    | no              | A production process (FR-EDIT-015, ADR 0018); the kernel's `interaction` node is not in the palette |
@@ -226,7 +226,17 @@ to real data:
     where the person adds it under Carriers; the registry is not shipped). The flow's inspector
     sets fiat or crypto and the currency or coin; a carrier is declared per currency or coin, its
     code lower-cased as its id (`eur`, `btc`), and reused by every flow in it.
-  - A new fiat flow is **EUR** and a new crypto flow **BTC**, unless a symbol it connects holds
+  - Fiat money is built in (ADR 0053): any ISO 4217 code, in either case (`aud`, `AUD`), is a
+    carrier on a symbol or flow without being declared, and is sent to the kernel as a declared
+    one. Other carriers are still declared under Carriers.
+  - A flow with no carrier of its own carries its store's (ADR 0053): the origin's carrier, else
+    the target's. A plain flow out of an AUD store is drawn, reported and checked as AUD money,
+    with nothing to confirm; its inspector says whose carrier it carries. The kernel edge is
+    unchanged.
+  - A model may name its own currency (`metadata._currency`, editor-only; **Currency** in the
+    model's settings, ADR 0053). New fiat flows carry it, unflagged; results are reported in it;
+    the exchange-rate form starts from it.
+  - Otherwise a new fiat flow is **EUR** and a new crypto flow **BTC**, unless a symbol it connects holds
     money of that kind, whose currency it takes instead (a fiat flow between AUD stores is AUD, so
     it is no unit error, FR-TYP-002). It is marked `visual.money_default` until the person
     confirms it (**Confirm EUR**) or chooses a currency or coin (even the same one); while marked,
@@ -1278,6 +1288,26 @@ Financial and sustainability metrics as defined outputs of a run, computed by ap
     height, precipitation; public domain); CoinGecko's keyless API (crypto prices in AUD, USD,
     EUR, GBP; the last 365 days). Each offers only series in a unit it can read as UCUM or a
     currency, and resamples to an hour, day or month (sum for totals, mean otherwise).
+- **FR-DATA-002 Binding a symbol to data** (issue #52, ADR 0040). A symbol's or flow's inspector
+  has a **Live data** section: pick a source that is on, search for a site, pick a series, a role,
+  a range (its start is the model's t_start) and a step, and optionally a transform (convert to a
+  unit, scale, offset, fill gaps by dropping, holding or joining them). **Bind and fetch** fetches
+  through the data gate, so the request is approved first; a refused or failed fetch leaves the
+  model unchanged. Roles:
+  - **observation** (any symbol or flow): an observed series (`data-<binding>`) for fitting and
+    calibration, gaps left out by default;
+  - **forcing** (a source or constant): a `table` forcing, linear between points, held after;
+  - **initial value** (a storage): the series' first value.
+
+  The model keeps the binding in `_bindings` (target, role, source, site, variable and their
+  names, range, step, transform, who made it, and the last fetch's time, URL, points, unit and
+  response SHA-256), never the source's data beyond the values it set; the kernel never sees it.
+  Values set as forcing or initial value are marked `by: "data"` with the source, series,
+  retrieval time, URL, licence and hash (§5.7). Every run's manifest lists each fetched binding
+  with its hash (`bindings`). **Refresh** refetches (skipping the cache); **Remove** takes the
+  binding away with the observation or forcing it set. The model's time unit must be set first.
+  A file's malformed binding, or one whose target is gone, is left out with a note.
+
 - **NFR-HON-002** An LLM never produces a result: every outcome shown comes from a kernel run
   with its run id. It may propose structure and set inputs (a rate, an initial value, a
   capacity), each marked as an assumption with its provenance until a person or calibration
@@ -1581,8 +1611,8 @@ See [AGENTS.md](AGENTS.md#layout).
    supertype? Energy carriers all reduce to joules but differ in transformity, so transformity may
    need to be part of the type. And does a subtype change behaviour (a flow of oil into a "fuel"
    storage) or only grouping and packed-group totals (§6.1)?
-5. Money (issue #72, ADR 0021): should the fiat default follow the browser's locale, with EUR as
-   the fallback? Should a rate's timing (spot, or an average over a step) be part of the model, or
+5. Money (issue #72, ADR 0021, ADR 0053): should the fiat default, when a model names no currency,
+   follow the browser's locale, with EUR as the fallback? Should a rate's timing (spot, or an average over a step) be part of the model, or
    only of reporting? Until a kernel carries priced counter-flows (K-9), conversion is for
    reporting and Checks only.
 

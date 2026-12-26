@@ -6,7 +6,7 @@
  * the kernel's reciprocal `coupled_edge`. Until the kernel prices the pair
  * (K-9), each flow keeps its own rate and the implied price is J_money ÷ J.
  */
-import { findCarrier, isCurrency, kindOfCarrierId } from './carriers.ts';
+import { declaredCarrier, findCarrier, isCurrency, kindOfCarrierId } from './carriers.ts';
 import { uniqueId } from './ids.ts';
 import {
   cloneModel,
@@ -115,7 +115,7 @@ export function addCounterFlow(
     ...(next._diagram.groups ?? []).map((g) => g.id),
     ...(next.carriers ?? []).map((c) => c.id),
   ]);
-  if (!findCarrier(next, opts.carrier)) {
+  if (!declaredCarrier(next, opts.carrier)) {
     if (!isCurrency(opts.carrier)) return { model: m, id: null };
     ensureCarrier(next, { id: opts.carrier, _label: opts.carrier, _currency: opts.carrier });
   }

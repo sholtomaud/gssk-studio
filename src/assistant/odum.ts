@@ -218,9 +218,9 @@ The kernel runs each pathway as a flow and reads controls without draining them,
   {
     id: 'constant',
     type: 'constant',
-    title: 'Constant',
+    title: 'Constant source',
     gist: 'A fixed level other flows can read.',
-    text: `A **constant** holds a fixed value that flows can read, such as a price or a policy setting. A source held at its value does the same job, so the palette offers only Source; imported models with constants still draw and run.`,
+    text: `A **constant** holds a fixed value that flows can read, such as a price or a policy setting. It is drawn as Odum's source, because a source held at its value does the same job, so the palette offers only Source; imported models with constants still draw and run. A rate constant k is never a symbol: every flow has its own k (1/time for a linear outflow, an amount per time for a constant flow), set on the flow.`,
     see: ['source'],
   },
 ];

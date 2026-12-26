@@ -12,6 +12,7 @@ import { assumedCount } from '../model/provenance.ts';
 import { sourceCounts, type SourceCounts } from '../model/blocks.ts';
 import { canonicalJson, toKernelModel } from '../model/kernel-json.ts';
 import type { NodeType, StudioModel } from '../model/types.ts';
+import { bindingsInManifest, type ManifestBinding } from '../data/bindings.ts';
 import { streamsOf, type StreamRef } from '../devices/observations.ts';
 import {
   ERR_DIVERGENCE,
@@ -86,6 +87,8 @@ export interface RunManifest {
   stepsTaken: number;
   /** Device streams the model's observations hold (issue #103); absent when none. */
   streams?: StreamRef[];
+  /** Inputs and observations set from data-source series, with each response's hash (issue #52). */
+  bindings?: ManifestBinding[];
 }
 
 /** A run that stopped on NaN or Inf (GSSK_ERR_DIVERGENCE). */
@@ -448,6 +451,9 @@ export class RunSession {
         rk4FallbackSteps: this.fallbackSteps,
         stepsTaken: this.blowUp ? this.blowUp.step - 1 : this.step,
         ...(streamsOf(this.model).length ? { streams: streamsOf(this.model) } : {}),
+        ...(bindingsInManifest(this.model).length
+          ? { bindings: bindingsInManifest(this.model) }
+          : {}),
       },
       times: this.times.subarray(0, n),
       nodes: this.nodes.map((x) => ({ ...x, values: x.values.subarray(0, n) })),

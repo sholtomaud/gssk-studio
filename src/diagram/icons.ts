@@ -167,3 +167,8 @@ export const ICON_DEFS = BUILTIN_ICONS.map(
 export function builtinIcon(name: string): BuiltinIcon | undefined {
   return BUILTIN_ICONS.find((i) => i.name === name);
 }
+
+/** The icon picker's first choice: the symbol type's default picture, named. */
+export function defaultIconChoice(type: NodeType): string {
+  return `Default picture (${builtinIcon(DEFAULT_ICON[type])?.label ?? type})`;
+}

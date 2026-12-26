@@ -87,7 +87,9 @@ export class FlowPalette {
     const label = c._label ?? c.id;
     const unit = c._currency ?? c._dti ?? c.unit;
     const money = isMoneyType(c)
-      ? ` A new flow is in ${MONEY_DEFAULTS[c._money!]} until you choose its ${c._money === 'fiat' ? 'currency' : 'coin'} on the flow.`
+      ? c._money === 'fiat'
+        ? ` A new flow carries the currency of the store it joins, else the model’s currency; with neither it is in ${MONEY_DEFAULTS.fiat} until you choose one on the flow.`
+        : ` A new flow is in ${MONEY_DEFAULTS.crypto} until you choose its coin on the flow.`
       : '';
     const b = el(
       'button',
