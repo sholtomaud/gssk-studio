@@ -1,6 +1,6 @@
 # ADR 0021 — Money is fiat or crypto, its currency chosen on the flow
 
-**Status**: accepted
+**Status**: accepted; amended by [ADR 0053](0053-fiat-is-built-in-and-constants-draw-as-sources.md) (built-in currencies, a model currency)
 
 ## Context
 

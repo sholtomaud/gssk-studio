@@ -641,6 +641,11 @@ export interface ModelMetadata {
    * which has no time unit, so it leaves the model hash unchanged.
    */
   _time_unit?: string;
+  /**
+   * The model's own currency, ISO 4217 (ADR 0053): what new fiat flows carry
+   * and results are reported in. Editor-only, so the model hash is unchanged.
+   */
+  _currency?: string;
 }
 
 /**
@@ -783,6 +788,46 @@ export interface StudioModel {
   _bills?: ActualBill[];
   /** Editor-only: the paper or worksheet written about it in the Write pane (issue #96, ADR 0035). */
   _document?: ModelDocument;
+  /** Editor-only: symbols bound to live data-source series (issue #52, ADR 0040). */
+  _bindings?: DataBinding[];
+}
+
+/** What a bound series does to its symbol (issue #52). */
+export const BINDING_ROLES = ['observation', 'forcing', 'initial'] as const;
+export type BindingRole = (typeof BINDING_ROLES)[number];
+
+/** How a bound series' gaps are filled before use. */
+export const GAP_FILLS = ['drop', 'hold', 'linear'] as const;
+export type GapFill = (typeof GAP_FILLS)[number];
+
+/**
+ * A symbol bound to a data-source series (issue #52, ADR 0040). The model
+ * keeps the binding, never the source's data: the values it set come from the
+ * series cache or a new, approved fetch, so a model can be shared without data
+ * (NFR-PRIV-002). The kernel never sees it.
+ */
+export interface DataBinding {
+  id: string;
+  /** A node id, or `flow:<edge id>` for an observed flow. */
+  target: string;
+  role: BindingRole;
+  /** The data source's registry id, and the site and variable within it. */
+  source: string;
+  site: string;
+  variable: string;
+  /** Names shown in the inspector, as the source gave them. */
+  siteName?: string;
+  variableName?: string;
+  /** The range fetched, epoch milliseconds UTC; `from` is the model's t_start. */
+  from: number;
+  to: number;
+  step: 'raw' | 'hour' | 'day' | 'month';
+  /** Transforms applied, in order: convert to `unit`, then scale, then offset; then fill gaps. */
+  transform?: { unit?: string; scale?: number; offset?: number; fill?: GapFill };
+  /** Who made it. */
+  by?: 'user' | 'assistant';
+  /** The last fetch whose values the model holds. */
+  fetched?: { at: string; sha256: string; url: string; points: number; unit: string };
 }
 
 /** A document in standard LaTeX (ADR 0035): its `.tex` and its `.bib` files by name, without `.bib`. */

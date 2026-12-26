@@ -64,14 +64,16 @@ export const CATALOGUE: readonly SymbolSpec[] = [
   },
   {
     type: 'constant',
-    label: 'Constant',
-    symbol: 'odum-constant',
+    // Drawn as Odum's source, a fixed force from outside (ADR 0053): the kernel's own
+    // type, kept so files that have one load and run unchanged.
+    label: 'Constant source',
+    symbol: 'odum-source',
     half: { w: 32, h: 32 },
     holdsState: false,
     composite: false,
     palette: false,
     valueLabel: 'Value',
-    summary: 'A fixed force or level that flows can read.',
+    summary: 'A source held at a fixed value that flows can read. Every flow has its own k.',
   },
   {
     type: 'producer',

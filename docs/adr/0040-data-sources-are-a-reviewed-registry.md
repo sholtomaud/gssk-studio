@@ -106,6 +106,20 @@ source, site, variable, range and step, beside the models and never in the repos
 bindings (issue #52), not data; exporting with the cached data is part of #52, since only a
 binding says which series a model uses.
 
+### Bindings (issue #52)
+
+A symbol is bound to a series in the model (`_bindings`), not by copying the series into it.
+The binding records the source, site, variable, range, step and transform, and the last
+fetch's hash; the values it sets (an observation, a `table` forcing, an initial value) are
+what any input already is, so the kernel, fitting and calibration need nothing new. Binding
+fetches before changing the model, so a refused request changes nothing. Time is measured
+from the binding's start in the model's time unit, which must be set. A run's manifest lists
+each binding's response hash, so a result says which data it rests on.
+
+Not yet: an Energese construct for a binding (the SDK has no data-source notion yet), a
+badge on the canvas for a bound symbol, and a "data changed since this run" notice after a
+Refresh; and exporting a model with the cached series beside it.
+
 ### Keys
 
 A source with `needsKey` cannot be turned on until keys can be stored (issue #51, and the
