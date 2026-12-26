@@ -3,12 +3,14 @@
  * FR-VAL-011, ADR 0054). Cases, one per published model, each with its
  * photos: taken with the phone's camera, picked, or dropped as a folder, shrunk
  * and kept in this browser. "Build from photos" opens a model whose assistant
- * is sent the photos, after the person agrees.
+ * is sent the photos, after the person agrees. A photo can be straightened by
+ * its corners (FR-VAL-012), and a plot's curves read by hand into the model's
+ * observations (FR-VAL-013).
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
 import { navigate } from '../../core/router.ts';
 import { emptyModel } from '../../../model/types.ts';
-import { createModel, getModel } from '../../../store/models.ts';
+import { createModel, getModel, saveModel } from '../../../store/models.ts';
 import {
   deleteCase,
   getCase,
@@ -23,17 +25,37 @@ import {
   ROLE_LABELS,
   citation,
   groupFiles,
+  originalId,
+  type Photo,
   type PhotoCase,
   type PhotoRole,
 } from '../../../validate/photos.ts';
-import { droppedFiles, takeIn } from '../../photo-intake.ts';
+import { DIGITISED, addToModel, type Digitisation } from '../../../validate/digitise.ts';
+import type { Quad } from '../../../validate/straighten.ts';
+import { droppedFiles, sha256Hex, straightenImage, takeIn } from '../../photo-intake.ts';
 import { requestPhotoBuild } from '../../photo-build.ts';
+import '../digitise-dialog/digitise-dialog.ts';
+import type { DigitiseDialog } from '../digitise-dialog/digitise-dialog.ts';
+import '../straighten-dialog/straighten-dialog.ts';
+import type { StraightenDialog } from '../straighten-dialog/straighten-dialog.ts';
 import template from './validate-page.html?raw';
 import style from './validate-page.css?raw';
+
+/** A photo's name, size and what has been done to it. */
+function describe(p: Photo): string {
+  const n = p.digitisation?.series.reduce((sum, s) => sum + s.points.length, 0) ?? 0;
+  return (
+    `${p.name} · ${p.width}×${p.height}, ${Math.round(p.bytes / 1024)} KB` +
+    (p.original ? ' · straightened' : '') +
+    (n ? ` · ${n} point${n === 1 ? '' : 's'} read` : '')
+  );
+}
 
 export class ValidatePage extends BaseComponent {
   /** blob: URLs of the thumbnails shown, revoked on each render and on leaving. */
   private urls: string[] = [];
+  /** Digitisation saves in order, each reading the case the last one wrote. */
+  private saving: Promise<unknown> = Promise.resolve();
 
   constructor() {
     super(template, style);
@@ -202,8 +224,7 @@ export class ValidatePage extends BaseComponent {
         this.urls.push(url);
         img.src = url;
       }
-      li.querySelector('.name')!.textContent =
-        `${p.name} · ${p.width}×${p.height}, ${Math.round(p.bytes / 1024)} KB`;
+      li.querySelector('.name')!.textContent = describe(p);
       const select = li.querySelector('select')!;
       select.setAttribute('aria-label', `What ${p.name} shows`);
       for (const r of ROLES)
@@ -212,6 +233,13 @@ export class ValidatePage extends BaseComponent {
         );
       select.value = p.role;
       select.onchange = () => void this.setRole(c.id, p.id, select.value as PhotoRole);
+      const straighten = li.querySelector<HTMLButtonElement>('.straighten')!;
+      straighten.setAttribute('aria-label', `Straighten ${p.name}`);
+      straighten.onclick = () => void this.straighten(c.id, p.id);
+      const digitise = li.querySelector<HTMLButtonElement>('.digitise')!;
+      digitise.setAttribute('aria-label', `Digitise ${p.name}`);
+      digitise.hidden = p.role !== 'plot';
+      digitise.onclick = () => void this.digitise(c.id, p.id);
       const remove = li.querySelector<HTMLButtonElement>('.remove')!;
       remove.setAttribute('aria-label', `Remove ${p.name}`);
       remove.onclick = () =>
@@ -272,9 +300,143 @@ export class ValidatePage extends BaseComponent {
     const c = await getCase(id);
     if (!c) return;
     await saveCase({ ...c, photos: c.photos.map((p) => (p.id === photoId ? { ...p, role } : p)) });
-    const img = this.querySelector<HTMLImageElement>(`li[data-photo="${CSS.escape(photoId)}"] img`);
+    const li = this.querySelector(`li[data-photo="${CSS.escape(photoId)}"]`);
     const p = c.photos.find((x) => x.id === photoId);
-    if (img && p) img.alt = `${ROLE_LABELS[role]}: ${p.name}`;
+    if (!li || !p) return;
+    li.querySelector('img')!.alt = `${ROLE_LABELS[role]}: ${p.name}`;
+    li.querySelector<HTMLButtonElement>('.digitise')!.hidden = role !== 'plot';
+  }
+
+  private async photo(caseId: string, photoId: string): Promise<{ c: PhotoCase; p: Photo }> {
+    const c = await getCase(caseId);
+    const p = c?.photos.find((x) => x.id === photoId);
+    if (!c || !p) throw new Error('This photo is no longer here.');
+    return { c, p };
+  }
+
+  private async image(id: string): Promise<Blob> {
+    const blob = await photoBlob(id);
+    if (!blob) throw new Error('This photo’s image is no longer here.');
+    return blob;
+  }
+
+  /** Square a photo up by its corners, always from the photo as taken (FR-VAL-012). */
+  private async straighten(caseId: string, photoId: string): Promise<void> {
+    try {
+      await this.saving;
+      const { p } = await this.photo(caseId, photoId);
+      const points = p.digitisation?.series.reduce((n, s) => n + s.points.length, 0) ?? 0;
+      if (
+        points &&
+        !confirm(
+          `Straightening ${p.name} clears the ${points} point${points === 1 ? '' : 's'} read from it, since the picture changes under them. Continue?`
+        )
+      )
+        return;
+      const taken = await this.image(p.original ? originalId(p.id) : p.id);
+      const replace = async (
+        next: Photo,
+        images: { id: string; blob: Blob }[],
+        drop?: string[]
+      ) => {
+        const { c } = await this.photo(caseId, photoId);
+        await saveCaseWithPhotos(
+          { ...c, photos: c.photos.map((x) => (x.id === photoId ? next : x)) },
+          images,
+          drop
+        );
+        await this.render();
+      };
+      await this.$<StraightenDialog>('straighten-dialog').open(p, taken, {
+        apply: async (corners: Quad) => {
+          const { blob, width, height } = await straightenImage(taken, corners);
+          const { p: now } = await this.photo(caseId, photoId);
+          const { digitisation: _, original, ...rest } = now;
+          const was = original ?? now;
+          await replace(
+            {
+              ...rest,
+              type: blob.type,
+              width,
+              height,
+              bytes: blob.size,
+              sha256: await sha256Hex(await blob.arrayBuffer()),
+              original: {
+                type: was.type,
+                width: was.width,
+                height: was.height,
+                bytes: was.bytes,
+                sha256: was.sha256,
+                corners,
+              },
+            },
+            [
+              { id: originalId(photoId), blob: taken },
+              { id: photoId, blob },
+            ]
+          );
+          this.say(`Straightened ${p.name}.`, 'good');
+        },
+        restore: async () => {
+          const { p: now } = await this.photo(caseId, photoId);
+          const { digitisation: _, original, ...rest } = now;
+          if (!original) return;
+          const { corners: __, ...was } = original;
+          await replace({ ...rest, ...was }, [{ id: photoId, blob: taken }], [originalId(photoId)]);
+          this.say(`${p.name} is back as it was taken.`, 'good');
+        },
+      });
+    } catch (err) {
+      this.say(err instanceof Error ? err.message : String(err), 'bad');
+    }
+  }
+
+  private saveDigitisation(caseId: string, photoId: string, d: Digitisation): Promise<void> {
+    const run = this.saving.then(async () => {
+      const { c, p } = await this.photo(caseId, photoId);
+      const next = { ...p, digitisation: d };
+      await saveCase({ ...c, photos: c.photos.map((x) => (x.id === photoId ? next : x)) });
+      const name = this.querySelector(`li[data-photo="${CSS.escape(photoId)}"] .name`);
+      if (name) name.textContent = describe(next);
+    });
+    this.saving = run.catch(() => {});
+    return run;
+  }
+
+  /** Read a plot's curves by hand into the case's model (FR-VAL-013). */
+  private async digitise(caseId: string, photoId: string): Promise<void> {
+    try {
+      await this.saving;
+      const { c, p } = await this.photo(caseId, photoId);
+      const saved = c.modelId ? await getModel(c.modelId) : null;
+      await this.$<DigitiseDialog>('digitise-dialog').open(
+        p,
+        await this.image(p.id),
+        saved?.model ?? null,
+        {
+          save: (d) => this.saveDigitisation(caseId, photoId, d),
+          addToModel: async (d) => {
+            const { c: now } = await this.photo(caseId, photoId);
+            const model = now.modelId ? await getModel(now.modelId) : null;
+            if (!model) throw new Error('The model built from this case is no longer here.');
+            const cite = citation(now);
+            const r = addToModel(
+              model.model,
+              model.id,
+              d,
+              `${DIGITISED}${p.name}${cite ? `, ${cite}` : ''}`
+            );
+            await saveModel(model.id, r.model);
+            return {
+              digitisation: r.digitisation,
+              message: `Added ${r.count} curve${r.count === 1 ? '' : 's'} to ${model.model.metadata.name} as observations.`,
+            };
+          },
+        }
+      );
+    } catch (err) {
+      this.say(err instanceof Error ? err.message : String(err), 'bad');
+    }
   }
 
   /** Open the case's model (a new one the first time) and have its assistant build it. */

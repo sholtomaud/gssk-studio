@@ -34,7 +34,7 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
 | `src/model/`          | The model document: types, symbol catalogue, edit operations, checks, history, import/export, kernel JSON, examples.                            |
 | `src/code/`           | The code view's DOM-free parts: the virtual project, the SDK's declaration files, diagnostics, module linking, running a script (ADR 0013).     |
 | `src/sdk/`            | `gssk/`, the domain-neutral model builder; `energese/`, Odum's symbols as constructs, and code generation (ADR 0012). Never imports `src/app/`. |
-| `src/validate/`       | Validating against published figures: photo cases, sizing, grouping a folder, the build-from-photos message (ADR 0054).                         |
+| `src/validate/`       | Validating against published figures: photo cases, sizing, grouping, straightening, digitising plots, the build-from-photos message (ADR 0054). |
 | `src/measure/`        | Measurement methods: raw readings, their units and uncertainty, and the transform to a model quantity (ADR 0041).                               |
 | `src/diagram/`        | Odum symbols as SVG and the geometry of anchors and Bézier flows.                                                                               |
 | `src/data/`           | Data sources (ADR 0040): the registry, adapters, the data egress gate, series checks and the cache logic.                                       |

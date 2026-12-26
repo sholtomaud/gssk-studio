@@ -1,6 +1,6 @@
 # ADR 0054 — Validate against published figures from photos
 
-**Status**: accepted (phases 1 and 2). Amends ADR 0016 (what the assistant may send).
+**Status**: accepted (phases 1 and 2, and phase 3's manual part). Amends ADR 0016 (what the assistant may send).
 
 ## Context
 
@@ -36,6 +36,16 @@ text only. The plan was agreed in the project thread on 2026-12-22, phases 1 and
   flow the diagram shows, numbers from the listing with where each was read, assumptions said
   as such, the plot used only for the run's span, and no results. What it builds is a card the
   person applies, with every number it set marked as its assumption (§5.7).
+- **Straighten by four corners, in house** (phase 3, 2026-12-26). The person marks the corners
+  and the projective map is computed and resampled in the browser: about a hundred lines, no
+  dependency. Corners are not detected automatically. The photo as taken is kept in the `photos`
+  store beside the straightened one, so it can be redone or undone without loss; that costs a
+  second image per straightened photo. Lens distortion and curled pages are not corrected.
+- **Digitise by hand first.** Points are stored in the case as image coordinates, not values, so
+  the axes can be corrected afterwards. They become ordinary observations of the model, with a
+  source saying they were digitised by hand and from where (NFR-HON-001); a series is replaced on
+  adding again only if it is one of ours. No uncertainty is recorded: how well a hand places a
+  mark is not known, and a made-up sigma would weight a fit. The scales are linear or log.
 - **Copyright and real data stay out of the repository** (NFR-PRIV-002). Photos of published
   pages, and anything digitised from them, stay in the person's browser. Tests draw synthetic
   figures.
@@ -44,9 +54,8 @@ text only. The plan was agreed in the project thread on 2026-12-22, phases 1 and
 
 - A model can be sketched from a book in minutes; how faithfully depends on the vision model.
   A local model keeps photos on the machine but reads plots and listings less well today.
-- The next phases build on cases: straightening photos by four corners, digitising a plot into
-  observations (with the assistant proposing points the person corrects, marked until
-  confirmed), and **Validate all**, a batch run reporting each case's fit (FR-FIT-001) with its
+- The next phases build on cases: the assistant proposing digitised points the person corrects,
+  marked until confirmed, and **Validate all**, a batch run reporting each case's fit (FR-FIT-001) with its
   run id. A self-validation benchmark (rebuild the built-in examples from their own exported
   diagrams and plots) can measure transcription without any copyrighted figure.
 - Photos are not yet in backups (issue #68's folder backup holds models).

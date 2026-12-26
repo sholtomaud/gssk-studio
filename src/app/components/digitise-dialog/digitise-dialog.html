@@ -1,0 +1,75 @@
+<dialog aria-label="Digitise plot">
+  <div class="wrap">
+    <header>
+      <h2>Digitise plot</h2>
+      <button type="button" class="ghost done">Done</button>
+    </header>
+    <p class="intro">
+      Drag T1 and T2 onto two ticks of the time axis, and V1 and V2 onto two ticks of the value
+      axis, and type what each tick reads. Then click along a curve. Drag a point to correct it, or
+      press the arrow keys to nudge it. If the photo is at an angle, straighten it first.
+    </p>
+    <div class="work">
+      <div class="plot">
+        <photo-stage></photo-stage>
+        <div class="row">
+          <label class="check"
+            >Zoom
+            <select name="zoom">
+              <option value="1">Fit</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+            </select>
+          </label>
+          <span class="readout" role="status"></span>
+        </div>
+      </div>
+      <div class="side">
+        <fieldset>
+          <legend class="time-legend">Time axis</legend>
+          <div class="pair">
+            <label class="field">T1 <input type="number" step="any" name="x0" /></label>
+            <label class="field">T2 <input type="number" step="any" name="x1" /></label>
+          </div>
+          <label class="check"><input type="checkbox" name="xlog" /> Log scale</label>
+        </fieldset>
+        <fieldset>
+          <legend>Value axis</legend>
+          <div class="pair">
+            <label class="field">V1 <input type="number" step="any" name="y0" /></label>
+            <label class="field">V2 <input type="number" step="any" name="y1" /></label>
+          </div>
+          <label class="check"><input type="checkbox" name="ylog" /> Log scale</label>
+        </fieldset>
+        <fieldset>
+          <legend>Curve</legend>
+          <label class="field"
+            >Curve
+            <select name="curve"></select
+          ></label>
+          <label class="field">Name <input name="name" autocomplete="off" /></label>
+          <label class="field">Unit <input name="unit" autocomplete="off" /></label>
+          <label class="field"
+            >Compare with
+            <select name="target"></select
+          ></label>
+          <div class="row">
+            <button type="button" class="add-curve">Add curve</button>
+            <button type="button" class="ghost remove-curve">Remove curve</button>
+          </div>
+          <button type="button" class="remove-point">Remove point</button>
+        </fieldset>
+      </div>
+    </div>
+    <footer>
+      <p class="status" role="status"></p>
+      <div class="row">
+        <button type="button" class="primary to-model">Add to model</button>
+        <button type="button" class="csv">Download CSV</button>
+        <span class="hint no-model"
+          >Build the model from the photos to add these to it. They are kept with the photo.</span
+        >
+      </div>
+    </footer>
+  </div>
+</dialog>
