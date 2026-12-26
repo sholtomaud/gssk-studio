@@ -5,6 +5,7 @@
  * browsers (`Access-Control-Allow-Origin: *`, checked December 2026).
  * Docs: https://environment.data.gov.uk/flood-monitoring/doc/reference
  */
+import { nearest, parsePlace } from '../place.ts';
 import { checkSeries, inRange, resample } from '../series.ts';
 import type { Adapter, Site, SourceDescriptor, Variable } from '../types.ts';
 import { arrayOf, getJson, isNum, isStr, isoDate, provenanceOf, toNum } from './shared.ts';
@@ -28,9 +29,12 @@ const unitOf = (notation: string): string | undefined => UNITS[notation.split('-
 
 const adapter: Adapter = {
   async search(query, ctx) {
-    const url = `${BASE}/id/stations?search=${encodeURIComponent(query)}&_limit=50`;
+    const place = parsePlace(query);
+    const url = place
+      ? `${BASE}/id/stations?lat=${place.lat}&long=${place.lon}&dist=${place.km}&_limit=1000`
+      : `${BASE}/id/stations?search=${encodeURIComponent(query)}&_limit=50`;
     const { body } = await getJson(ctx, url, `Search Environment Agency stations for “${query}”`);
-    return arrayOf(body, 'items').flatMap((x): Site[] => {
+    const sites = arrayOf(body, 'items').flatMap((x): Site[] => {
       const o = x as Record<string, unknown>;
       const label = Array.isArray(o.label) ? o.label[0] : o.label;
       if (!isStr(o.stationReference) || !isStr(label)) return [];
@@ -39,8 +43,13 @@ const adapter: Adapter = {
         site.lat = o.lat;
         site.lon = o.long;
       }
+      const offers = arrayOf(o, 'measures')
+        .map((m) => (m as Record<string, unknown> | null)?.parameterName)
+        .filter(isStr);
+      if (offers.length) site.offers = [...new Set(offers)];
       return [site];
     });
+    return place ? nearest(sites, place) : sites;
   },
 
   async series(site, ctx) {
@@ -95,6 +104,7 @@ export const UK_EA: SourceDescriptor = {
     'Open data, no registration. Readings cover about the last four weeks. The agency asks clients not to crawl every station; fetch what a model uses.',
   origins: [ORIGIN],
   needsKey: false,
+  searchesNear: true,
   quantities: [
     { name: 'River flow', carrier: 'water', unit: 'm3/s' },
     { name: 'River level', carrier: 'water', unit: 'm' },

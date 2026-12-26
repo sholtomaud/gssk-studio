@@ -37,6 +37,10 @@ export interface ManifestBinding {
   retrieved: string;
   sha256: string;
   points: number;
+  /** Set when the assistant made the binding (issue #53). */
+  by?: 'assistant';
+  /** What was done to the source's values before use, if anything. */
+  transform?: DataBinding['transform'];
 }
 
 const obsId = (b: DataBinding) => `data-${b.id}`;
@@ -193,16 +197,38 @@ export function seriesInModelTime(
   };
 }
 
-const seriesName = (b: DataBinding) => `${b.siteName ?? b.site}: ${b.variableName ?? b.variable}`;
+/** A binding's scale and offset in words ("× 2, + 1"); empty when it has neither. */
+export function scalingWords(t: DataBinding['transform']): string {
+  const out: string[] = [];
+  if (t?.scale !== undefined && t.scale !== 1) out.push(`× ${t.scale}`);
+  if (t?.offset) out.push(`${t.offset < 0 ? '−' : '+'} ${Math.abs(t.offset)}`);
+  return out.join(', ');
+}
 
-/** Set what a binding's role says from a fetched series, marking it as data. */
-export function applySeries(m: StudioModel, id: string, s: Series, at: string): StudioModel {
+export const seriesName = (b: DataBinding) =>
+  `${b.siteName ?? b.site}: ${b.variableName ?? b.variable}`;
+
+/**
+ * Set what a binding's role says from a fetched series, marking it as data.
+ * A scale or offset the assistant chose is its number, not the source's, so
+ * the mark says so (NFR-HON-002), with its reason (`why`), which a later
+ * refresh keeps.
+ */
+export function applySeries(
+  m: StudioModel,
+  id: string,
+  s: Series,
+  at: string,
+  why?: string
+): StudioModel {
   const b = (m._bindings ?? []).find((x) => x.id === id);
   if (!b) throw new Error(`No binding “${id}” in this model.`);
   const problems = bindingProblems(m, b);
   if (problems.length) throw new Error(problems.join(' '));
   const r = seriesInModelTime(m, b, s);
   if (!r.values.length) throw new Error(`${seriesName(b)} has no values in that range.`);
+  const words = b.by === 'assistant' ? scalingWords(b.transform) : '';
+  const scaled = words && `${words}, chosen by the assistant`;
   const out = clone(m);
   const ob = out._bindings!.find((x) => x.id === id)!;
   ob.fetched = {
@@ -215,7 +241,7 @@ export function applySeries(m: StudioModel, id: string, s: Series, at: string): 
   if (b.role === 'observation') {
     const series: ObservationSeries = {
       id: obsId(b),
-      name: seriesName(b),
+      name: scaled ? `${seriesName(b)} (${scaled})` : seriesName(b),
       target: b.target,
       times: r.times,
       values: r.values,
@@ -235,6 +261,9 @@ export function applySeries(m: StudioModel, id: string, s: Series, at: string): 
       extrapolation: 'hold',
     };
   else n.value = r.values[0]!;
+  const key = keyFor(b)!;
+  const was = m._provenance?.[key]?.why;
+  const reason = why ? `${scaled}: ${why}` : was?.startsWith(scaled) ? was : scaled;
   const mark: Provenance = {
     by: 'data',
     at,
@@ -244,8 +273,9 @@ export function applySeries(m: StudioModel, id: string, s: Series, at: string): 
     hash: s.provenance.sha256,
     url: s.provenance.url,
     licence: s.provenance.licence,
+    ...(scaled ? { why: reason } : {}),
   };
-  out._provenance = { ...out._provenance, [keyFor(b)!]: mark };
+  out._provenance = { ...out._provenance, [key]: mark };
   return out;
 }
 
@@ -264,6 +294,8 @@ export function bindingsInManifest(m: StudioModel): ManifestBinding[] {
             retrieved: b.fetched.at,
             sha256: b.fetched.sha256,
             points: b.fetched.points,
+            ...(b.by === 'assistant' ? { by: b.by } : {}),
+            ...(b.transform ? { transform: b.transform } : {}),
           },
         ]
       : []

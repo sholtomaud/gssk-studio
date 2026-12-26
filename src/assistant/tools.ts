@@ -91,20 +91,24 @@ import { hasErrors, validate } from '../model/validate.ts';
 import { rateUnit } from '../model/unit-checks.ts';
 import { TIME_UNITS } from '../model/units.ts';
 import { layoutIssues, placeAdded, placeBeside, tidyLayout } from '../diagram/layout.ts';
+import { DATA_TOOLS, describeBindings, runDataTool, type DataAccess } from './data-tools.ts';
+import {
+  n,
+  num,
+  oneOf,
+  optNum,
+  optOneOf,
+  optStr,
+  refuse,
+  Refused,
+  s,
+  schema,
+  str,
+  type Args,
+  type ToolSpec,
+} from './tool-schema.ts';
 
-/** A tool as offered to a provider: name, what it does, and a strict JSON Schema for its arguments. */
-export interface ToolSpec {
-  name: string;
-  description: string;
-  parameters: JsonSchema;
-}
-
-export interface JsonSchema {
-  type: 'object';
-  properties: Record<string, unknown>;
-  required: string[];
-  additionalProperties: false;
-}
+export type { JsonSchema, ToolSpec } from './tool-schema.ts';
 
 /** What a run tool reports: the kernel's numbers, with the run's identity (NFR-HON-001). */
 export interface RunSummary {
@@ -152,6 +156,8 @@ export interface ToolContext {
   ) => Promise<ForecastResult>;
   /** Check and run an Energese script in the script sandbox (ADR 0013), building on `previous`. */
   runEnergese?: (source: string, previous: StudioModel) => Promise<EnergeseOutcome>;
+  /** The person's data sources, through the data egress gate (issue #53); absent where none can be reached. */
+  data?: DataAccess;
   /** The last calibration this turn, and the draft it produced (#58: identifiability, parsimony). */
   lastCalibration?: { model: StudioModel; result: CalibrationResult };
   now?: () => string;
@@ -185,31 +191,6 @@ export interface ToolResult {
 }
 
 // ---- schemas ---------------------------------------------------------------
-
-const str = (description: string) => ({ type: 'string', description });
-const num = (description: string) => ({ type: 'number', description });
-const optNum = (description: string) => ({ type: ['number', 'null'], description });
-const optStr = (description: string) => ({ type: ['string', 'null'], description });
-const oneOf = (values: readonly string[], description: string) => ({
-  type: 'string',
-  enum: [...values],
-  description,
-});
-const optOneOf = (values: readonly string[], description: string) => ({
-  type: ['string', 'null'],
-  enum: [...values, null],
-  description,
-});
-
-/** Strict: every property listed and required; optional ones take null. */
-function schema(properties: Record<string, unknown>): JsonSchema {
-  return {
-    type: 'object',
-    properties,
-    required: Object.keys(properties),
-    additionalProperties: false,
-  };
-}
 
 const WHY = optStr(
   'Why you chose any number you set here, in a few words. Every number you set is shown to the person as your assumption, not data.'
@@ -656,23 +637,14 @@ export const ACCEPTANCE_TOOLS: readonly ToolSpec[] = [
   },
 ];
 
-/** Every tool the chat offers. */
-export const CHAT_TOOLS: readonly ToolSpec[] = [...TOOLS, ...ACCEPTANCE_TOOLS];
+/**
+ * Every tool the chat offers. The data tools (issue #53) are for the chat
+ * only: a bound observation is what a fit is judged against, so the iterate
+ * loop may not change one (ADR 0044).
+ */
+export const CHAT_TOOLS: readonly ToolSpec[] = [...TOOLS, ...DATA_TOOLS, ...ACCEPTANCE_TOOLS];
 
 // ---- running a tool ----------------------------------------------------------
-
-type Args = Record<string, unknown>;
-
-const s = (a: Args, k: string): string | undefined =>
-  typeof a[k] === 'string' ? (a[k] as string) : undefined;
-const n = (a: Args, k: string): number | undefined =>
-  typeof a[k] === 'number' && Number.isFinite(a[k]) ? (a[k] as number) : undefined;
-
-class Refused extends Error {}
-
-function refuse(message: string): never {
-  throw new Refused(message);
-}
 
 const labelOf = (m: StudioModel, id: string) => findNode(m, id)?.visual.label ?? id;
 
@@ -788,6 +760,7 @@ function describe(m: StudioModel): unknown {
       packed: g.collapsed,
       ...(g.parent ? { inside: g.parent } : {}),
     })),
+    ...(m._bindings?.length ? { boundData: describeBindings(m) } : {}),
     symbolTypes: PALETTE.map((x) => ({ type: x.type, name: x.label, what: x.summary })),
     logics: EDGE_LOGICS.map((l) => {
       const spec = logicFor(l);
@@ -1718,6 +1691,18 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
         added: next._acceptance!.slice(-out.length).map((c) => ({ id: c.id, name: c.name })),
         note: 'Inactive until the person approves them in the Acceptance dialog.',
       };
+    }
+
+    case 'list_data_sources':
+    case 'search_data_source':
+    case 'bind_data_source':
+    case 'unbind_data_source':
+    case 'fetch_bound_data': {
+      const out = await runDataTool(ctx, name, a);
+      if (!out.edit) return out.result;
+      // Data keeps its own marks (`by: "data"`): nothing here is the assistant's assumption.
+      commit(out.edit.model, out.edit.step);
+      return { ...out.result, checks: checksOf(ctx.draft) };
     }
 
     default:

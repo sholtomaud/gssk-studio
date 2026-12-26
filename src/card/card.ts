@@ -155,7 +155,7 @@ export function describeProvenance(p: Provenance | undefined): CardProvenance {
       const from = [p.source, p.series].filter(Boolean).join(', ');
       const got = p.retrieved ? `, retrieved ${p.retrieved}` : '';
       const hash = p.hash ? `, response SHA-256 ${p.hash.slice(0, 12)}…` : '';
-      text = `Read from data${from ? ` (${from})` : ''}${got}${hash}.`;
+      text = `Read from data${from ? ` (${from})` : ''}${got}${hash}${p.why ? `; ${p.why}` : ''}.`;
       break;
     }
     case 'device': {
