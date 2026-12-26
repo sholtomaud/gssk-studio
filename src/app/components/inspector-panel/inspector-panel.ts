@@ -5,6 +5,7 @@
  * owns history and saving.
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
+import { rollupSection } from '../../rollup-section.ts';
 import { DataBindingSection } from '../data-binding-section/data-binding-section.ts';
 import { logicFor, symbolFor } from '../../../model/catalogue.ts';
 import {
@@ -440,7 +441,16 @@ export class InspectorPanel extends BaseComponent {
       const pr = findProcess(m, s.id);
       if (pr) return this.processForm(m, pr);
     } else if (s?.kind === 'group') {
-      if (findGroup(m, s.id)) return this.groupForm(m, s.id);
+      if (findGroup(m, s.id)) {
+        this.groupForm(m, s.id);
+        this.form.append(
+          rollupSection(m, s.id, (next, label) => {
+            this.emit(next, label);
+            this.renderForm(true);
+          })
+        );
+        return;
+      }
     } else if (s?.kind === 'bundle') {
       const b = diagramView(m).bundles.find((x) => x.id === s.id);
       if (b) return this.bundleForm(m, b.id);
@@ -779,11 +789,14 @@ export class InspectorPanel extends BaseComponent {
       { type: 'button', class: 'primary', name: 'pack' },
       g.collapsed ? 'Unpack' : 'Pack'
     );
-    toggle.onclick = () =>
+    toggle.onclick = () => {
       this.emit(
         setCollapsed(cur(), id, !g.collapsed),
         `${g.collapsed ? 'Unpack' : 'Pack'} ${g.label}`
       );
+      // The form shows packed state (and a roll-up's combined series), so redraw it.
+      this.renderForm(true);
+    };
     const ung = el('button', { type: 'button', text: 'Ungroup' });
     ung.title = 'Remove the group and keep everything in it';
     ung.onclick = () =>

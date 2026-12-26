@@ -67,6 +67,9 @@ import {
   type DataBinding,
   type GapFill,
   BINDING_ROLES,
+  ROLLUP_RULES,
+  type Rollup,
+  type RollupRule,
   GAP_FILLS,
 } from './types.ts';
 import { checkRegion, EXPERIMENT_SCHEMA } from '../measure/experiment.ts';
@@ -282,6 +285,48 @@ function bindingsOf(list: unknown, known: ReadonlySet<string>, notes: string[]):
         unit: str(f.unit)!,
       };
     out.push(b);
+  }
+  return out;
+}
+
+/**
+ * Roll-ups (issue #54): kept when well formed, their group exists and their
+ * members are observations in the model.
+ */
+function rollupsOf(
+  list: unknown,
+  groups: ReadonlySet<string>,
+  observations: ReadonlySet<string>,
+  notes: string[]
+): Rollup[] {
+  const out: Rollup[] = [];
+  for (const rr of Array.isArray(list) ? list : []) {
+    const id = isObj(rr) ? str(rr.id) : undefined;
+    const group = isObj(rr) ? str(rr.group) : undefined;
+    const members =
+      isObj(rr) && Array.isArray(rr.members) ? rr.members.filter((x) => typeof x === 'string') : [];
+    if (
+      !isObj(rr) ||
+      !id ||
+      !group ||
+      !ROLLUP_RULES.includes(rr.rule as RollupRule) ||
+      !members.length
+    ) {
+      notes.push(`A roll-up${id ? ` “${id}”` : ''} was malformed and left out.`);
+      continue;
+    }
+    if (!groups.has(group) || members.some((x) => !observations.has(x))) {
+      notes.push(`The roll-up “${id}” names a group or observation not in the model; left out.`);
+      continue;
+    }
+    const r: Rollup = { id, group, rule: rr.rule as RollupRule, members };
+    if (isObj(rr.weights)) {
+      const w: Record<string, number> = {};
+      for (const [k, v] of Object.entries(rr.weights)) if (num(v) !== undefined) w[k] = num(v)!;
+      if (Object.keys(w).length) r.weights = w;
+    }
+    if (str(rr.aggregate) && observations.has(str(rr.aggregate)!)) r.aggregate = str(rr.aggregate);
+    out.push(r);
   }
   return out;
 }
@@ -774,6 +819,12 @@ export function normaliseModel(raw: unknown): ParseResult {
   const bills = parseBills(raw._bills, new Set(edges.map((e) => e.id)), notes);
   const document = parseDocument(raw._document);
   const bindings = bindingsOf(raw._bindings, known, notes);
+  const rollups = rollupsOf(
+    raw._rollups,
+    new Set(groups.map((g) => g.id)),
+    new Set(observations.map((o) => o.id)),
+    notes
+  );
   const model: StudioModel = {
     metadata: {
       schema_version: 4,
@@ -804,6 +855,7 @@ export function normaliseModel(raw: unknown): ParseResult {
     ...(bills.length ? { _bills: bills } : {}),
     ...(document ? { _document: document } : {}),
     ...(bindings.length ? { _bindings: bindings } : {}),
+    ...(rollups.length ? { _rollups: rollups } : {}),
   };
   tidyGroups(model);
   tidyProcesses(model);
