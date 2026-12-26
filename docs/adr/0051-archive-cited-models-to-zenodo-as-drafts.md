@@ -1,6 +1,6 @@
 # ADR 0051 — Archive models that pass cited criteria to Zenodo, as drafts the person publishes
 
-**Status**: proposed (issue #69). Step 1 is built; step 2 (the network) waits for review.
+**Status**: accepted (issue #69). Steps 1 and 2 are built: Zenodo drafts. The Internet Archive is not.
 Builds on ADR 0014 (services through a token proxy), ADR 0016 (the egress gate), ADR 0034 (the
 capsule) and the model card (issue #65).
 
@@ -35,27 +35,41 @@ publish (NFR-PRIV-002).
    model, every observed series, every input read from a data source and every reason the
    assistant gave, marking which are data. The person confirms the list; data goes only if they
    include it and have the right to publish it.
-4. **The network (step 2, not built here).** Each call goes through the egress gate (ADR 0016):
-   the person sees and approves it, and it is logged. The token is kept like the assistant's keys
-   (#51), in memory unless remembered. `https://zenodo.org` and `https://sandbox.zenodo.org`
-   must join `ALLOWED_ORIGINS` and the build's CSP; a meta CSP cannot be widened at runtime, so
-   they are listed in review and the person turns the feature on in Settings before any call.
-   That changes the sealed privacy test's CSP list, so it lands in its own PR with the
-   maintainer's labels. If Zenodo refuses cross-origin requests from the page, the calls go
-   through the token proxy (ADR 0014) instead; whether it does could not be checked from this
-   environment.
+4. **The network (step 2).** `https://zenodo.org` and `https://sandbox.zenodo.org` are in
+   `ALLOWED_ORIGINS` and so in the build's CSP (`ARCHIVE_ORIGINS`); the assistant's gate still
+   refuses them, so only the archive dialog calls Zenodo, through `fetchTransport`, which allows
+   those two origins only and sends no cookies. Nothing is called until the person, in the
+   dialog, has a model that qualifies, types a Zenodo token, presses Create draft and agrees in
+   the consent dialog (ADR 0016) to the whole upload shown in full: every call, every file with
+   its size, and the metadata exactly as sent; the token is never shown there. One consent
+   covers the upload's calls, since a half-made draft is worse than none, and refusing sends
+   nothing. There is no separate Settings switch: the token, typed for each upload, is the
+   switch. The token lives only in the dialog's field and is cleared when it closes; it is never
+   remembered (stricter than the assistant's keys). The person enters the creators (`Family,
+Given` and an ORCID iD) and the licence in the dialog, starting from a capsule's, and chooses
+   whether the observed data goes (on by default, listed and marked as data). For a new
+   version they give the earlier deposition's ID. The result is a link to the draft on Zenodo
+   with its reserved DOI. Zenodo answers its `/api` endpoints with
+   `Access-Control-Allow-Origin: *` (zenodo/zenodo#1897, #2246); a preflight with an
+   `Authorization` header could not be checked from this environment, so if the browser blocks
+   it, the calls move to the token proxy (ADR 0014) without changing the client.
+   The model card's criteria now come from the model's active acceptance criteria (#58, ADR
+   0037), judged on the card's latest run; a criterion's citation is its provenance `source`
+   (the suggested defaults cite Moriasi et al. 2007).
 5. **Internet Archive second**: the same bundle as an item through the person's IA S3-style
    keys, under the same rules (eligibility, privacy list, consent, no silent network). Not built.
 6. **Tests**: unit tests replay Zenodo replies in the documented shape
    (`tests/fixtures/zenodo/`, synthetic ids and test-prefix DOIs; written from the documentation,
    since CI cannot reach the sandbox), covering a new deposit, a new version, a refusal, a
    redirecting bucket and a malformed reply. An e2e test checks that an ineligible model is
-   refused with its reasons and that nothing leaves the origin.
+   refused with its reasons and that nothing leaves the origin; another (Zenodo mocked) that an
+   accepted model is uploaded as a draft only after consent, with the token only in the
+   `Authorization` header, never to `actions/publish`, and without the data when it is left out.
 
 ## Consequences
 
 - Nothing is archived by accident: three gates (eligibility, the privacy list, consent per call)
   and a draft the person publishes themselves.
-- The archive dialog works today as a checklist of what a model needs before it can be archived.
-- Still to do: acceptance criteria (#58); setting the card's authors (with ORCID) and licence in
-  the app; step 2's origins, token and consent; then the Internet Archive.
+- The archive dialog is also a checklist of what a model needs before it can be archived.
+- The CSP now names Zenodo: the sealed privacy test's list changed with it.
+- Still to do: the Internet Archive; checking the browser's preflight against the live sandbox.

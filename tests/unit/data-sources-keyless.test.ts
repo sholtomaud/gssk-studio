@@ -59,6 +59,9 @@ describe('the registry with keyless sources', () => {
       'https://environment.data.gov.uk',
       'https://api.waterdata.usgs.gov',
       'https://api.coingecko.com',
+      // Archiving (ADR 0051), after the data sources.
+      'https://zenodo.org',
+      'https://sandbox.zenodo.org',
     ]);
     expect(isAllowedUrl('https://api.coingecko.com/api/v3/search')).toBe(false);
   });

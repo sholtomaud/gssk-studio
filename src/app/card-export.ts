@@ -5,7 +5,7 @@
  */
 import pin from '../../vendor/gssk/GSSK_PIN.json' with { type: 'json' };
 import { cardBundle } from '../card/bundle.ts';
-import { modelCard, type ModelCard } from '../card/card.ts';
+import { modelCard, type CardOptions, type ModelCard } from '../card/card.ts';
 import { cardHtml, cardMarkdown } from '../card/render.ts';
 import type { StudioModel } from '../model/types.ts';
 import type { RunResult } from '../sim/run.ts';
@@ -13,9 +13,14 @@ import { slugify } from '../store/backup-layout.ts';
 import { zipFiles } from '../store/zip.ts';
 import { downloadBlob, downloadText } from './ui.ts';
 
-export async function cardFor(m: StudioModel, runs: readonly RunResult[]): Promise<ModelCard> {
+export async function cardFor(
+  m: StudioModel,
+  runs: readonly RunResult[],
+  extra: Pick<CardOptions, 'authors' | 'licence' | 'calibration'> = {}
+): Promise<ModelCard> {
   const first = runs[0]?.manifest;
   return modelCard(m, {
+    ...extra,
     runs,
     kernel: first
       ? { version: first.kernelVersion, sha256: first.kernelSha256 }
