@@ -35,6 +35,8 @@ export interface SourceDescriptor {
   origins: readonly string[];
   /** Whether the source needs an API key (stored as issue #51 describes). */
   needsKey: boolean;
+  /** Whether a search may be a location: "51.75, -1.25 within 10 km" (`place.ts`). */
+  searchesNear?: boolean;
   quantities: readonly Quantity[];
   /** A sentence on what it is for, shown on Settings. */
   about: string;
@@ -47,6 +49,8 @@ export interface Site {
   name: string;
   lat?: number;
   lon?: number;
+  /** What it measures, in the source's words, where a search says. */
+  offers?: string[];
 }
 
 /** One series a site offers. */

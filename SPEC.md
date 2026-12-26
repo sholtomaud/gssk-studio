@@ -1363,6 +1363,24 @@ and builds or changes the model with the person.
     build is answered with its problems. What it builds replaces the draft and keeps the script as
     its provenance (FR-SDK-007). Inputs it sets differently from the draft, or newly, are marked
     as the assistant's; marks on inputs it leaves alone are kept.
+  - **Finding and binding data** (`src/assistant/data-tools.ts`, issue #53, ADR 0040), in the chat
+    and not in the iterate loop, since a bound observation is what a fit is judged against:
+    - **list_data_sources**: each source, whether it is on, what it measures, its licence and
+      terms, and whether it needs a key (never a key itself);
+    - **search_data_source**: sites or tickers by name or code, or near a latitude and longitude,
+      nearest first; or the series one site offers;
+    - **bind_data_source**: binds a symbol or flow as observation, forcing or initial value over a
+      range of dates, with a unit conversion, scale, offset and gap fill, and fetches it;
+    - **unbind_data_source** removes a binding and what it set; **fetch_bound_data** refreshes one
+      or all.
+
+    A source the person has left off is refused, and no tool can turn one on. Every request asks
+    through the data gate (NFR-PRIV-003), apart from the consent to call the assistant's provider;
+    what cannot work is refused before asking. The values are the source's, marked `by: "data"`;
+    the binding, and the run's manifest, record that the assistant made it. A scale or offset is
+    the assistant's own number, so it needs a reason, and the card, the value's mark and the
+    manifest show it (NFR-HON-002). Results are summaries (range, count, units, SHA-256), never
+    whole series. The binding arrives on the turn's card, like any edit.
 - **Live preview**: while a turn runs, the canvas draws its draft after each edit, so symbols and
   flows appear, change and go as the assistant works. What the draft adds or changes is outlined
   in the accent colour, and a banner says it is a proposal. The preview is read-only (the view

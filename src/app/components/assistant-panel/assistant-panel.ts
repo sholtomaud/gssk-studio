@@ -13,6 +13,7 @@
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
 import { runTurn, type Activity } from '../../../assistant/conversation.ts';
+import { dataAccess } from '../../../assistant/data-tools.ts';
 import { EgressRefused } from '../../../assistant/egress.ts';
 import type { Criterion } from '../../../assistant/bench.ts';
 import {
@@ -28,6 +29,7 @@ import { serialiseModel } from '../../../model/io.ts';
 import type { ProposedChanges } from '../../../model/diff.ts';
 import type { StudioModel } from '../../../model/types.ts';
 import { assistantGate, assistantReady, onAssistantChange } from '../../assistant-state.ts';
+import { fetchSeries, isSourceOn, searchSource, sourceVariables } from '../../data-state.ts';
 import { renderMarkdown } from '../../markdown.ts';
 import { blobBase64 } from '../../photo-intake.ts';
 import { getCase, photoBlob } from '../../../store/photo-cases.ts';
@@ -93,6 +95,16 @@ export class AssistantPanel extends BaseComponent {
   runSeries: ToolContext['runSeries'] | null = null;
   /** Runs a model and gives its NSE against each observation series, by id; set by the studio. */
   fitModel: ((m: StudioModel) => Promise<Map<string, number>>) | null = null;
+  /**
+   * The person's data sources, for the chat only (issue #53): every request
+   * asks through the data gate, and nothing here can turn a source on.
+   */
+  private readonly data = dataAccess({
+    isOn: isSourceOn,
+    search: searchSource,
+    variables: sourceVariables,
+    fetch: fetchSeries,
+  });
   private iterateBtn!: HTMLButtonElement;
 
   constructor() {
@@ -242,6 +254,7 @@ export class AssistantPanel extends BaseComponent {
       draft: m,
       steps: card.steps,
       author: { provider: ready.cfg.kind, model: ready.cfg.model },
+      data: this.data,
       ...(this.runModel ? { run: this.runModel } : {}),
       ...(this.calibrate ? { calibrate: this.calibrate } : {}),
       ...(this.forecast ? { forecast: this.forecast } : {}),
