@@ -6,8 +6,16 @@
  * December 2026). Docs: https://api.waterdata.usgs.gov
  */
 import { originAllowed } from '../origins.ts';
+import { boundingBox, nearest, parsePlace, type Place } from '../place.ts';
 import { checkSeries, inRange, resample } from '../series.ts';
-import type { Adapter, GatedResponse, Site, SourceDescriptor, Variable } from '../types.ts';
+import type {
+  Adapter,
+  AdapterContext,
+  GatedResponse,
+  Site,
+  SourceDescriptor,
+  Variable,
+} from '../types.ts';
 import { arrayOf, getJson, isNum, isStr, isoDate, provenanceOf, toNum } from './shared.ts';
 
 const ORIGIN = 'https://api.waterdata.usgs.gov';
@@ -30,8 +38,60 @@ const UNITS: Record<string, string> = {
 const props = (x: unknown) =>
   ((x as Record<string, unknown> | null)?.properties ?? {}) as Record<string, unknown>;
 
+/** A feature's place, as a site's coordinates. */
+function coordinates(f: unknown): { lat?: number; lon?: number } {
+  const c = ((f as Record<string, unknown>).geometry as { coordinates?: unknown } | undefined)
+    ?.coordinates;
+  return Array.isArray(c) && isNum(c[0]) && isNum(c[1]) ? { lat: c[1], lon: c[0] } : {};
+}
+
+/**
+ * The nearest locations with a daily series this studio can read. Most USGS
+ * locations are wells and old sites with none, so the series are searched, not
+ * the locations; a second request reads the names of the nearest.
+ */
+async function searchNear(place: Place, ctx: AdapterContext): Promise<Site[]> {
+  const near = `within ${place.km} km of ${place.lat}, ${place.lon}`;
+  const { body } = await getJson(
+    ctx,
+    `${BASE}/time-series-metadata/items?bbox=${boundingBox(place)}` +
+      '&computation_period_identifier=Daily&limit=1000&f=json',
+    `Find USGS daily series ${near}`
+  );
+  const found = new Map<string, Site & { offers: string[] }>();
+  for (const f of arrayOf(body, 'features')) {
+    const p = props(f);
+    const id = p.monitoring_location_id;
+    if (!isStr(id) || !isStr(p.unit_of_measure) || !UNITS[p.unit_of_measure]) continue;
+    const site = found.get(id) ?? { id, name: id, ...coordinates(f), offers: [] };
+    if (isStr(p.parameter_name) && !site.offers.includes(p.parameter_name))
+      site.offers.push(p.parameter_name);
+    found.set(id, site);
+  }
+  const sites = nearest([...found.values()], place).slice(0, 50);
+  if (!sites.length) return [];
+  const names = await getJson(
+    ctx,
+    `${BASE}/monitoring-locations/items?id=${sites.map((x) => encodeURIComponent(x.id)).join(',')}` +
+      '&limit=50&properties=monitoring_location_name&f=json',
+    `Read the names of the USGS locations ${near}`
+  );
+  const nameOf = new Map(
+    arrayOf(names.body, 'features').map((f) => [
+      (f as Record<string, unknown>).id,
+      props(f).monitoring_location_name,
+    ])
+  );
+  return sites.map((x) => {
+    const name = nameOf.get(x.id);
+    return isStr(name) ? { ...x, name } : x;
+  });
+}
+
 const adapter: Adapter = {
   async search(query, ctx) {
+    const place = parsePlace(query);
+    if (place) return searchNear(place, ctx);
     const url =
       `${BASE}/monitoring-locations/items?q=${encodeURIComponent(query)}` +
       '&limit=50&properties=monitoring_location_name&f=json';
@@ -40,13 +100,7 @@ const adapter: Adapter = {
       const o = f as Record<string, unknown>;
       const name = props(f).monitoring_location_name;
       if (!isStr(o.id) || !isStr(name)) return [];
-      const site: Site = { id: o.id, name };
-      const c = (o.geometry as { coordinates?: unknown } | undefined)?.coordinates;
-      if (Array.isArray(c) && isNum(c[0]) && isNum(c[1])) {
-        site.lat = c[1];
-        site.lon = c[0];
-      }
-      return [site];
+      return [{ id: o.id, name, ...coordinates(f) }];
     });
   },
 
@@ -126,6 +180,7 @@ export const USGS: SourceDescriptor = {
     'Public domain. Without a key, requests are limited per hour from one address; recent values are provisional and may be revised.',
   origins: [ORIGIN],
   needsKey: false,
+  searchesNear: true,
   quantities: [
     { name: 'Discharge, daily mean', carrier: 'water', unit: '[cft_i]/s' },
     { name: 'Gauge height, daily mean', carrier: 'water', unit: '[ft_i]' },

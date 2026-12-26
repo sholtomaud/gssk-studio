@@ -54,7 +54,7 @@ function dataDetail(field: string, p: Provenance): string {
   }
   const from = [p.series, p.source].filter(Boolean).join(' from ') || 'a data source';
   const when = p.retrieved ? `, retrieved ${shortTime(p.retrieved)}` : '';
-  return `${fieldName(field)}: ${from}${when}`;
+  return `${fieldName(field)}: ${from}${when}${p.why ? `, ${p.why}` : ''}`;
 }
 
 function forcingDetail(n: ModelNode): string {
