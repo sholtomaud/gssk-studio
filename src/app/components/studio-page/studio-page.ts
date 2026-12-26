@@ -1137,6 +1137,8 @@ export class StudioPage extends BaseComponent {
       wp.addEventListener('diagram-edit', (e) =>
         this.commit((e as CustomEvent<EditDetail>).detail)
       );
+      wp.drawDiagram = () => this.paperDiagram();
+      wp.addEventListener('open-diagram', () => void this.setView('diagram'));
       wp.model = this.model;
       wp.result = this.result;
       this.centre.prepend(wp);
@@ -1163,6 +1165,14 @@ export class StudioPage extends BaseComponent {
       b.setAttribute('aria-pressed', String(v === view));
     this.work.classList.toggle('code-mode', view === 'code');
     this.work.classList.toggle('write-mode', view === 'write');
+    if (view === 'write') this.writePane?.refreshDiagram();
+  }
+
+  /** The diagram as the paper's figure, or null while the canvas shows a proposal instead. */
+  private paperDiagram(): string | null {
+    const m = this.model;
+    if (!m || this.canvas.model !== m) return null;
+    return this.canvas.still(() => diagramSvg(this.canvas.svgElement, m, '#ffffff'));
   }
 
   // ---- state --------------------------------------------------------------
