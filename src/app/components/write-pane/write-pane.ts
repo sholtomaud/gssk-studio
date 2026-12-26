@@ -34,6 +34,7 @@ import { kernelHash } from '../../../model/kernel-json.ts';
 import type { BoundRun, ModelDocument, StudioModel } from '../../../model/types.ts';
 import type { RunResult } from '../../../sim/run.ts';
 import { svgToPng } from '../../diagram-export.ts';
+import pin from '../../../../vendor/latex-emulator/EMULATOR_PIN.json' with { type: 'json' };
 import type { EditDetail } from '../diagram-canvas/diagram-canvas.ts';
 import style from './write-pane.css?raw';
 
@@ -85,7 +86,9 @@ export function loadEmulator(): Promise<void> {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = `${EMULATOR}monaco.css`;
-      link.dataset.latexEmulator = '';
+      // The commit also makes this chunk's name, and so the service worker's
+      // version, change with the pin: it caches the emulator until then.
+      link.dataset.latexEmulator = pin.commit;
       document.head.append(link);
     }
     await import(/* @vite-ignore */ `${EMULATOR}latex-emulator.js`);

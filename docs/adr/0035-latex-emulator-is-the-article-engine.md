@@ -97,6 +97,9 @@ warning, and its text is still shown.
   at `assets/write/latex-emulator/` (from `vendor/` in dev, as build assets in a build), and the
   pane imports it from there at run time. The pane's own chunk goes to `assets/write/` too. The
   service worker caches `assets/write/` on first use, like `assets/code/`.
+- The pane's chunk carries the pin's commit, so its hashed name, and with it the service worker's
+  version, changes when the pin does. Without that, an upgrade that changed only `vendor/` left
+  the version, and so the cached emulator, as it was for anyone who had opened the pane.
 - The paper is stored with the model as editor-only `_document` (`src/model/document.ts`), not
   in a separate store: that gives it undo, autosave, backup and export with the model for free,
   and the model hash ignores it. A project-folder export compiled by pdflatex in CI is still to

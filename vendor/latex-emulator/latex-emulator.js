@@ -1,5 +1,6 @@
+import { D as e, _ as t, a as n, b as r, c as i, d as a, f as o, g as s, h as c, i as l, l as u, m as d, o as f, p, s as m, t as h, u as g, v as _, w as v, x as y, y as b } from "./figures-CBzs16Hg.js";
 //#region src/core/base-component.ts
-var e = class extends HTMLElement {
+var x = class extends HTMLElement {
 	template;
 	constructor(e, t) {
 		super();
@@ -11,1408 +12,18 @@ var e = class extends HTMLElement {
 		this.#e || (this.#e = !0, this.appendChild(this.template.content.cloneNode(!0)), this.init());
 	}
 	init() {}
-}, t = /[A-Za-z@]/, n = /[ \t\r\n]/, r = /[\\{}$&#^_~% \t\r\n[\]]/, i = /* @__PURE__ */ new Set([
-	"&",
-	"#",
-	"^",
-	"_",
-	"~"
-]), a = [
-	"verbatim*",
-	"verbatim",
-	"lstlisting"
-];
-function o(e) {
-	let a = [], o = 0, c = (t, n, r, i = e.slice(n, r), s = {}) => {
-		a.push({
-			type: t,
-			value: i,
-			raw: e.slice(n, r),
-			range: {
-				start: n,
-				end: r
-			},
-			...s
-		}), o = r;
-	};
-	for (; o < e.length;) {
-		let a = o, d = e[o];
-		if (d === "\\") {
-			if (u(e, a, c) || s(e, a, c) || l(e, a, c)) continue;
-			let n = a + 1;
-			if (n < e.length && t.test(e[n])) for (; n < e.length && t.test(e[n]);) n++;
-			else n < e.length && n++;
-			c("command", a, n, e.slice(a + 1, n));
-		} else if (d === "{") c("begin-group", a, a + 1);
-		else if (d === "}") c("end-group", a, a + 1);
-		else if (d === "$") c("math-shift", a, a + 1);
-		else if (i.has(d)) c("special", a, a + 1);
-		else if (d === "%") {
-			let t = e.indexOf("\n", a);
-			if (t === -1) t = e.length;
-			else for (t++; t < e.length && (e[t] === " " || e[t] === "	");) t++;
-			c("comment", a, t);
-		} else if (n.test(d)) {
-			let t = a, r = 0;
-			for (; t < e.length && n.test(e[t]);) e[t] === "\n" && r++, t++;
-			let i = a === 0 || e[a - 1] === "\n";
-			c(r >= 2 || r >= 1 && i ? "parbreak" : "space", a, t);
-		} else if (d === "[" || d === "]") c("text", a, a + 1);
-		else {
-			let t = a + 1;
-			for (; t < e.length && !r.test(e[t]);) t++;
-			c("text", a, t);
-		}
-	}
-	return a;
-}
-function s(e, n, r) {
-	if (!e.startsWith("\\verb", n)) return !1;
-	let i = n + 5;
-	if (i < e.length && t.test(e[i])) return !1;
-	let a = e[i] === "*";
-	a && i++;
-	let o = e[i];
-	if (o === void 0 || o === "\n") return !1;
-	let s = i + 1, c = s;
-	for (; c < e.length && e[c] !== o && e[c] !== "\n";) c++;
-	let l = e[c] === o;
-	return r("verb", n, l ? c + 1 : c, e.slice(s, c), {
-		star: a,
-		name: "verb",
-		unterminated: !l
-	}), !0;
-}
-function c(e, t) {
-	if (e[t] !== "[") return null;
-	let n = 0;
-	for (let r = t + 1; r < e.length; r++) {
-		let i = e[r];
-		if (i === "{") n++;
-		else if (i === "}") n--;
-		else if (i === "]" && n <= 0) return {
-			text: e.slice(t + 1, r),
-			end: r + 1
-		};
-		else if (i === "\n" && e[r + 1] === "\n") return null;
-	}
-	return null;
-}
-function l(e, n, r) {
-	if (!e.startsWith("\\lstinline", n)) return !1;
-	let i = n + 10;
-	if (i < e.length && t.test(e[i])) return !1;
-	let a = c(e, i);
-	a && (i = a.end);
-	let o = e[i];
-	if (o === void 0 || o === "\n") return !1;
-	let s = o === "{" ? "}" : o, l = i + 1, u = l;
-	for (; u < e.length && e[u] !== s && e[u] !== "\n";) u++;
-	let d = e[u] === s;
-	return r("verb", n, d ? u + 1 : u, e.slice(l, u), {
-		name: "lstinline",
-		...a ? { options: a.text } : {},
-		unterminated: !d
-	}), !0;
-}
-function u(e, t, n) {
-	for (let r of a) {
-		let i = `\\begin{${r}}`;
-		if (!e.startsWith(i, t)) continue;
-		let a = t + i.length, o = r === "lstlisting" ? c(e, a) : null;
-		if (o && (a = o.end), r === "lstlisting") {
-			let t = e.indexOf("\n", a), n = e.indexOf(`\\end{${r}}`, a);
-			t !== -1 && (n === -1 || t < n) && (a = t);
-		}
-		let s = `\\end{${r}}`, l = e.indexOf(s, a), u = l !== -1, d = u ? l : e.length, f = e[a] === "\n" ? a + 1 : a;
-		return n("verbatim", t, u ? l + s.length : e.length, e.slice(Math.min(f, d), d), {
-			env: r,
-			star: r.endsWith("*"),
-			unterminated: !u,
-			...o ? { options: o.text } : {}
-		}), !0;
-	}
-	return !1;
-}
-//#endregion
-//#region src/latex/commands/registry.ts
-function d(e) {
-	return e.split(/\s+/).filter(Boolean);
-}
-var f = /* @__PURE__ */ new Map(), p = /* @__PURE__ */ new Map();
-function m(e, t, n, r = "command") {
-	for (let i of Array.isArray(e) ? e : [e]) f.set(i, {
-		args: d(t),
-		kind: r,
-		doc: n
-	});
-}
-function h(e, t, n, { math: r = !1, alignment: i = !1 } = {}) {
-	for (let a of Array.isArray(e) ? e : [e]) p.set(a, {
-		args: d(t),
-		math: r,
-		alignment: i || r,
-		doc: n
-	});
-}
-m("documentclass", "o m", "Selects the document class and its options.", "preamble"), m("usepackage", "o m", "Loads a package.", "preamble"), m("title", "m", "Sets the document title used by \\maketitle.", "preamble"), m("author", "o m", "Sets the author(s); separate several with \\and. elsarticle: \\author[a,b]{Name} with affiliation labels.", "preamble"), m("date", "m", "Sets the date used by \\maketitle (default \\today).", "preamble"), m("and", "", "Separates authors in \\author."), m("thanks", "m", "Adds a footnote to the title or author."), m("maketitle", "", "Typesets the title block."), h("frontmatter", "", "elsarticle: title, authors, addresses, abstract and keywords; typeset at its end."), h("keyword", "", "elsarticle: keywords, separated by \\sep."), m("journal", "m", "elsarticle: the journal named in the \"Preprint submitted to\" footer.", "preamble"), m(["address", "affiliation"], "o m", "elsarticle: an author address, labelled for \\author[label]."), m("ead", "o m", "elsarticle: the previous author’s e-mail address (\\ead[url]{…} for a web page)."), m([
-	"cortext",
-	"fntext",
-	"tnotetext"
-], "o m", "elsarticle: a title-page note, labelled for \\corref/\\fnref/\\tnoteref."), m([
-	"corref",
-	"fnref",
-	"tnoteref"
-], "m", "elsarticle: marks an author or the title with a labelled note."), m("sep", "", "elsarticle: separates keywords."), m("section", "s o m", "Starts a numbered section (\\section* is unnumbered)."), m("subsection", "s o m", "Starts a numbered subsection."), m("subsubsection", "s o m", "Starts a numbered subsubsection."), m("paragraph", "s o m", "Starts a run-in paragraph heading."), m("subparagraph", "s o m", "Starts a run-in subparagraph heading."), m("emph", "m", "Emphasises text (italic, or upright inside italic)."), m("textbf", "m", "Bold text."), m("textit", "m", "Italic text."), m("textsl", "m", "Slanted text."), m("textsc", "m", "Small capitals."), m("texttt", "m", "Typewriter (monospaced) text."), m("textrm", "m", "Roman (serif) text."), m("textsf", "m", "Sans-serif text."), m("textup", "m", "Upright text."), m("textmd", "m", "Medium-weight text."), m("textnormal", "m", "Text in the document’s normal font."), m("underline", "m", "Underlined text."), m([
-	"bfseries",
-	"mdseries",
-	"itshape",
-	"slshape",
-	"upshape",
-	"scshape",
-	"ttfamily",
-	"rmfamily",
-	"sffamily",
-	"normalfont",
-	"em"
-], "", "Font declaration: applies to the rest of the current group.", "declaration"), m([
-	"tiny",
-	"scriptsize",
-	"footnotesize",
-	"small",
-	"normalsize",
-	"large",
-	"Large",
-	"LARGE",
-	"huge",
-	"Huge"
-], "", "Size declaration: applies to the rest of the current group.", "declaration"), m([
-	"centering",
-	"raggedright",
-	"raggedleft"
-], "", "Alignment declaration for the current group.", "declaration"), m("par", "", "Ends the current paragraph."), m("noindent", "", "Starts the next paragraph without indentation."), m("indent", "", "Indents the start of a paragraph."), m("newline", "", "Breaks the line."), m("\\", "s o", "Breaks the line."), m("newpage", "", "Ends the page."), m("clearpage", "", "Ends the page."), m("item", "o", "Starts a list item; the optional argument replaces the label."), m("footnote", "o m", "Adds a footnote."), m("label", "m", "Labels the current section or equation for \\ref."), m("sqrt", "o m", "Square root (math); \\sqrt[n]{x} is an nth root."), m("tableofcontents", "", "Table of contents, from the sections."), m(["nonumber", "notag"], "", "No number for this equation line (amsmath)."), m("tag", "s m", "Custom equation number (amsmath)."), m("cite", "s o o m", "Citation: Author [Year] with natbib, [n] without."), m(["citet", "Citet"], "s o o m", "Textual citation: Author [Year]."), m(["citep", "Citep"], "s o o m", "Parenthetical citation: [Author, Year]."), m(["citealt", "Citealt"], "s o o m", "Textual citation without brackets: Author Year."), m(["citealp", "Citealp"], "s o o m", "Parenthetical citation without brackets: Author, Year."), m(["citeauthor", "Citeauthor"], "s o o m", "The cited work’s authors."), m("citefullauthor", "o o m", "The cited work’s full author list."), m("citeyear", "s o o m", "The cited work’s year."), m("citeyearpar", "s o o m", "The cited work’s year in brackets."), m("citenum", "m", "The cited work’s number."), m("nocite", "m", "Add works to the bibliography without citing them; \\nocite{*} adds all."), m("bibliography", "m", "Typeset the bibliography from the reference library (BibTeX)."), m("bibliographystyle", "m", "BibTeX style for the bibliography, e.g. plainnat.", "preamble"), m("bibitem", "o m", "An entry in thebibliography: \\bibitem[label]{key}."), m("newblock", "", "Separates the blocks of a bibliography entry."), m("natexlab", "m", "natbib: the letter distinguishing works by the same authors and year."), m("url", "m", "A URL, typeset in typewriter type."), m("doi", "m", "A DOI, as \"doi: …\"."), m("ref", "m", "Number of a labelled item."), m("eqref", "m", "Equation number in parentheses."), m("pageref", "m", "Page of a labelled item."), m("today", "", "Today’s date.", "symbol"), m("LaTeX", "", "The LaTeX logo.", "symbol"), m("TeX", "", "The TeX logo.", "symbol"), m([
-	"ldots",
-	"dots",
-	"textellipsis"
-], "", "Ellipsis …", "symbol"), m("textbackslash", "", "Backslash \\", "symbol"), m("textasciicircum", "", "Circumflex ^ (^ alone starts a superscript).", "symbol"), m("textasciitilde", "", "Tilde ~ (~ alone is a tie).", "symbol"), m(/* @__PURE__ */ "textendash.textemdash.textbullet.textquoteleft.textquoteright.textquotedblleft.textquotedblright.S.P.dag.ddag.copyright.textregistered.texttrademark.pounds.ss.ae.AE.oe.OE.o.O.aa.AA.l.L.i.j".split("."), "", "Text symbol.", "symbol"), m([
-	"%",
-	"$",
-	"&",
-	"#",
-	"_",
-	"{",
-	"}"
-], "", "Escaped special character.", "symbol"), m(" ", "", "Interword space (control space).", "symbol"), m(",", "", "Thin space.", "symbol"), m([
-	"-",
-	"/",
-	"@"
-], "", "Spacing/hyphenation control.", "symbol"), m([
-	"'",
-	"`",
-	"^",
-	"\"",
-	"~",
-	"=",
-	".",
-	"u",
-	"v",
-	"H",
-	"c",
-	"r",
-	"d",
-	"b",
-	"k",
-	"t"
-], "m", "Accent over or under the next character.", "accent"), h("document", "", "The document body."), h("itemize", "", "Bulleted list."), h("enumerate", "", "Numbered list."), h("description", "", "Description list: \\item[term] text."), h("center", "", "Centred lines."), h("flushleft", "", "Left-aligned lines."), h("flushright", "", "Right-aligned lines."), h("quote", "", "Short indented quotation."), h("quotation", "", "Indented quotation with paragraph indentation."), h("abstract", "", "The abstract."), h(["verbatim", "verbatim*"], "", "Text exactly as typed, in typewriter font."), h([
-	"equation",
-	"equation*",
-	"displaymath",
-	"math"
-], "", "Displayed equation.", { math: !0 }), h([
-	"align",
-	"align*",
-	"gather",
-	"gather*",
-	"multline",
-	"multline*"
-], "", "Displayed equations (amsmath).", { math: !0 }), h("tabular", "o m", "A table.", { alignment: !0 }), h(["table", "table*"], "o", "A table float (shown where it is written; \\caption numbers it)."), h(["figure", "figure*"], "o", "A figure float (shown where it is written; \\caption numbers it)."), m("caption", "o m", "Numbered caption of a figure or table."), h("lstlisting", "o", "Program code (listings): \\begin{lstlisting}[language=Python, caption=…] … \\end{lstlisting}."), m("lstinline", "o m", "Inline code (listings): \\lstinline|x = 1| or \\lstinline[language=C]{int x;}."), m("lstset", "m", "Sets listings options for the code that follows: \\lstset{language=Python, basicstyle=\\ttfamily}."), m("lstdefinestyle", "m m", "Names a set of listings options, used with style=name."), m("includegraphics", "o m", "An image from this document’s Images (graphicx): \\includegraphics[width=\\linewidth]{name}. PNG and JPEG are shown; PDF figures appear as a framed box."), m("graphicspath", "m", "Folders \\includegraphics also searches: \\graphicspath{{figs/}}.", "preamble"), m("hline", "", "A horizontal rule across the table."), m("cline", "m", "A rule under columns a–b: \\cline{a-b}."), m("multicolumn", "m m m", "A cell spanning columns: \\multicolumn{n}{spec}{text}."), m([
-	"toprule",
-	"midrule",
-	"bottomrule"
-], "o", "booktabs rule."), m("cmidrule", "", "booktabs rule under columns: \\cmidrule(lr){a-b}."), m("tabularnewline", "", "Ends a table row."), h("thebibliography", "m", "The bibliography: \\bibitem entries."), h("algorithm", "o", "An algorithm float, ruled (algorithm.sty; shown where it is written, \\caption numbers it)."), h("algorithmic", "o", "Pseudocode (algpseudocode): \\begin{algorithmic}[1] numbers every line, [n] every n-th."), m("State", "", "A statement: one line of the algorithm."), m("Statex", "", "An unnumbered line with no statement."), m("Require", "", "The algorithm’s input, after a bold “Require:”."), m("Ensure", "", "The algorithm’s output, after a bold “Ensure:”."), m("Return", "", "Prints a bold “return”."), m("Call", "m m", "A procedure call: \\Call{Name}{args} prints Name(args)."), m("Comment", "m", "A comment, flush right after ▷."), m(["If", "ElsIf"], "m", "if/else if … then: \\If{condition} … \\EndIf."), m("Else", "", "The else branch of an \\If."), m([
-	"While",
-	"For",
-	"ForAll"
-], "m", "A loop: \\While{condition} … \\EndWhile (\\EndFor for \\For)."), m("Repeat", "", "repeat … \\Until{condition}."), m("Until", "m", "Ends a \\Repeat loop: until condition."), m("Loop", "", "An endless loop, to \\EndLoop."), m(["Procedure", "Function"], "m m", "\\Procedure{Name}{args} … \\EndProcedure (\\EndFunction)."), m([
-	"EndIf",
-	"EndFor",
-	"EndWhile",
-	"EndLoop",
-	"EndProcedure",
-	"EndFunction"
-], "", "Closes its block, printing “end …” (not with the noend option).");
-var g = /* @__PURE__ */ new Set([
-	"cite",
-	"citet",
-	"Citet",
-	"citep",
-	"Citep",
-	"citealt",
-	"Citealt",
-	"citealp",
-	"Citealp",
-	"citeauthor",
-	"Citeauthor",
-	"citefullauthor",
-	"citeyear",
-	"citeyearpar",
-	"citenum"
-]);
-for (let e of [
-	...g,
-	"nocite",
-	"bibliography",
-	"bibliographystyle",
-	"bibitem",
-	"label",
-	"ref",
-	"eqref",
-	"pageref",
-	"url",
-	"doi"
-]) f.get(e).raw = !0;
-function _(e) {
-	return f.get(e);
-}
-function v(e) {
-	return p.get(e);
-}
-function ee() {
-	return [...f.keys()];
-}
-function y() {
-	return [...p.keys()];
-}
-//#endregion
-//#region src/latex/math/symbols.ts
-var b = {
-	"+": "+",
-	"-": "−",
-	"=": "=",
-	"<": "<",
-	">": ">",
-	"(": "(",
-	")": ")",
-	"[": "[",
-	"]": "]",
-	"/": "/",
-	"|": "|",
-	",": ",",
-	";": ";",
-	":": ":",
-	"!": "!",
-	"?": "?",
-	".": ".",
-	"*": "∗",
-	"\\pm": "±",
-	"\\mp": "∓",
-	"\\times": "×",
-	"\\div": "÷",
-	"\\cdot": "⋅",
-	"\\ast": "∗",
-	"\\star": "⋆",
-	"\\circ": "∘",
-	"\\bullet": "∙",
-	"\\oplus": "⊕",
-	"\\ominus": "⊖",
-	"\\otimes": "⊗",
-	"\\oslash": "⊘",
-	"\\triangleright": "▷",
-	"\\triangleleft": "◁",
-	"\\odot": "⊙",
-	"\\cup": "∪",
-	"\\cap": "∩",
-	"\\sqcup": "⊔",
-	"\\sqcap": "⊓",
-	"\\uplus": "⊎",
-	"\\vee": "∨",
-	"\\lor": "∨",
-	"\\wedge": "∧",
-	"\\land": "∧",
-	"\\setminus": "∖",
-	"\\wr": "≀",
-	"\\dagger": "†",
-	"\\ddagger": "‡",
-	"\\amalg": "⨿",
-	"\\leq": "≤",
-	"\\le": "≤",
-	"\\geq": "≥",
-	"\\ge": "≥",
-	"\\neq": "≠",
-	"\\ne": "≠",
-	"\\equiv": "≡",
-	"\\approx": "≈",
-	"\\cong": "≅",
-	"\\sim": "∼",
-	"\\simeq": "≃",
-	"\\propto": "∝",
-	"\\ll": "≪",
-	"\\gg": "≫",
-	"\\subset": "⊂",
-	"\\supset": "⊃",
-	"\\subseteq": "⊆",
-	"\\supseteq": "⊇",
-	"\\in": "∈",
-	"\\notin": "∉",
-	"\\ni": "∋",
-	"\\mid": "∣",
-	"\\parallel": "∥",
-	"\\perp": "⟂",
-	"\\models": "⊨",
-	"\\vdash": "⊢",
-	"\\dashv": "⊣",
-	"\\prec": "≺",
-	"\\succ": "≻",
-	"\\preceq": "⪯",
-	"\\succeq": "⪰",
-	"\\doteq": "≐",
-	"\\asymp": "≍",
-	"\\coloneqq": "≔",
-	"\\to": "→",
-	"\\rightarrow": "→",
-	"\\leftarrow": "←",
-	"\\gets": "←",
-	"\\leftrightarrow": "↔",
-	"\\Rightarrow": "⇒",
-	"\\Leftarrow": "⇐",
-	"\\Leftrightarrow": "⇔",
-	"\\iff": "⟺",
-	"\\implies": "⟹",
-	"\\impliedby": "⟸",
-	"\\mapsto": "↦",
-	"\\longrightarrow": "⟶",
-	"\\longleftarrow": "⟵",
-	"\\longleftrightarrow": "⟷",
-	"\\Longrightarrow": "⟹",
-	"\\Longleftarrow": "⟸",
-	"\\longmapsto": "⟼",
-	"\\uparrow": "↑",
-	"\\downarrow": "↓",
-	"\\Uparrow": "⇑",
-	"\\Downarrow": "⇓",
-	"\\hookrightarrow": "↪",
-	"\\hookleftarrow": "↩",
-	"\\nearrow": "↗",
-	"\\searrow": "↘",
-	"\\nwarrow": "↖",
-	"\\swarrow": "↙",
-	"\\forall": "∀",
-	"\\exists": "∃",
-	"\\nexists": "∄",
-	"\\neg": "¬",
-	"\\lnot": "¬",
-	"\\ldots": "…",
-	"\\dots": "…",
-	"\\dotsc": "…",
-	"\\dotsb": "⋯",
-	"\\cdots": "⋯",
-	"\\vdots": "⋮",
-	"\\ddots": "⋱",
-	"\\colon": ":",
-	"\\{": "{",
-	"\\}": "}",
-	"\\|": "‖"
-}, x = {
-	alpha: ["α", !1],
-	beta: ["β", !1],
-	gamma: ["γ", !1],
-	delta: ["δ", !1],
-	epsilon: ["ϵ", !1],
-	varepsilon: ["ε", !1],
-	zeta: ["ζ", !1],
-	eta: ["η", !1],
-	theta: ["θ", !1],
-	vartheta: ["ϑ", !1],
-	iota: ["ι", !1],
-	kappa: ["κ", !1],
-	lambda: ["λ", !1],
-	mu: ["μ", !1],
-	nu: ["ν", !1],
-	xi: ["ξ", !1],
-	pi: ["π", !1],
-	varpi: ["ϖ", !1],
-	rho: ["ρ", !1],
-	varrho: ["ϱ", !1],
-	sigma: ["σ", !1],
-	varsigma: ["ς", !1],
-	tau: ["τ", !1],
-	upsilon: ["υ", !1],
-	phi: ["ϕ", !1],
-	varphi: ["φ", !1],
-	chi: ["χ", !1],
-	psi: ["ψ", !1],
-	omega: ["ω", !1],
-	Gamma: ["Γ", !0],
-	Delta: ["Δ", !0],
-	Theta: ["Θ", !0],
-	Lambda: ["Λ", !0],
-	Xi: ["Ξ", !0],
-	Pi: ["Π", !0],
-	Sigma: ["Σ", !0],
-	Upsilon: ["Υ", !0],
-	Phi: ["Φ", !0],
-	Psi: ["Ψ", !0],
-	Omega: ["Ω", !0],
-	infty: ["∞", !0],
-	partial: ["∂", !1],
-	nabla: ["∇", !0],
-	emptyset: ["∅", !0],
-	varnothing: ["⌀", !0],
-	hbar: ["ℏ", !1],
-	ell: ["ℓ", !1],
-	Re: ["ℜ", !0],
-	Im: ["ℑ", !0],
-	aleph: ["ℵ", !0],
-	wp: ["℘", !0],
-	prime: ["′", !0],
-	angle: ["∠", !0],
-	triangle: ["△", !0],
-	top: ["⊤", !0],
-	bot: ["⊥", !0],
-	imath: ["ı", !1],
-	jmath: ["ȷ", !1],
-	"%": ["%", !0],
-	$: ["$", !0],
-	"#": ["#", !0],
-	"&": ["&", !0],
-	_: ["_", !0]
-}, te = {
-	langle: "⟨",
-	rangle: "⟩",
-	lbrace: "{",
-	rbrace: "}",
-	lbrack: "[",
-	rbrack: "]",
-	vert: "|",
-	Vert: "‖",
-	lvert: "|",
-	rvert: "|",
-	lVert: "‖",
-	rVert: "‖",
-	lfloor: "⌊",
-	rfloor: "⌋",
-	lceil: "⌈",
-	rceil: "⌉",
-	backslash: "\\",
-	"{": "{",
-	"}": "}",
-	"|": "‖"
-}, ne = {
-	sum: ["∑", !0],
-	prod: ["∏", !0],
-	coprod: ["∐", !0],
-	bigcup: ["⋃", !0],
-	bigcap: ["⋂", !0],
-	bigoplus: ["⨁", !0],
-	bigotimes: ["⨂", !0],
-	bigodot: ["⨀", !0],
-	biguplus: ["⨄", !0],
-	bigvee: ["⋁", !0],
-	bigwedge: ["⋀", !0],
-	bigsqcup: ["⨆", !0],
-	int: ["∫", !1],
-	iint: ["∬", !1],
-	iiint: ["∭", !1],
-	oint: ["∮", !1]
-}, re = /* @__PURE__ */ new Set([
-	"sin",
-	"cos",
-	"tan",
-	"cot",
-	"sec",
-	"csc",
-	"arcsin",
-	"arccos",
-	"arctan",
-	"sinh",
-	"cosh",
-	"tanh",
-	"coth",
-	"log",
-	"ln",
-	"lg",
-	"exp",
-	"deg",
-	"arg",
-	"dim",
-	"hom",
-	"ker"
-]), S = {
-	lim: "lim",
-	limsup: "lim sup",
-	liminf: "lim inf",
-	max: "max",
-	min: "min",
-	sup: "sup",
-	inf: "inf",
-	det: "det",
-	gcd: "gcd",
-	Pr: "Pr"
-}, ie = {
-	",": "0.1667em",
-	thinspace: "0.1667em",
-	":": "0.2222em",
-	">": "0.2222em",
-	medspace: "0.2222em",
-	";": "0.2778em",
-	thickspace: "0.2778em",
-	"!": "-0.1667em",
-	negthinspace: "-0.1667em",
-	" ": "0.3333em",
-	enspace: "0.5em",
-	quad: "1em",
-	qquad: "2em"
-}, C = {
-	big: "1.2em",
-	Big: "1.8em",
-	bigg: "2.4em",
-	Bigg: "3em"
-}, w = {
-	hat: [
-		"^",
-		!1,
-		!1
-	],
-	widehat: [
-		"^",
-		!0,
-		!1
-	],
-	check: [
-		"ˇ",
-		!1,
-		!1
-	],
-	tilde: [
-		"~",
-		!1,
-		!1
-	],
-	widetilde: [
-		"~",
-		!0,
-		!1
-	],
-	acute: [
-		"´",
-		!1,
-		!1
-	],
-	grave: [
-		"`",
-		!1,
-		!1
-	],
-	dot: [
-		"˙",
-		!1,
-		!1
-	],
-	ddot: [
-		"¨",
-		!1,
-		!1
-	],
-	breve: [
-		"˘",
-		!1,
-		!1
-	],
-	bar: [
-		"¯",
-		!1,
-		!1
-	],
-	vec: [
-		"→",
-		!1,
-		!1
-	],
-	overline: [
-		"‾",
-		!0,
-		!1
-	],
-	overrightarrow: [
-		"→",
-		!0,
-		!1
-	],
-	overleftarrow: [
-		"←",
-		!0,
-		!1
-	],
-	underline: [
-		"_",
-		!0,
-		!0
-	]
-}, ae = {
-	pmatrix: ["(", ")"],
-	bmatrix: ["[", "]"],
-	Bmatrix: ["{", "}"],
-	vmatrix: ["|", "|"],
-	Vmatrix: ["‖", "‖"],
-	cases: ["{", ""]
-}, oe = {
-	bold: [
-		119808,
-		119834,
-		120782
-	],
-	italic: [
-		119860,
-		119886,
-		null
-	],
-	"bold-italic": [
-		119912,
-		119938,
-		null
-	],
-	"double-struck": [
-		120120,
-		120146,
-		120792
-	],
-	script: [
-		119964,
-		119990,
-		null
-	],
-	fraktur: [
-		120068,
-		120094,
-		null
-	],
-	"sans-serif": [
-		120224,
-		120250,
-		120802
-	],
-	monospace: [
-		120432,
-		120458,
-		120822
-	]
-}, se = {
-	italic: { h: "ℎ" },
-	"double-struck": {
-		C: "ℂ",
-		H: "ℍ",
-		N: "ℕ",
-		P: "ℙ",
-		Q: "ℚ",
-		R: "ℝ",
-		Z: "ℤ"
-	},
-	script: {
-		B: "ℬ",
-		E: "ℰ",
-		F: "ℱ",
-		H: "ℋ",
-		I: "ℐ",
-		L: "ℒ",
-		M: "ℳ",
-		R: "ℛ",
-		e: "ℯ",
-		g: "ℊ",
-		o: "ℴ"
-	},
-	fraktur: {
-		C: "ℭ",
-		H: "ℌ",
-		I: "ℑ",
-		R: "ℜ",
-		Z: "ℨ"
-	}
-};
-function ce(e, t) {
-	let n = se[t]?.[e];
-	if (n) return n;
-	let [r, i, a] = oe[t], o = e.charCodeAt(0);
-	return e >= "A" && e <= "Z" ? String.fromCodePoint(r + o - 65) : e >= "a" && e <= "z" ? String.fromCodePoint(i + o - 97) : e >= "0" && e <= "9" && a !== null ? String.fromCodePoint(a + o - 48) : e;
-}
-var le = /* @__PURE__ */ new Set(/* @__PURE__ */ "bmod.frac.dfrac.tfrac.cfrac.binom.dbinom.tbinom.sqrt.left.middle.right.operatorname.mathrm.mathup.mathbf.mathit.mathbb.mathcal.mathscr.mathfrak.mathsf.mathtt.boldsymbol.bm.overset.stackrel.underset.overbrace.underbrace.not".split("."));
-function ue(e) {
-	return x[e] !== void 0 || b[`\\${e}`] !== void 0 || ne[e] !== void 0 || re.has(e) || S[e] !== void 0 || w[e] !== void 0 || le.has(e);
-}
-//#endregion
-//#region src/latex/suggest.ts
-function de(e, t) {
-	let n = e.length > 5 ? 2 : 1, r = null, i = n + 1;
-	for (let a of [...t].sort()) {
-		if (a === e || a[0] !== e[0] || Math.abs(a.length - e.length) > n) continue;
-		let t = fe(e, a);
-		t < i && (r = a, i = t);
-	}
-	return r;
-}
-function fe(e, t) {
-	let n = Array.from({ length: e.length + 1 }, (e, n) => [n, ...Array(t.length).fill(0)]);
-	for (let e = 1; e <= t.length; e++) n[0][e] = e;
-	for (let r = 1; r <= e.length; r++) for (let i = 1; i <= t.length; i++) {
-		let a = e[r - 1] === t[i - 1] ? 0 : 1;
-		n[r][i] = Math.min(n[r - 1][i] + 1, n[r][i - 1] + 1, n[r - 1][i - 1] + a), r > 1 && i > 1 && e[r - 1] === t[i - 2] && e[r - 2] === t[i - 1] && (n[r][i] = Math.min(n[r][i], n[r - 2][i - 2] + 1));
-	}
-	return n[e.length][t.length];
-}
-//#endregion
-//#region src/latex/parser/fixes.ts
-var pe = (e, t) => ({
-	range: {
-		start: e,
-		end: e
-	},
-	text: t
-}), me = (e) => ({
-	range: e,
-	text: ""
-});
-function he(e, t, n = 0) {
-	for (; t > n && /[ \t\r\n]/.test(e[t - 1]);) t--;
-	return t;
-}
-function ge(e, t) {
-	let n = e.indexOf("\n", t), r = n < 0 ? e.length : n;
-	for (let n = t; n < r; n++) if (e[n] === "\\") n++;
-	else if (e[n] === "%") {
-		r = n;
-		break;
-	}
-	return he(e, r, t);
-}
-var _e = {
-	"&": "it separates table columns",
-	"#": "it marks macro parameters"
-}, ve = {
-	"^": "superscript",
-	_: "subscript"
-}, ye = (e) => e === "^" ? "\\textasciicircum{}" : `\\${e}`;
-function be(e) {
-	let t = ye(e);
-	return ve[e] ? `“${e}” only works in maths, where it starts a ${ve[e]}. Put the formula in $…$, or write ${t} to print it.` : _e[e] ? `“${e}” is a special character in LaTeX (${_e[e]}). Write ${t} to print it.` : `“${e}” has a special meaning here; write ${t} to print it.`;
-}
-var xe = /[A-Za-z0-9_^{}\\']/;
-function Se(e, t) {
-	let n = e.slice(t.start, t.end), r = [];
-	if (ve[n]) {
-		let n = t.start, i = t.end;
-		for (; n > 0 && xe.test(e[n - 1]);) n--;
-		for (; i < e.length && /[A-Za-z0-9_^{}]/.test(e[i]);) i++;
-		let a = e.slice(n, i), o = [...a].reduce((e, t) => e + (t === "{" ? 1 : t === "}" ? -1 : 0), 0);
-		a.length > 1 && o === 0 && r.push({
-			title: `Put “${a}” in maths: $${a}$`,
-			edits: [{
-				range: {
-					start: n,
-					end: i
-				},
-				text: `$${a}$`
-			}]
-		});
-	}
-	let i = ye(n);
-	return r.push({
-		title: `Write ${i} to print “${n}”`,
-		edits: [{
-			range: t,
-			text: i
-		}]
-	}), r;
-}
-var Ce = (e, t) => ({
-	title: e,
-	edits: [me(t)]
-});
-function we(e, t) {
-	return [{
-		title: "Add } at the end of the line",
-		edits: [pe(ge(e, t.end), "}")]
-	}, Ce("Remove this {", t)];
-}
-function Te(e, t, n, r) {
-	let i = t === "\\(" ? "\\)" : t === "\\[" ? "\\]" : t, a = t === "$" || t === "\\(", o = ge(e, n);
-	if (a && o > n) return [{
-		title: `Add the closing ${i} at the end of the line`,
-		edits: [pe(o, i)]
-	}];
-	let s = he(e, r, n);
-	return [{
-		title: `Add the closing ${i}`,
-		edits: [pe(s, a ? i : `\n${i}`)]
-	}];
-}
-function Ee(e, t, n) {
-	let r = n === 0 || e[n - 1] === "\n" ? "" : "\n", i = n < e.length ? "\n" : "";
-	return {
-		title: `Add \\end{${t}}`,
-		edits: [pe(n, `${r}\\end{${t}}${i}`)]
-	};
-}
-function De(e, t) {
-	return {
-		start: e.indexOf("{", t.start) + 1,
-		end: t.end - 1
-	};
-}
-//#endregion
-//#region src/latex/parser/parser.ts
-var Oe = /^[A-Za-z@]+$/;
-function T(e) {
-	return new ke(e).parseDocument();
-}
-var ke = class {
-	tokens;
-	i = 0;
-	diagnostics = [];
-	envStack = [];
-	src;
-	constructor(e) {
-		this.src = e, this.tokens = o(e);
-	}
-	parseDocument() {
-		return {
-			root: {
-				kind: "root",
-				children: this.parseNodes({ kind: "eof" }, {
-					math: !1,
-					alignment: !1
-				}),
-				range: {
-					start: 0,
-					end: this.src.length
-				}
-			},
-			diagnostics: this.diagnostics
-		};
-	}
-	peek(e = 0) {
-		return this.tokens[this.i + e];
-	}
-	report(e, t, n, r = "error", i) {
-		let a = {
-			range: e,
-			code: t,
-			message: n,
-			severity: r,
-			source: "syntax"
-		};
-		return i && (a.fixes = i), this.diagnostics.push(a), a;
-	}
-	endName(e = this.i) {
-		let t = this.tokens[e];
-		if (t?.type !== "command" || t.value !== "end") return;
-		let n = e + 1;
-		for (; this.tokens[n]?.type === "space";) n++;
-		if (this.tokens[n]?.type !== "begin-group") return "";
-		let r = "";
-		for (n++; n < this.tokens.length && this.tokens[n].type !== "end-group"; n++) r += this.tokens[n].raw;
-		return r.trim();
-	}
-	consumeEnvTag() {
-		let e = this.tokens[this.i].range.start;
-		if (this.i++, this.skipSpaces(), this.peek()?.type !== "begin-group") return {
-			start: e,
-			end: this.tokens[this.i - 1].range.end
-		};
-		for (; this.i < this.tokens.length && this.peek().type !== "end-group";) this.i++;
-		let t = this.peek();
-		return t && this.i++, {
-			start: e,
-			end: (t ?? this.tokens[this.i - 1]).range.end
-		};
-	}
-	skipSpaces({ comments: e = !0 } = {}) {
-		for (; this.peek()?.type === "space" || e && this.peek()?.type === "comment";) this.i++;
-	}
-	splitText(e, t) {
-		let n = this.tokens[e];
-		if (n.raw.length <= t) return;
-		let r = n.range.start + t, i = {
-			...n,
-			value: n.raw.slice(0, t),
-			raw: n.raw.slice(0, t),
-			range: {
-				start: n.range.start,
-				end: r
-			}
-		}, a = {
-			...n,
-			value: n.raw.slice(t),
-			raw: n.raw.slice(t),
-			range: {
-				start: r,
-				end: n.range.end
-			}
-		};
-		this.tokens.splice(e, 1, i, a);
-	}
-	isStop(e) {
-		let t = this.peek();
-		if (!t) return !0;
-		switch (e.kind) {
-			case "eof": return !1;
-			case "group": return t.type === "end-group";
-			case "optional": return t.type === "text" && t.raw === "]";
-			case "env": return this.endName() !== void 0 && this.envStack.includes(this.endName());
-			case "math": return t.type === "parbreak" ? !0 : e.close === "$" ? t.type === "math-shift" : e.close === "$$" ? t.type === "math-shift" && this.peek(1)?.type === "math-shift" : t.type === "command" && t.value === e.close;
-		}
-	}
-	parseNodes(e, t) {
-		let n = [];
-		for (; this.i < this.tokens.length && !this.isStop(e);) {
-			let r = this.endName();
-			if (r !== void 0 && e.kind !== "env" && this.envStack.includes(r)) break;
-			let i = this.parseNode(t);
-			i && n.push(i);
-		}
-		return Ae(n);
-	}
-	parseNode(e) {
-		let t = this.tokens[this.i];
-		switch (t.type) {
-			case "text": return this.i++, {
-				kind: "text",
-				value: t.raw,
-				range: t.range
-			};
-			case "space": return this.i++, {
-				kind: "space",
-				range: t.range
-			};
-			case "parbreak": return this.i++, {
-				kind: "parbreak",
-				range: t.range
-			};
-			case "comment": return this.i++, {
-				kind: "comment",
-				value: t.raw,
-				range: t.range
-			};
-			case "verb": return this.i++, t.unterminated && this.report(t.range, "syntax/unterminated-verb", `\\${t.name ?? "verb"} is missing its closing delimiter.`), {
-				kind: "verb",
-				name: t.name ?? "verb",
-				value: t.value,
-				star: !!t.star,
-				...t.options === void 0 ? {} : { options: t.options },
-				range: t.range
-			};
-			case "verbatim": return this.i++, t.unterminated && this.report({
-				start: t.range.start,
-				end: t.range.start + `\\begin{${t.env}}`.length
-			}, "syntax/unclosed-environment", `\\begin{${t.env}} is never closed.`), {
-				kind: "verbatim",
-				value: t.value,
-				env: t.env,
-				...t.options === void 0 ? {} : { options: t.options },
-				range: t.range
-			};
-			case "begin-group": return this.parseGroup(e);
-			case "end-group":
-				this.i++, this.report(t.range, "syntax/unexpected-close-brace", "Unexpected }: no group is open.", "error", [Ce("Remove this }", t.range)]);
-				return;
-			case "math-shift": return this.parseDollarMath(e);
-			case "special": return this.i++, this.checkSpecial(t, e), {
-				kind: "special",
-				char: t.raw,
-				range: t.range
-			};
-			case "command": return this.parseCommand(e);
-		}
-	}
-	checkSpecial(e, t) {
-		if (t.raw) return;
-		let n = e.raw;
-		n === "~" || n === "&" && t.alignment || (n === "^" || n === "_") && t.math || this.report(e.range, "syntax/misplaced-special", be(n), "error", Se(this.src, e.range));
-	}
-	parseGroup(e) {
-		let t = this.tokens[this.i++], n = this.parseNodes({ kind: "group" }, e), r = this.peek();
-		return r?.type === "end-group" ? (this.i++, {
-			kind: "group",
-			children: n,
-			range: {
-				start: t.range.start,
-				end: r.range.end
-			}
-		}) : (this.report(t.range, "syntax/unclosed-group", "This { is never closed.", "error", we(this.src, t.range)), {
-			kind: "group",
-			children: n,
-			range: {
-				start: t.range.start,
-				end: this.lastEnd()
-			}
-		});
-	}
-	lastEnd() {
-		return this.tokens[this.i - 1]?.range.end ?? 0;
-	}
-	parseDollarMath(e) {
-		let t = this.tokens[this.i];
-		if (e.math) {
-			this.i++, this.report(t.range, "syntax/unexpected-math-shift", "Unexpected $ inside math.");
-			return;
-		}
-		let n = this.peek(1)?.type === "math-shift" && this.peek(1).range.start === t.range.end;
-		return this.i += n ? 2 : 1, this.parseMathBody(t.range.start, n ? "$$" : "$", e);
-	}
-	parseMathBody(e, t, n) {
-		let r = this.lastEnd(), i = t === "\\(" ? ")" : t === "\\[" ? "]" : t, a = this.parseNodes({
-			kind: "math",
-			close: i
-		}, {
-			math: !0,
-			alignment: n.alignment
-		}), o = this.peek()?.range.start ?? this.src.length, s = this.peek(), c = s !== void 0 && s.type !== "parbreak" && this.isStop({
-			kind: "math",
-			close: i
-		});
-		return c ? this.i += i === "$$" ? 2 : 1 : this.report({
-			start: e,
-			end: r
-		}, "syntax/unclosed-math", `Math started with ${t} is never closed.`, "error", Te(this.src, t, r, o)), {
-			kind: "math",
-			display: t === "$$" || t === "\\[",
-			delimiter: t,
-			children: a,
-			source: this.src.slice(r, o),
-			range: {
-				start: e,
-				end: c ? this.lastEnd() : o
-			}
-		};
-	}
-	parseCommand(e) {
-		let t = this.tokens[this.i], n = t.value;
-		if (n === "begin") return this.parseEnvironment(e);
-		if (n === "end") {
-			let e = this.consumeEnvTag(), t = this.src.slice(e.start, e.end);
-			this.report(e, "syntax/unmatched-end", `${t} has no matching \\begin.`, "error", [Ce(`Remove ${t}`, e)]);
-			return;
-		}
-		if ((n === "(" || n === "[") && !e.math) return this.i++, this.parseMathBody(t.range.start, n === "(" ? "\\(" : "\\[", e);
-		if (n === ")" || n === "]") {
-			this.i++, this.report(t.range, "syntax/unexpected-math-close", `\\${n} without a matching opening delimiter.`);
-			return;
-		}
-		this.i++, Oe.test(n) && this.skipSpaces({ comments: !1 });
-		let r = _(n), i = !r && !e.math && ue(n), a = r || e.math || i ? null : de(n, ee()), o = r || e.math ? null : this.report(t.range, "syntax/unknown-command", i ? `\\${n} only works in maths. Put it in $…$.` : a ? `\\${n} isn’t a command the emulator knows. Did you mean \\${a}?` : `\\${n} is not supported by the emulator; its arguments are shown as plain text.`, "warning", a ? [{
-			title: `Change to \\${a}`,
-			edits: [{
-				range: t.range,
-				text: `\\${a}`
-			}]
-		}] : void 0), s = {
-			kind: "command",
-			name: n,
-			star: !1,
-			args: [],
-			nameRange: t.range,
-			range: t.range
-		};
-		if (r ? this.parseArgs(s, r.args, e, r.raw) : this.parseAdjacentArgs(s, e), o && i) {
-			let e = this.src.slice(s.range.start, s.range.end);
-			o.fixes = [{
-				title: `Put it in maths: $${e}$`,
-				edits: [{
-					range: s.range,
-					text: `$${e}$`
-				}]
-			}];
-		}
-		return s;
-	}
-	parseArgs(e, t, n, r = !1) {
-		for (let i of t) if (i === "s") {
-			let t = this.i;
-			this.skipSpaces();
-			let n = this.peek();
-			n?.type === "text" && n.raw.startsWith("*") && e.kind === "command" ? (this.splitText(this.i, 1), e.star = !0, e.nameRange = {
-				start: e.nameRange.start,
-				end: this.tokens[this.i].range.end
-			}, this.i++) : this.i = t;
-		} else if (i === "o") {
-			let t = this.i;
-			this.skipSpaces(), this.peek()?.type === "text" && this.peek().raw === "[" ? e.args.push(this.parseOptionalArg(n)) : this.i = t;
-		} else e.args.push(this.parseMandatoryArg(e, r ? {
-			...n,
-			raw: !0
-		} : n));
-		e.kind === "command" && e.args.length ? e.range = {
-			start: e.range.start,
-			end: e.args.at(-1).range.end
-		} : e.kind === "command" && (e.range = {
-			start: e.range.start,
-			end: e.nameRange.end
-		});
-	}
-	parseAdjacentArgs(e, t) {
-		for (;;) {
-			let n = this.peek();
-			if (n?.type === "text" && n.raw === "[" && this.isAdjacent() && !t.math) e.args.push(this.parseOptionalArg(t));
-			else if (n?.type === "begin-group" && this.isAdjacent()) {
-				let n = this.parseGroup(t);
-				e.args.push({
-					kind: "arg",
-					optional: !1,
-					children: n.children,
-					range: n.range
-				});
-			} else break;
-		}
-		e.args.length && (e.range = {
-			start: e.range.start,
-			end: e.args.at(-1).range.end
-		});
-	}
-	isAdjacent() {
-		let e = this.tokens[this.i - 1], t = this.tokens[this.i];
-		return !!e && !!t && e.range.end === t.range.start;
-	}
-	parseOptionalArg(e) {
-		let t = this.tokens[this.i++], n = this.parseNodes({ kind: "optional" }, e), r = this.peek();
-		return r?.type === "text" && r.raw === "]" ? (this.i++, {
-			kind: "arg",
-			optional: !0,
-			children: n,
-			range: {
-				start: t.range.start,
-				end: r.range.end
-			}
-		}) : (this.report(t.range, "syntax/unclosed-optional-argument", "This [ is never closed."), {
-			kind: "arg",
-			optional: !0,
-			children: n,
-			range: {
-				start: t.range.start,
-				end: this.lastEnd()
-			}
-		});
-	}
-	parseMandatoryArg(e, t) {
-		this.skipSpaces();
-		let n = this.peek(), r = () => {
-			let t = this.lastEnd(), n = e.kind === "command" ? `\\${e.name}` : `\\begin{${e.name}}`;
-			return this.report(e.kind === "command" ? e.nameRange : e.range, "syntax/missing-argument", `${n} is missing a required argument.`), {
-				kind: "arg",
-				optional: !1,
-				children: [],
-				range: {
-					start: t,
-					end: t
-				}
-			};
-		};
-		if (!n) return r();
-		switch (n.type) {
-			case "begin-group": {
-				let e = this.parseGroup(t);
-				return {
-					kind: "arg",
-					optional: !1,
-					children: e.children,
-					range: e.range
-				};
-			}
-			case "text": {
-				let e = n.raw.codePointAt(0) > 65535 ? 2 : 1;
-				this.splitText(this.i, e);
-				let t = this.tokens[this.i++];
-				return {
-					kind: "arg",
-					optional: !1,
-					children: [{
-						kind: "text",
-						value: t.raw,
-						range: t.range
-					}],
-					range: t.range
-				};
-			}
-			case "command":
-			case "special":
-			case "verb": {
-				if (this.endName() !== void 0) return r();
-				let e = this.parseNode(t);
-				return {
-					kind: "arg",
-					optional: !1,
-					children: e ? [e] : [],
-					range: e?.range ?? n.range
-				};
-			}
-			default: return r();
-		}
-	}
-	parseEnvironment(e) {
-		let t = this.tokens[this.i], n = this.i;
-		if (this.i++, this.skipSpaces(), this.peek()?.type !== "begin-group") {
-			this.report(t.range, "syntax/missing-environment-name", "\\begin needs an environment name in braces.");
-			return;
-		}
-		this.i = n;
-		let r = this.beginName(), i = this.consumeEnvTag();
-		if (!r) {
-			this.report(i, "syntax/missing-environment-name", "\\begin needs an environment name in braces.");
-			return;
-		}
-		let a = v(r), o = a ? null : de(r, y()), s = a ? null : this.report(i, "syntax/unknown-environment", o ? `The ${r} environment isn’t known. Did you mean ${o}?` : `The ${r} environment is not supported by the emulator; its content is shown as plain text.`, "warning", o ? [{
-			title: `Change to ${o}`,
-			edits: [{
-				range: De(this.src, i),
-				text: o
-			}]
-		}] : void 0), c = {
-			kind: "environment",
-			name: r,
-			args: [],
-			children: [],
-			mathMode: !!a?.math,
-			range: i
-		}, l = {
-			math: e.math || !!a?.math,
-			alignment: !!a?.alignment
-		};
-		if (a && this.parseArgs(c, a.args, e), this.envStack.push(r), c.children = this.parseNodes({
-			kind: "env",
-			name: r
-		}, l), this.envStack.pop(), this.endName() === r) {
-			let e = this.consumeEnvTag();
-			c.range = {
-				start: i.start,
-				end: e.end
-			}, o && s?.fixes?.[0].edits.push({
-				range: De(this.src, e),
-				text: o
-			});
-		} else this.report(i, "syntax/unclosed-environment", `\\begin{${r}} is never closed.`, "error", [Ee(this.src, r, this.peek()?.range.start ?? this.src.length)]), c.range = {
-			start: i.start,
-			end: this.lastEnd()
-		};
-		return c;
-	}
-	beginName() {
-		let e = this.i + 1;
-		for (; this.tokens[e]?.type === "space";) e++;
-		let t = "";
-		for (e++; e < this.tokens.length && this.tokens[e].type !== "end-group"; e++) t += this.tokens[e].raw;
-		return t.trim();
-	}
-};
-function Ae(e) {
-	let t = [];
-	for (let n of e) {
-		let e = t.at(-1);
-		n.kind === "text" && e?.kind === "text" && e.range.end === n.range.start ? t[t.length - 1] = {
-			kind: "text",
-			value: e.value + n.value,
-			range: {
-				start: e.range.start,
-				end: n.range.end
-			}
-		} : t.push(n);
-	}
-	return t;
-}
-//#endregion
-//#region src/latex/document/structure.ts
-var je = ["article", "elsarticle"];
-function E(e) {
-	return e.map((e) => e.kind === "text" ? e.value : e.kind === "space" ? " " : e.kind === "group" ? E(e.children) : e.kind === "command" ? e.args.filter((e) => !e.optional).map((e) => E(e.children)).join("") : "").join("");
-}
-function Me(e, t) {
-	for (let n of e) {
-		if (n.kind === "environment" && n.name === "document") break;
-		if (n.kind !== "command" || n.name !== "usepackage" || !E(n.args.find((e) => !e.optional)?.children ?? []).split(",").map((e) => e.trim()).includes(t)) continue;
-		let e = n.args.find((e) => e.optional);
-		return e ? E(e.children).split(",").map((e) => e.trim()).filter(Boolean) : [];
-	}
-	return null;
-}
-function Ne(e) {
-	let t = [], n = [], r = {}, i = [], a, o, s = e.children.find((e) => e.kind === "environment" && e.name === "document"), c = (e) => {
-		let t = e.args.filter((e) => !e.optional), s = e.args.find((e) => e.optional);
-		switch (e.name) {
-			case "documentclass":
-				o = e, a = {
-					name: E(t[0]?.children ?? []).trim(),
-					options: s ? E(s.children).split(",").map((e) => e.trim()).filter(Boolean) : []
-				};
-				break;
-			case "usepackage":
-				n.push(...E(t[0]?.children ?? []).split(",").map((e) => e.trim()).filter(Boolean));
-				break;
-			case "graphicspath":
-				for (let e of t[0]?.children ?? []) e.kind === "group" && i.push(E(e.children).trim());
-				break;
-			case "title":
-			case "author":
-			case "date": r[e.name] = t[0]?.children ?? [];
-		}
-	}, l = (e) => {
-		for (let t of e) t.kind === "command" ? c(t) : t.kind === "environment" && t.name === "document" && l(t.children);
-	};
-	l(e.children), a && !je.includes(a.name) && t.push({
-		range: o.range,
-		severity: "warning",
-		code: "syntax/unsupported-class",
-		message: `The ${a.name} class is not supported yet; the article layout is used instead.`,
-		source: "syntax"
-	});
-	let u;
-	if (s) u = s.children;
-	else if (a) {
-		t.push({
-			range: o.range,
-			severity: "error",
-			code: "syntax/missing-document",
-			message: "There is no \\begin{document} … \\end{document}; the text after the preamble is shown anyway.",
-			source: "syntax"
-		});
-		let n = e.children.indexOf(o) + 1;
-		u = e.children.slice(n).filter((e) => !(e.kind === "command" && [
-			"usepackage",
-			"title",
-			"author",
-			"date",
-			"graphicspath"
-		].includes(e.name)));
-	} else u = e.children;
-	return {
-		documentClass: a,
-		packages: n,
-		metadata: r,
-		graphicsPath: i,
-		hasDocumentEnvironment: !!s,
-		body: u,
-		diagnostics: t
-	};
-}
-//#endregion
-//#region src/latex/classes/article.ts
-var D = 72.27, O = D / 25.4;
-function Pe(e) {
+}, S = 72.27, C = S / 25.4;
+function w(e) {
 	return e * 72 / 72.27;
 }
-var Fe = {
-	letterpaper: [8.5 * D, 11 * D],
-	legalpaper: [8.5 * D, 14 * D],
-	executivepaper: [7.25 * D, 10.5 * D],
-	a4paper: [210 * O, 297 * O],
-	a5paper: [148 * O, 210 * O],
-	b5paper: [176 * O, 250 * O]
-}, k = {
+var ee = {
+	letterpaper: [8.5 * S, 11 * S],
+	legalpaper: [8.5 * S, 14 * S],
+	executivepaper: [7.25 * S, 10.5 * S],
+	a4paper: [210 * C, 297 * C],
+	a5paper: [148 * C, 210 * C],
+	b5paper: [176 * C, 250 * C]
+}, T = {
 	v: 5,
 	vi: 6,
 	vii: 7,
@@ -1425,47 +36,47 @@ var Fe = {
 	xvii: 17.28,
 	xx: 20.74,
 	xxv: 24.88
-}, A = (e, t) => ({
+}, E = (e, t) => ({
 	fontSize: e,
 	baselineskip: t
-}), Ie = {
+}), D = {
 	10: {
-		tiny: A(k.v, 6),
-		scriptsize: A(k.vii, 8),
-		footnotesize: A(k.viii, 9.5),
-		small: A(k.ix, 11),
-		normalsize: A(k.x, 12),
-		large: A(k.xii, 14),
-		Large: A(k.xiv, 18),
-		LARGE: A(k.xvii, 22),
-		huge: A(k.xx, 25),
-		Huge: A(k.xxv, 30)
+		tiny: E(T.v, 6),
+		scriptsize: E(T.vii, 8),
+		footnotesize: E(T.viii, 9.5),
+		small: E(T.ix, 11),
+		normalsize: E(T.x, 12),
+		large: E(T.xii, 14),
+		Large: E(T.xiv, 18),
+		LARGE: E(T.xvii, 22),
+		huge: E(T.xx, 25),
+		Huge: E(T.xxv, 30)
 	},
 	11: {
-		tiny: A(k.vi, 7),
-		scriptsize: A(k.viii, 9.5),
-		footnotesize: A(k.ix, 11),
-		small: A(k.x, 12),
-		normalsize: A(k.xi, 13.6),
-		large: A(k.xii, 14),
-		Large: A(k.xiv, 18),
-		LARGE: A(k.xvii, 22),
-		huge: A(k.xx, 25),
-		Huge: A(k.xxv, 30)
+		tiny: E(T.vi, 7),
+		scriptsize: E(T.viii, 9.5),
+		footnotesize: E(T.ix, 11),
+		small: E(T.x, 12),
+		normalsize: E(T.xi, 13.6),
+		large: E(T.xii, 14),
+		Large: E(T.xiv, 18),
+		LARGE: E(T.xvii, 22),
+		huge: E(T.xx, 25),
+		Huge: E(T.xxv, 30)
 	},
 	12: {
-		tiny: A(k.vi, 7),
-		scriptsize: A(k.viii, 9.5),
-		footnotesize: A(k.x, 12),
-		small: A(k.xi, 13.6),
-		normalsize: A(k.xii, 14.5),
-		large: A(k.xiv, 18),
-		Large: A(k.xvii, 22),
-		LARGE: A(k.xx, 25),
-		huge: A(k.xxv, 30),
-		Huge: A(k.xxv, 30)
+		tiny: E(T.vi, 7),
+		scriptsize: E(T.viii, 9.5),
+		footnotesize: E(T.x, 12),
+		small: E(T.xi, 13.6),
+		normalsize: E(T.xii, 14.5),
+		large: E(T.xiv, 18),
+		Large: E(T.xvii, 22),
+		LARGE: E(T.xx, 25),
+		huge: E(T.xxv, 30),
+		Huge: E(T.xxv, 30)
 	}
-}, Le = {
+}, te = {
 	10: {
 		maxTextWidth: 345,
 		topskip: 10,
@@ -1502,44 +113,44 @@ var Fe = {
 		partopsep: 3,
 		footnotesep: 8.4
 	}
-}, Re = 12, ze = 25, Be = 30, Ve = (e) => Math.trunc(e), j = (e) => Math.round(e * 1e6) / 1e6;
-function He(e) {
+}, ne = 12, re = 25, ie = 30, ae = (e) => Math.trunc(e), O = (e) => Math.round(e * 1e6) / 1e6;
+function oe(e) {
 	let t = 10, n = "letterpaper";
-	for (let r of e) r === "10pt" ? t = 10 : r === "11pt" ? t = 11 : r === "12pt" ? t = 12 : r in Fe && (n = r);
+	for (let r of e) r === "10pt" ? t = 10 : r === "11pt" ? t = 11 : r === "12pt" ? t = 12 : r in ee && (n = r);
 	return {
 		size: t,
 		paper: n
 	};
 }
-function Ue(e) {
-	let t = Le[e.size], n = Ie[e.size], [r, i] = Fe[e.paper], { fontSize: a, baselineskip: o } = n.normalsize, s = a, c = Ve(Math.min(t.maxTextWidth, r - 2 * D)), l = j(Math.floor((i - 2 * D - 1.5 * D) / o) * o + t.topskip), u = Ve(.5 * (r - c) - D), d = i - 2 * D - Re - ze - l - Be, f = Ve(d - .5 * d), p = typeof t.parindent == "number" ? t.parindent : t.parindent.em * s;
+function se(e) {
+	let t = te[e.size], n = D[e.size], [r, i] = ee[e.paper], { fontSize: a, baselineskip: o } = n.normalsize, s = a, c = ae(Math.min(t.maxTextWidth, r - 2 * S)), l = O(Math.floor((i - 2 * S - 1.5 * S) / o) * o + t.topskip), u = ae(.5 * (r - c) - S), d = i - 2 * S - ne - re - l - ie, f = ae(d - .5 * d), p = typeof t.parindent == "number" ? t.parindent : t.parindent.em * s;
 	return {
 		options: e,
 		paperWidth: r,
 		paperHeight: i,
 		textWidth: c,
 		textHeight: l,
-		textLeft: j(D + u),
-		textTop: j(D + f + Re + ze),
+		textLeft: O(S + u),
+		textTop: O(S + f + ne + re),
 		topskip: t.topskip,
-		footskip: Be,
+		footskip: ie,
 		fontSize: a,
 		baselineskip: o,
-		parindent: j(p),
+		parindent: O(p),
 		em: s,
 		sizes: n,
 		list: {
 			...t.listi,
 			partopsep: t.partopsep,
-			labelsep: j(.5 * s),
-			leftmargini: j(2.5 * s)
+			labelsep: O(.5 * s),
+			leftmargini: O(2.5 * s)
 		},
 		footnotesep: t.footnotesep
 	};
 }
 //#endregion
 //#region src/render/hnode.ts
-function M(e, t = {}, n = []) {
+function k(e, t = {}, n = []) {
 	return {
 		tag: e,
 		attrs: t,
@@ -1548,22 +159,22 @@ function M(e, t = {}, n = []) {
 }
 //#endregion
 //#region src/render/typeset-text.ts
-var We = [
+var ce = [
 	[/---/g, "—"],
 	[/--/g, "–"],
 	[/``/g, "“"],
 	[/''/g, "”"],
 	[/`/g, "‘"],
 	[/'/g, "’"]
-], Ge = [[/\?‘/g, "¿"], [/!‘/g, "¡"]];
-function Ke(e, t = {}) {
+], le = [[/\?‘/g, "¿"], [/!‘/g, "¡"]];
+function ue(e, t = {}) {
 	if (t.typewriter) return e;
 	let n = e;
-	for (let [e, t] of We) n = n.replace(e, t);
-	for (let [e, t] of Ge) n = n.replace(e, t);
+	for (let [e, t] of ce) n = n.replace(e, t);
+	for (let [e, t] of le) n = n.replace(e, t);
 	return n;
 }
-var qe = {
+var de = {
 	"'": "́",
 	"`": "̀",
 	"^": "̂",
@@ -1580,7 +191,7 @@ var qe = {
 	b: "̱",
 	k: "̨",
 	t: "͡"
-}, Je = {
+}, fe = {
 	"'": "´",
 	"`": "`",
 	"^": "^",
@@ -1588,14 +199,14 @@ var qe = {
 	"~": "~",
 	"=": "¯"
 };
-function Ye(e, t) {
-	let n = qe[e];
+function pe(e, t) {
+	let n = de[e];
 	if (!n) return t;
-	if (!t) return Je[e] ?? n;
+	if (!t) return fe[e] ?? n;
 	let r = t.replace(/^ı/, "i").replace(/^ȷ/, "j"), [i, ...a] = Array.from(r);
 	return (i + n).normalize("NFC") + a.join("");
 }
-var Xe = [
+var me = [
 	"January",
 	"February",
 	"March",
@@ -1609,18 +220,18 @@ var Xe = [
 	"November",
 	"December"
 ];
-function Ze(e) {
-	return `${Xe[e.getMonth()]} ${e.getDate()}, ${e.getFullYear()}`;
+function A(e) {
+	return `${me[e.getMonth()]} ${e.getDate()}, ${e.getFullYear()}`;
 }
 //#endregion
 //#region src/latex/bibtex/bib-parser.ts
-var Qe = /\s/, $e = /[\s"#%'(),={}]/;
-function et(e, t = /* @__PURE__ */ new Map()) {
+var he = /\s/, ge = /[\s"#%'(),={}]/;
+function _e(e, t = /* @__PURE__ */ new Map()) {
 	let n = new Map(t), r = [], i = /* @__PURE__ */ new Set(), a = [], o = "", s = 0, c = (t) => e.slice(0, t).split("\n").length, l = () => {
-		for (; s < e.length && Qe.test(e[s]);) s++;
+		for (; s < e.length && he.test(e[s]);) s++;
 	}, u = () => {
 		let t = s;
-		for (; s < e.length && !$e.test(e[s]);) s++;
+		for (; s < e.length && !ge.test(e[s]);) s++;
 		return e.slice(t, s);
 	};
 	class d extends Error {}
@@ -1679,7 +290,7 @@ function et(e, t = /* @__PURE__ */ new Map()) {
 			}
 			l();
 			let t = s;
-			for (; s < e.length && e[s] !== "," && !Qe.test(e[s]) && e[s] !== g;) s++;
+			for (; s < e.length && e[s] !== "," && !he.test(e[s]) && e[s] !== g;) s++;
 			let d = e.slice(t, s), h = /* @__PURE__ */ new Map(), v = /* @__PURE__ */ new Map();
 			for (;;) {
 				if (l(), e[s] === g || (e[s] !== "," && f(`Expected , or ${g} in entry ${d}`), s++, l(), e[s] === g)) {
@@ -1719,26 +330,26 @@ function et(e, t = /* @__PURE__ */ new Map()) {
 }
 //#endregion
 //#region src/latex/bibtex/bib-cache.ts
-var tt = 16e6, N = /* @__PURE__ */ new Map(), nt = 0, rt = 0;
-function it(e) {
-	let t = N.get(e);
-	if (t) return N.delete(e), N.set(e, t), t;
-	t = { parsed: /* @__PURE__ */ new Map() }, N.set(e, t), nt += e.length;
-	for (let t of N.keys()) {
-		if (nt <= tt || t === e) break;
-		N.delete(t), nt -= t.length;
+var ve = 16e6, j = /* @__PURE__ */ new Map(), ye = 0, be = 0;
+function xe(e) {
+	let t = j.get(e);
+	if (t) return j.delete(e), j.set(e, t), t;
+	t = { parsed: /* @__PURE__ */ new Map() }, j.set(e, t), ye += e.length;
+	for (let t of j.keys()) {
+		if (ye <= ve || t === e) break;
+		j.delete(t), ye -= t.length;
 	}
 	return t;
 }
-var at = (e) => e ? [...e].map(([e, t]) => `${e}\u0001${t}`).join("") : "";
-function ot(e, t) {
-	let { parsed: n } = it(e), r = at(t), i = n.get(r);
-	return i || (rt++, i = et(e, t), n.set(r, i)), i;
+var Se = (e) => e ? [...e].map(([e, t]) => `${e}\u0001${t}`).join("") : "";
+function Ce(e, t) {
+	let { parsed: n } = xe(e), r = Se(t), i = n.get(r);
+	return i || (be++, i = _e(e, t), n.set(r, i)), i;
 }
-var st = /@\s*\w+\s*[{(]\s*/g;
-function ct(e) {
+var we = /@\s*\w+\s*[{(]\s*/g;
+function Te(e) {
 	let t = /* @__PURE__ */ new Map();
-	for (let n of e.matchAll(st)) {
+	for (let n of e.matchAll(we)) {
 		let r = n.index + n[0].length, i = e.indexOf(",", r);
 		if (i < 0) break;
 		let a = e.slice(r, i).trimEnd().toLowerCase();
@@ -1746,16 +357,16 @@ function ct(e) {
 	}
 	return t;
 }
-function lt(e) {
-	let t = it(e);
+function Ee(e) {
+	let t = xe(e);
 	return t.index ??= {
-		readable: new Set(ot(e).entries.map((e) => e.key.toLowerCase())),
-		written: ct(e)
+		readable: new Set(Ce(e).entries.map((e) => e.key.toLowerCase())),
+		written: Te(e)
 	}, t.index;
 }
 //#endregion
 //#region src/latex/bibtex/text.ts
-var P = (e) => /[A-Za-z]/.test(e), ut = (e) => /[0-9]/.test(e), F = (e) => e === " " || e === "	" || e === "\n", dt = /* @__PURE__ */ new Set([
+var M = (e) => /[A-Za-z]/.test(e), De = (e) => /[0-9]/.test(e), N = (e) => e === " " || e === "	" || e === "\n", Oe = /* @__PURE__ */ new Set([
 	"i",
 	"j",
 	"oe",
@@ -1764,35 +375,35 @@ var P = (e) => /[A-Za-z]/.test(e), ut = (e) => /[0-9]/.test(e), F = (e) => e ===
 	"o",
 	"l",
 	"ss"
-]), ft = /* @__PURE__ */ new Set([
+]), ke = /* @__PURE__ */ new Set([
 	"OE",
 	"AE",
 	"AA",
 	"O",
 	"L"
 ]);
-function pt(e, t) {
+function Ae(e, t) {
 	let n = 0;
 	for (let r = t; r < e.length; r++) if (e[r] === "{") n++;
 	else if (e[r] === "}" && --n === 0) return r + 1;
 	return e.length;
 }
-var mt = (e, t, n) => e[t] === "{" && n === 0 && e[t + 1] === "\\";
-function ht(e) {
+var je = (e, t, n) => e[t] === "{" && n === 0 && e[t + 1] === "\\";
+function Me(e) {
 	let t = 0, n = 0;
 	for (let r = 0; r < e.length; r++) {
 		let i = e[r];
-		i === "{" ? mt(e, r, n) ? (r = pt(e, r) - 1, t++) : n++ : i === "}" ? n > 0 && n-- : t++;
+		i === "{" ? je(e, r, n) ? (r = Ae(e, r) - 1, t++) : n++ : i === "}" ? n > 0 && n-- : t++;
 	}
 	return t;
 }
-function gt(e, t) {
+function Ne(e, t) {
 	let n = 0, r = 0, i = 0;
 	for (; i < e.length && n < t;) {
 		let t = e[i];
 		if (t === "{") {
-			if (mt(e, i, r)) {
-				i = pt(e, i), n++;
+			if (je(e, i, r)) {
+				i = Ae(e, i), n++;
 				continue;
 			}
 			r++;
@@ -1801,29 +412,29 @@ function gt(e, t) {
 	}
 	return e.slice(0, i) + "}".repeat(r);
 }
-function _t(e) {
+function Pe(e) {
 	let t = "", n = 0;
 	for (let r = 0; r < e.length; r++) {
 		let i = e[r];
-		if (F(i) || i === "-" || i === "~") t += " ";
-		else if (P(i) || ut(i)) t += i;
+		if (N(i) || i === "-" || i === "~") t += " ";
+		else if (M(i) || De(i)) t += i;
 		else if (i === "{") {
-			if (mt(e, r, n)) {
-				let n = pt(e, r), i = r + 1, a = 1;
+			if (je(e, r, n)) {
+				let n = Ae(e, r), i = r + 1, a = 1;
 				for (; i < n - 1;) if (e[i] === "\\") {
 					i++;
 					let r = i;
-					for (; i < n && P(e[i]);) i++;
+					for (; i < n && M(e[i]);) i++;
 					let a = e.slice(r, i);
-					a === "aa" || a === "AA" ? t += a[0] : (dt.has(a) || ft.has(a)) && (t += a);
-				} else e[i] === "{" ? a++ : e[i] === "}" ? a-- : (P(e[i]) || ut(e[i])) && (t += e[i]), i++;
+					a === "aa" || a === "AA" ? t += a[0] : (Oe.has(a) || ke.has(a)) && (t += a);
+				} else e[i] === "{" ? a++ : e[i] === "}" ? a-- : (M(e[i]) || De(e[i])) && (t += e[i]), i++;
 				r = n - 1;
 			} else n++;
 		} else i === "}" && n > 0 && n--;
 	}
 	return t;
 }
-function vt(e, t) {
+function Fe(e, t) {
 	let n = t.toLowerCase();
 	if (n !== "t" && n !== "l" && n !== "u") return e;
 	let r = n !== "u", i = (e) => r ? e.toLowerCase() : e.toUpperCase(), a = "", o = 0, s = !1;
@@ -1831,8 +442,8 @@ function vt(e, t) {
 		let r = e[t];
 		if (r === "{") {
 			if (o === 0 && e[t + 1] === "\\") {
-				let r = pt(e, t);
-				n === "t" && (t === 0 || s && F(e[t - 1] ?? "")) ? a += e.slice(t, r) : a += yt(e.slice(t, r), n), t = r - 1, s = !1;
+				let r = Ae(e, t);
+				n === "t" && (t === 0 || s && N(e[t - 1] ?? "")) ? a += e.slice(t, r) : a += Ie(e.slice(t, r), n), t = r - 1, s = !1;
 				continue;
 			}
 			if (o === 0) {
@@ -1846,31 +457,31 @@ function vt(e, t) {
 		} else if (r === "}") o > 0 && o--, a += r, s = !1;
 		else if (o > 0) a += r;
 		else if (n === "t") {
-			let n = t === 0 || s && F(e[t - 1]);
-			a += n ? r : i(r), r === ":" ? s = !0 : F(r) || (s = !1);
+			let n = t === 0 || s && N(e[t - 1]);
+			a += n ? r : i(r), r === ":" ? s = !0 : N(r) || (s = !1);
 		} else a += i(r);
 	}
 	return a;
 }
-function yt(e, t) {
+function Ie(e, t) {
 	let n = "", r = 0;
 	for (; r < e.length;) {
 		let i = e[r];
 		if (i === "\\") {
 			let i = r + 1;
-			for (; i < e.length && P(e[i]);) i++;
+			for (; i < e.length && M(e[i]);) i++;
 			let a = e.slice(r + 1, i), o = a;
-			t === "u" ? dt.has(a) && (o = a.toUpperCase()) : ft.has(a) && (o = a.toLowerCase()), n += t === "u" && (a === "i" || a === "j" || a === "ss") ? o : "\\" + o, r = i;
-		} else P(i) ? n += t === "u" ? i.toUpperCase() : i.toLowerCase() : n += i, r++;
+			t === "u" ? Oe.has(a) && (o = a.toUpperCase()) : ke.has(a) && (o = a.toLowerCase()), n += t === "u" && (a === "i" || a === "j" || a === "ss") ? o : "\\" + o, r = i;
+		} else M(i) ? n += t === "u" ? i.toUpperCase() : i.toLowerCase() : n += i, r++;
 	}
 	return n;
 }
-function bt(e) {
+function Le(e) {
 	let t = e.length - 1;
 	for (; t >= 0 && e[t] === "}";) t--;
 	return t < 0 || ".?!".includes(e[t]) ? e : e + ".";
 }
-function xt(e, t, n) {
+function Re(e, t, n) {
 	let r = e.length;
 	if (n <= 0 || t === 0 || Math.abs(t) > r) return "";
 	if (t > 0) return e.slice(t - 1, t - 1 + n);
@@ -1879,26 +490,26 @@ function xt(e, t, n) {
 }
 //#endregion
 //#region src/latex/bibtex/names.ts
-var I = (e) => /[A-Za-z]/.test(e);
-function St(e) {
+var P = (e) => /[A-Za-z]/.test(e);
+function ze(e) {
 	let t = [], n = 0, r = 0;
 	for (let i = 0; i < e.length; i++) {
 		let a = e[i];
-		a === "{" ? n++ : a === "}" ? n-- : n === 0 && F(a) && /^and$/i.test(e.slice(i + 1, i + 4)) && F(e[i + 4] ?? "") && (t.push(e.slice(r, i)), i += 4, r = i + 1);
+		a === "{" ? n++ : a === "}" ? n-- : n === 0 && N(a) && /^and$/i.test(e.slice(i + 1, i + 4)) && N(e[i + 4] ?? "") && (t.push(e.slice(r, i)), i += 4, r = i + 1);
 	}
 	return t.push(e.slice(r)), t.map((e) => e.trim());
 }
-function Ct(e) {
-	return St(e).length;
+function Be(e) {
+	return ze(e).length;
 }
-function wt(e) {
+function Ve(e) {
 	let t = [], n = [], r = 0, i = "", a = " ", o = !1, s = () => {
 		o && t.push({
 			text: i,
 			sep: a
 		}), i = "", o = !1;
 	};
-	for (; r < e.length && (F(e[r]) || e[r] === "-" || e[r] === "~");) r++;
+	for (; r < e.length && (N(e[r]) || e[r] === "-" || e[r] === "~");) r++;
 	for (; r < e.length;) {
 		let c = e[r];
 		if (c === ",") s(), n.length < 2 && n.push(t.length), a = " ", r++;
@@ -1907,22 +518,22 @@ function wt(e) {
 			for (; r < e.length; r++) if (e[r] === "{") t++;
 			else if (e[r] === "}" && --t === 0) break;
 			r++, i += e.slice(n, r), o = !0;
-		} else F(c) || c === "-" || c === "~" ? (o && (s(), a = F(c) ? " " : c), r++) : (o ||= !0, i += c, r++);
+		} else N(c) || c === "-" || c === "~" ? (o && (s(), a = N(c) ? " " : c), r++) : (o ||= !0, i += c, r++);
 	}
 	return s(), {
 		tokens: t,
 		commas: n
 	};
 }
-function Tt(e) {
+function He(e) {
 	let t = 0;
 	for (; t < e.length;) {
 		let n = e[t];
-		if (I(n)) return n === n.toLowerCase();
+		if (P(n)) return n === n.toLowerCase();
 		if (n === "{") {
 			if (e[t + 1] === "\\") {
 				let n = t + 2, r = n;
-				for (; n < e.length && I(e[n]);) n++;
+				for (; n < e.length && P(e[n]);) n++;
 				let i = e.slice(r, n);
 				if ([
 					"oe",
@@ -1944,7 +555,7 @@ function Tt(e) {
 				let a = 1;
 				for (; n < e.length && a > 0; n++) {
 					let t = e[n];
-					if (I(t)) return t === t.toLowerCase();
+					if (P(t)) return t === t.toLowerCase();
 					t === "{" ? a++ : t === "}" && a--;
 				}
 				return !1;
@@ -1957,15 +568,15 @@ function Tt(e) {
 	}
 	return !1;
 }
-function Et(e) {
-	let { tokens: t, commas: n } = wt(e), r = t.length, i = (e, n) => t.slice(e, n), a = (e, n) => {
+function Ue(e) {
+	let { tokens: t, commas: n } = Ve(e), r = t.length, i = (e, n) => t.slice(e, n), a = (e, n) => {
 		let r = n - 1;
-		for (; r > e && !Tt(t[r - 1].text);) r--;
+		for (; r > e && !He(t[r - 1].text);) r--;
 		return r;
 	};
 	if (n.length === 0) {
 		let e = r, n = 0;
-		for (; n < e - 1 && !Tt(t[n].text);) n++;
+		for (; n < e - 1 && !He(t[n].text);) n++;
 		let o;
 		return n < e - 1 ? o = a(n, e) : (n = Math.max(e - 1, 0), o = n), {
 			first: i(0, n),
@@ -1982,7 +593,7 @@ function Et(e) {
 		jr: i(o, s)
 	};
 }
-function Dt(e) {
+function We(e) {
 	let t = 0, n = 0;
 	for (let r = 0; r < e.length; r++) {
 		let i = e[r];
@@ -1999,10 +610,10 @@ function Dt(e) {
 	}
 	return t;
 }
-function Ot(e) {
+function Ge(e) {
 	for (let t = 0; t < e.length; t++) {
 		let n = e[t];
-		if (I(n)) return n;
+		if (P(n)) return n;
 		if (n === "{" && e[t + 1] === "\\") {
 			let n = 0, r = t;
 			for (; r < e.length; r++) if (e[r] === "{") n++;
@@ -2012,10 +623,10 @@ function Ot(e) {
 	}
 	return "";
 }
-function kt(e, t, n) {
-	let r = St(e)[t - 1];
+function Ke(e, t, n) {
+	let r = ze(e)[t - 1];
 	if (r === void 0) return "";
-	let i = Et(r), a = {
+	let i = Ue(r), a = {
 		f: i.first,
 		v: i.von,
 		l: i.last,
@@ -2035,7 +646,7 @@ function kt(e, t, n) {
 		let c = 0, l = 0, u = -1;
 		for (; c < i.length; c++) if (i[c] === "{") l++;
 		else if (i[c] === "}") l--;
-		else if (l === 0 && I(i[c])) {
+		else if (l === 0 && P(i[c])) {
 			u = c;
 			break;
 		}
@@ -2046,7 +657,7 @@ function kt(e, t, n) {
 		let d = i[u].toLowerCase(), f = a[d] ?? [];
 		if (f.length === 0) continue;
 		let p = i[u + 1]?.toLowerCase() === d, m = u + (p ? 2 : 1);
-		for (; m < i.length && I(i[m]);) m++;
+		for (; m < i.length && P(i[m]);) m++;
 		let h = null;
 		if (i[m] === "{") {
 			let e = 0, t = m;
@@ -2056,21 +667,21 @@ function kt(e, t, n) {
 		}
 		let g = i.slice(0, u), _ = i.slice(m), v = o.length;
 		o += g, f.forEach((e, t) => {
-			if (o += p ? e.text : Ot(e.text), t === f.length - 1) return;
+			if (o += p ? e.text : Ge(e.text), t === f.length - 1) return;
 			if (h !== null) {
 				o += h;
 				return;
 			}
 			p || (o += ".");
 			let n = f[t + 1];
-			n.sep === "-" || n.sep === "~" ? o += n.sep : t === f.length - 2 || Dt(o.slice(v)) < 3 ? o += "~" : o += " ";
-		}), _.endsWith("~") && !_.endsWith("~~") ? (_ = _.slice(0, -1), o += _, o += Dt(o.slice(v)) < 3 ? "~" : " ") : o += _;
+			n.sep === "-" || n.sep === "~" ? o += n.sep : t === f.length - 2 || We(o.slice(v)) < 3 ? o += "~" : o += " ";
+		}), _.endsWith("~") && !_.endsWith("~~") ? (_ = _.slice(0, -1), o += _, o += We(o.slice(v)) < 3 ? "~" : " ") : o += _;
 	}
 	return o;
 }
 //#endregion
 //#region src/latex/bibtex/bibtex.ts
-var At = class {
+var qe = class {
 	src;
 	pos = 0;
 	constructor(e) {
@@ -2189,7 +800,7 @@ var At = class {
 			}
 		}
 	}
-}, jt = Symbol("missing"), Mt = 79, Nt = 3, Pt = 250, Ft = 2e4, It = {
+}, Je = Symbol("missing"), Ye = 79, Xe = 3, Ze = 250, Qe = 2e4, $e = {
 	" ": 278,
 	"!": 278,
 	"\"": 500,
@@ -2276,152 +887,152 @@ var At = class {
 	"}": 500,
 	"~": 500
 };
-function Lt({ bst: e, bib: t, citations: n }) {
-	let r = [], i = new At(e).commands(), a = /* @__PURE__ */ new Map(), o = /* @__PURE__ */ new Map(), s = ["crossref"], c = [], l = ["sort.key$"], u = /* @__PURE__ */ new Map([["entry.max$", Pt], ["global.max$", Ft]]), d = /* @__PURE__ */ new Map(), f = [], p = "", m = null, h = [], g = [], _ = "", v = () => {
+function et({ bst: e, bib: t, citations: n }) {
+	let r = [], i = new qe(e).commands(), a = /* @__PURE__ */ new Map(), o = /* @__PURE__ */ new Map(), s = ["crossref"], c = [], l = ["sort.key$"], u = /* @__PURE__ */ new Map([["entry.max$", Ze], ["global.max$", Qe]]), d = /* @__PURE__ */ new Map(), f = [], p = "", m = null, h = [], g = [], _ = "", v = () => {
 		let e = _.replace(/[ \t]+$/, "");
 		_.length !== 0 && e.length === 0 ? _ = "" : (g.push(e), _ = "", e = "");
-	}, ee = (e) => {
-		for (_ += e; _.length > Mt;) {
-			let e = _.length, t = Mt;
-			for (; t >= Nt && !F(_[t]);) t--;
+	}, y = (e) => {
+		for (_ += e; _.length > Ye;) {
+			let e = _.length, t = Ye;
+			for (; t >= Xe && !N(_[t]);) t--;
 			if (t === 2) {
-				for (t = 80; t < e && !F(_[t]);) t++;
+				for (t = 80; t < e && !N(_[t]);) t++;
 				if (t === e) return;
-				for (; t + 1 < e && F(_[t + 1]);) t++;
+				for (; t + 1 < e && N(_[t + 1]);) t++;
 			}
 			let n = _.slice(t + 1);
 			_ = _.slice(0, t), v(), _ = "  " + n;
 		}
-	}, y = () => h.length === 0 ? (r.push("You attempted to pop an empty stack"), 0) : h.pop(), b = () => {
-		let e = y();
+	}, b = () => h.length === 0 ? (r.push("You attempted to pop an empty stack"), 0) : h.pop(), x = () => {
+		let e = b();
 		return typeof e == "number" ? e : 0;
-	}, x = () => {
-		let e = y();
+	}, S = () => {
+		let e = b();
 		return typeof e == "string" ? e : "";
-	}, te = (e) => typeof e == "number" && e > 0, ne = (e) => {
+	}, C = (e) => typeof e == "number" && e > 0, w = (e) => {
 		if (m) {
-			if (s.includes(e)) return m.fields.has(e) ? m.fields.get(e) : jt;
+			if (s.includes(e)) return m.fields.has(e) ? m.fields.get(e) : Je;
 			if (m.ints.has(e)) return m.ints.get(e);
 			if (m.strs.has(e)) return m.strs.get(e);
 		}
 		if (u.has(e)) return u.get(e);
 		if (d.has(e)) return d.get(e);
-	}, re = (e, t) => {
+	}, ee = (e, t) => {
 		if (m && c.includes(e)) m.ints.set(e, t);
 		else if (m && l.includes(e)) {
 			let n = String(t);
-			m.strs.set(e, n.length > Pt ? n.slice(0, Pt) : n);
+			m.strs.set(e, n.length > Ze ? n.slice(0, Ze) : n);
 		} else if (u.has(e)) u.set(e, t);
 		else if (d.has(e)) {
 			let n = String(t);
-			d.set(e, n.length > Ft ? n.slice(0, Ft) : n);
+			d.set(e, n.length > Qe ? n.slice(0, Qe) : n);
 		} else r.push(`Can't assign to ${e}`);
-	}, S = (e) => {
-		typeof e == "string" ? C(e) : w(e);
-	}, ie = {
+	}, T = (e) => {
+		typeof e == "string" ? D(e) : te(e);
+	}, E = {
 		">": () => {
-			let e = b();
-			h.push(+(b() > e));
+			let e = x();
+			h.push(+(x() > e));
 		},
 		"<": () => {
-			let e = b();
-			h.push(+(b() < e));
+			let e = x();
+			h.push(+(x() < e));
 		},
 		"=": () => {
-			let e = y(), t = y();
+			let e = b(), t = b();
 			h.push(+(t === e));
 		},
 		"+": () => {
-			let e = b();
-			h.push(b() + e);
-		},
-		"-": () => {
-			let e = b();
-			h.push(b() - e);
-		},
-		"*": () => {
 			let e = x();
 			h.push(x() + e);
 		},
-		":=": () => {
-			let e = y(), t = y();
-			typeof e == "object" && e && typeof e.fn == "string" && re(e.fn, t);
+		"-": () => {
+			let e = x();
+			h.push(x() - e);
 		},
-		"add.period$": () => h.push(bt(x())),
+		"*": () => {
+			let e = S();
+			h.push(S() + e);
+		},
+		":=": () => {
+			let e = b(), t = b();
+			typeof e == "object" && e && typeof e.fn == "string" && ee(e.fn, t);
+		},
+		"add.period$": () => h.push(Le(S())),
 		"call.type$": () => {
-			m && C(a.has(m.type) ? m.type : "default.type");
+			m && D(a.has(m.type) ? m.type : "default.type");
 		},
 		"change.case$": () => {
-			let e = x();
-			h.push(vt(x(), e));
+			let e = S();
+			h.push(Fe(S(), e));
 		},
-		"chr.to.int$": () => h.push(x().charCodeAt(0) || 0),
+		"chr.to.int$": () => h.push(S().charCodeAt(0) || 0),
 		cite$: () => h.push(m ? m.key : ""),
 		duplicate$: () => {
-			let e = y();
+			let e = b();
 			h.push(e, e);
 		},
 		empty$: () => {
-			let e = y();
-			h.push(+(e === jt || typeof e == "string" && e.trim() === ""));
+			let e = b();
+			h.push(+(e === Je || typeof e == "string" && e.trim() === ""));
 		},
 		"format.name$": () => {
-			let e = x(), t = b();
-			h.push(kt(x(), t, e));
+			let e = S(), t = x();
+			h.push(Ke(S(), t, e));
 		},
 		if$: () => {
-			let e = y(), t = y();
-			S(te(y()) ? t.fn : e.fn);
+			let e = b(), t = b();
+			T(C(b()) ? t.fn : e.fn);
 		},
-		"int.to.chr$": () => h.push(String.fromCharCode(b())),
-		"int.to.str$": () => h.push(String(b())),
-		missing$: () => h.push(+(y() === jt)),
+		"int.to.chr$": () => h.push(String.fromCharCode(x())),
+		"int.to.str$": () => h.push(String(x())),
+		missing$: () => h.push(+(b() === Je)),
 		newline$: () => v(),
-		"num.names$": () => h.push(Ct(x())),
-		pop$: () => void y(),
+		"num.names$": () => h.push(Be(S())),
+		pop$: () => void b(),
 		preamble$: () => h.push(p),
-		purify$: () => h.push(_t(x())),
+		purify$: () => h.push(Pe(S())),
 		quote$: () => h.push("\""),
 		skip$: () => {},
 		stack$: () => {
 			h.length = 0;
 		},
 		substring$: () => {
-			let e = b(), t = b();
-			h.push(xt(x(), t, e));
+			let e = x(), t = x();
+			h.push(Re(S(), t, e));
 		},
 		swap$: () => {
-			let e = y(), t = y();
+			let e = b(), t = b();
 			h.push(e, t);
 		},
-		"text.length$": () => h.push(ht(x())),
+		"text.length$": () => h.push(Me(S())),
 		"text.prefix$": () => {
-			let e = b();
-			h.push(gt(x(), e));
+			let e = x();
+			h.push(Ne(S(), e));
 		},
-		top$: () => void y(),
+		top$: () => void b(),
 		type$: () => h.push(m && a.has(m.type) ? m.type : ""),
-		warning$: () => r.push(`Warning--${x()}`),
+		warning$: () => r.push(`Warning--${S()}`),
 		while$: () => {
-			let e = y(), t = y();
-			for (; S(t.fn), te(y());) S(e.fn);
+			let e = b(), t = b();
+			for (; T(t.fn), C(b());) T(e.fn);
 		},
 		width$: () => {
 			let e = 0;
-			for (let t of x()) e += It[t] ?? 500;
+			for (let t of S()) e += $e[t] ?? 500;
 			h.push(e);
 		},
-		write$: () => ee(x())
+		write$: () => y(S())
 	};
-	function C(e) {
-		let t = ie[e];
+	function D(e) {
+		let t = E[e];
 		if (t) return t();
 		let n = a.get(e);
-		if (n) return w(n);
-		let i = ne(e);
+		if (n) return te(n);
+		let i = w(e);
 		i === void 0 ? r.push(`Unknown function or variable "${e}"`) : h.push(i);
 	}
-	function w(e) {
+	function te(e) {
 		for (let t of e) switch (t.kind) {
 			case "int":
 			case "str":
@@ -2433,11 +1044,11 @@ function Lt({ bst: e, bib: t, citations: n }) {
 			case "block":
 				h.push({ fn: t.body });
 				break;
-			case "call": C(t.name);
+			case "call": D(t.name);
 		}
 	}
-	let ae = () => {
-		let e = ot(t, o);
+	let ne = () => {
+		let e = Ce(t, o);
 		r.push(...e.warnings), p = e.preamble;
 		let i = new Map(e.entries.map((e) => [e.key.toLowerCase(), e])), a = [], u = /* @__PURE__ */ new Set(), d = (e) => {
 			let t = e.key.toLowerCase();
@@ -2489,17 +1100,17 @@ function Lt({ bst: e, bib: t, citations: n }) {
 			a.set(e.name, e.body);
 			break;
 		case "read":
-			ae();
+			ne();
 			break;
 		case "execute":
-			m = null, C(e.name);
+			m = null, D(e.name);
 			break;
 		case "iterate":
-			for (let t of f) m = t, C(e.name);
+			for (let t of f) m = t, D(e.name);
 			m = null;
 			break;
 		case "reverse":
-			for (let t of [...f].reverse()) m = t, C(e.name);
+			for (let t of [...f].reverse()) m = t, D(e.name);
 			m = null;
 			break;
 		case "sort": f = f.map((e, t) => ({
@@ -2516,67 +1127,8 @@ function Lt({ bst: e, bib: t, citations: n }) {
 	};
 }
 //#endregion
-//#region src/latex/ast/to-latex.ts
-var Rt = /^[A-Za-z@]+$/;
-function L(e) {
-	let t = "";
-	return e.forEach((n, r) => {
-		switch (n.kind) {
-			case "text":
-				t += n.value;
-				break;
-			case "space":
-				t += " ";
-				break;
-			case "parbreak":
-				t += "\n\n";
-				break;
-			case "comment": break;
-			case "special":
-				t += n.char;
-				break;
-			case "verb":
-				t += `\\verb${n.star ? "*" : ""}|${n.value}|`;
-				break;
-			case "verbatim":
-				t += `\\begin{${n.env}}${n.value}\\end{${n.env}}`;
-				break;
-			case "group":
-				t += `{${L(n.children)}}`;
-				break;
-			case "math":
-				t += n.delimiter === "\\(" ? `\\(${n.source}\\)` : n.delimiter === "\\[" ? `\\[${n.source}\\]` : `${n.delimiter}${n.source}${n.delimiter}`;
-				break;
-			case "environment":
-				t += `\\begin{${n.name}}${zt(n.args)}${L(n.children)}\\end{${n.name}}`;
-				break;
-			case "command": {
-				t += `\\${n.name}${n.star ? "*" : ""}${zt(n.args)}`;
-				let i = e[r + 1];
-				n.args.length === 0 && Rt.test(n.name) && i?.kind === "text" && /^[A-Za-z@]/.test(i.value) && (t += " ");
-			}
-		}
-	}), t;
-}
-function zt(e) {
-	return e.map((e) => e.optional ? `[${L(e.children)}]` : `{${L(e.children)}}`).join("");
-}
-function R(e) {
-	return e.map((e) => {
-		switch (e.kind) {
-			case "text": return e.value;
-			case "special": return e.char;
-			case "space":
-			case "parbreak": return " ";
-			case "group": return R(e.children);
-			case "command": return `\\${e.name}`;
-			default: return "";
-		}
-	}).join("");
-}
-//#endregion
 //#region src/render/natbib.ts
-var Bt = {
+var tt = {
 	chicago: [
 		"(",
 		")",
@@ -2738,7 +1290,7 @@ var Bt = {
 		","
 	]
 };
-function Vt(e, t) {
+function nt(e, t) {
 	let n = {
 		open: "(",
 		close: ")",
@@ -2774,10 +1326,10 @@ function Vt(e, t) {
 		colon: () => a.semicolon()
 	};
 	for (let e of Object.keys(a)) i.has(e) && a[e]();
-	let o = t !== void 0 && r ? Bt[t] : void 0;
+	let o = t !== void 0 && r ? tt[t] : void 0;
 	return o && ([n.open, n.close, n.sep] = o, n.numbers = o[3] === "n", [n.aysep, n.yrsep] = [o[4], o[5]]), n;
 }
-function Ht(e, t, n) {
+function rt(e, t, n) {
 	let r = () => ({
 		key: t,
 		number: n,
@@ -2811,8 +1363,8 @@ function Ht(e, t, n) {
 		text: e
 	};
 }
-var Ut = "\\textbf{?}", Wt = "\\textbf{(author?)}", Gt = "\\textbf{(year?)}";
-function Kt(e) {
+var it = "\\textbf{?}", at = "\\textbf{(author?)}", ot = "\\textbf{(year?)}";
+function st(e) {
 	let t = /^(.*)\{\\natexlab\{([^{}]*)\}\}$/.exec(e);
 	return t ? {
 		base: t[1],
@@ -2822,10 +1374,10 @@ function Kt(e) {
 		suffix: null
 	};
 }
-function qt(e) {
+function ct(e) {
 	return e.replace(/[A-Za-z]/, (e) => e.toUpperCase());
 }
-function Jt(e, t, n, r) {
+function lt(e, t, n, r) {
 	let i = [], a = e.keys.map((e) => {
 		let n = t.get(e.toLowerCase());
 		return n || i.push(e), n;
@@ -2833,20 +1385,20 @@ function Jt(e, t, n, r) {
 		latex: e,
 		undefinedKeys: i
 	});
-	if (n === "classic") return l(`[${c(a.map((e) => e ? e.text : Ut).join(", "))}]`);
+	if (n === "classic") return l(`[${c(a.map((e) => e ? e.text : it).join(", "))}]`);
 	let u = `${r.sep} `, d = e.command.toLowerCase(), f = e.command.startsWith("C"), p = (t, n) => {
-		if (t.numeric) return Wt;
+		if (t.numeric) return at;
 		let r = e.star || d === "citefullauthor" ? t.long : t.short;
-		return f && n ? qt(r) : r;
-	}, m = (e) => e.numeric ? Gt : e.year, { open: h, close: g } = r;
+		return f && n ? ct(r) : r;
+	}, m = (e) => e.numeric ? ot : e.year, { open: h, close: g } = r;
 	if (r.numbers) {
-		let e = (e) => e.numeric ? e.short : String(e.number), t = a.map((t) => t ? e(t) : Ut).join(u);
+		let e = (e) => e.numeric ? e.short : String(e.number), t = a.map((t) => t ? e(t) : it).join(u);
 		switch (d) {
 			case "citenum": return l(t);
 			case "citealp": return l(c(t));
 			case "citet":
 			case "citealt": return l(a.map((t, n) => {
-				if (!t) return Ut;
+				if (!t) return it;
 				let r = n === a.length - 1 && s ? `${e(t)}, ${s}` : e(t);
 				return d === "citet" ? `${p(t, n === 0)} ${h}${r}${g}` : `${p(t, n === 0)} ${r}`;
 			}).join(u));
@@ -2863,20 +1415,20 @@ function Jt(e, t, n, r) {
 			} : null);
 			continue;
 		}
-		let n = Kt(t.label.year), i = Kt(e.year);
+		let n = st(t.label.year), i = st(e.year);
 		t.years += n.base === i.base && n.suffix !== null && i.suffix !== null ? `,${i.suffix}` : `${r.yrsep} ${e.year}`, t.label = {
 			...t.label,
 			year: e.year
 		};
 	}
-	let v = (e) => _.map((t, n) => t ? e(t, n) : Ut).join(u), ee = (e, t) => `${p(e.label, t === 0)}${r.aysep} ${e.years}`;
+	let v = (e) => _.map((t, n) => t ? e(t, n) : it).join(u), y = (e, t) => `${p(e.label, t === 0)}${r.aysep} ${e.years}`;
 	switch (d) {
 		case "citeauthor":
 		case "citefullauthor": return l(v((e, t) => p(e.label, t === 0)));
 		case "citeyear": return l(v((e) => e.years));
 		case "citeyearpar": return l(`${h}${c(v((e) => e.years))}${g}`);
-		case "citep": return l(`${h}${c(v(ee))}${g}`);
-		case "citealp": return l(c(v(ee)));
+		case "citep": return l(`${h}${c(v(y))}${g}`);
+		case "citealp": return l(c(v(y)));
 		case "citealt": return l(c(v((e, t) => `${p(e.label, t === 0)} ${e.years}`)));
 		default: {
 			let e = _.length - 1;
@@ -2889,56 +1441,65 @@ function Jt(e, t, n, r) {
 }
 //#endregion
 //#region src/render/bibliography.ts
-function Yt(e) {
-	return R(e.args.filter((e) => !e.optional).at(-1)?.children ?? []).split(",").map((e) => e.trim()).filter(Boolean);
+function ut(e) {
+	let t = e.args.filter((e) => !e.optional).at(-1);
+	return l(t?.children ?? []).split(",").map((e) => e.trim()).filter(Boolean);
 }
-function Xt(e, t) {
-	for (let n of e) if (t(n), n.kind === "command") for (let e of n.args) Xt(e.children, t);
+function dt(e, t) {
+	for (let n of e) if (t(n), n.kind === "command") for (let e of n.args) dt(e.children, t);
 	else if (n.kind === "group" || n.kind === "environment") {
-		if (n.kind === "environment") for (let e of n.args) Xt(e.children, t);
-		Xt(n.children, t);
+		if (n.kind === "environment") for (let e of n.args) dt(e.children, t);
+		dt(n.children, t);
 	}
 }
-function Zt(e) {
-	return e.style ? E(e.style.args.find((e) => !e.optional)?.children ?? []).trim() : void 0;
+function ft(e) {
+	return e.style ? i(e.style.args.find((e) => !e.optional)?.children ?? []).trim() : void 0;
 }
-function Qt(e) {
+function pt(e) {
 	let t = {
 		keys: [],
 		environments: []
 	}, n = /* @__PURE__ */ new Set();
-	return Xt(e, (e) => {
+	return dt(e, (e) => {
 		if (e.kind === "environment" && e.name === "thebibliography" && t.environments.push(e), e.kind === "command") {
-			if (g.has(e.name) || e.name === "nocite") for (let r of Yt(e)) n.has(r.toLowerCase()) || (n.add(r.toLowerCase()), t.keys.push(r));
+			if (v.has(e.name) || e.name === "nocite") for (let r of ut(e)) n.has(r.toLowerCase()) || (n.add(r.toLowerCase()), t.keys.push(r));
 			else e.name === "bibliographystyle" ? t.style ??= e : e.name === "bibliography" && (t.bibliography ??= e);
 		}
 	}), t;
 }
-function $t(e) {
-	return Me(e, "natbib");
+function mt(e) {
+	let t = u(e).root, n = t.children.find((e) => e.kind === "environment" && e.name === "document");
+	return pt(n ? n.children : t.children).keys;
 }
-function en(e) {
+function ht(e) {
+	let t = u(e).root, n = t.children.find((e) => e.kind === "environment" && e.name === "document");
+	return yt(pt(n ? n.children : t.children));
+}
+function gt(e) {
+	return m(e, "natbib");
+}
+function _t(e) {
 	let t = e.search(/\\begin\{thebibliography\}\{[^}]*\}/);
 	if (t === -1) return "";
 	let n = /^\\begin\{thebibliography\}\{[^}]*\}/.exec(e.slice(t))[0], r = e.slice(t + n.length), i = r.search(/\\bibitem\b/), a = i === -1 ? r.replace(/^[\s\S]*?(?=\\end\{thebibliography\})/, "") : r.slice(i);
 	return (n + "\n" + a).replace(/\\penalty0 ?/g, "");
 }
-function tn(e, t) {
-	let n = 0;
-	for (let r of e.children) {
-		if (r.kind !== "command" || r.name !== "bibitem") continue;
-		n++;
-		let e = r.args.find((e) => e.optional), i = R(r.args.find((e) => !e.optional)?.children ?? []).trim(), a = e ? L(e.children) : void 0;
-		t.has(i.toLowerCase()) || t.set(i.toLowerCase(), Ht(a, i, n));
+function vt(e, t) {
+	let r = 0;
+	for (let i of e.children) {
+		if (i.kind !== "command" || i.name !== "bibitem") continue;
+		r++;
+		let e = i.args.find((e) => e.optional), a = l(i.args.find((e) => !e.optional)?.children ?? []).trim(), o = e ? n(e.children) : void 0;
+		t.has(a.toLowerCase()) || t.set(a.toLowerCase(), rt(o, a, r));
 	}
 }
-function nn(e) {
-	return e.bibliography ? E(e.bibliography.args.find((e) => !e.optional)?.children ?? []).split(",").map((e) => e.trim().replace(/\.bib$/, "")).filter(Boolean) : [];
+function yt(e) {
+	return e.bibliography ? i(e.bibliography.args.find((e) => !e.optional)?.children ?? []).split(",").map((e) => e.trim().replace(/\.bib$/, "")).filter(Boolean) : [];
 }
-function rn(e, t, n, r) {
-	let i = e.toLowerCase(), a = nn(t);
+function bt(e, t, n, r) {
+	let i = e.toLowerCase(), a = yt(t);
 	for (let [o, s] of Object.entries(n)) {
-		let n = lt(s), c = n.readable.has(i), l = n.written.get(i);
+		let n = Ee(s), c = n.readable.has(i), l = n.written.get(i);
 		if (c || l !== void 0) {
 			if (!t.bibliography) return {
 				message: `Citation "${e}" is in ${o}.bib, but the document has no \\bibliography. Add \\bibliographystyle{plainnat} and \\bibliography{${o}} where the references should appear.`,
@@ -2970,7 +1531,7 @@ function rn(e, t, n, r) {
 				};
 			}
 			if (!c) {
-				let { warnings: t } = ot(s), n = s.slice(0, l).split("\n").length, r = t.find((e) => {
+				let { warnings: t } = Ce(s), n = s.slice(0, l).split("\n").length, r = t.find((e) => {
 					let t = /\(line (\d+)\)/.exec(e);
 					return t && Number(t[1]) >= n;
 				}) ?? t[0];
@@ -2980,54 +1541,54 @@ function rn(e, t, n, r) {
 	}
 	return { message: `Citation "${e}" is undefined: it is not in any .bib file in the references library.` };
 }
-var an = "plainnat";
-function on(e, t) {
-	let n = /* @__PURE__ */ new Map(), r = [], i = (e, t, n, i = "warning") => r.push({
+var xt = "plainnat";
+function St(e, t) {
+	let n = /* @__PURE__ */ new Map(), r = [], a = (e, t, n, i = "warning") => r.push({
 		range: e.range,
 		code: t,
 		message: n,
 		severity: i,
 		source: "ref"
-	}), a, o = e.bibliography;
-	if (o) {
-		let r = t.bstStyles ?? {}, s = Zt(e) ?? "";
-		e.style ? r[s] || i(e.style, "ref/unknown-bibliography-style", `The bibliography style "${s}" is not available; ${an} is used. Available: ${Object.keys(r).join(", ") || "none"}.`) : i(o, "ref/missing-bibliography-style", `\\bibliography needs a \\bibliographystyle; ${an} is used.`), r[s] || (s = an);
-		let c = E(o.args.find((e) => !e.optional)?.children ?? []).split(",").map((e) => e.trim().replace(/\.bib$/, "")).filter(Boolean), l = t.bibFiles ?? {}, u = [];
-		for (let e of c) l[e] === void 0 ? i(o, "ref/missing-bib-file", `${e}.bib is not in the references library: import it, or fix the name.`) : u.push(l[e]);
-		let d = u.join("\n");
-		if (r[s]) {
-			let { bbl: t, warnings: c } = Lt({
-				bst: r[s],
-				bib: d,
+	}), o, s = e.bibliography;
+	if (s) {
+		let r = t.bstStyles ?? {}, c = ft(e) ?? "";
+		e.style ? r[c] || a(e.style, "ref/unknown-bibliography-style", `The bibliography style "${c}" is not available; ${xt} is used. Available: ${Object.keys(r).join(", ") || "none"}.`) : a(s, "ref/missing-bibliography-style", `\\bibliography needs a \\bibliographystyle; ${xt} is used.`), r[c] || (c = xt);
+		let l = i(s.args.find((e) => !e.optional)?.children ?? []).split(",").map((e) => e.trim().replace(/\.bib$/, "")).filter(Boolean), d = t.bibFiles ?? {}, f = [];
+		for (let e of l) d[e] === void 0 ? a(s, "ref/missing-bib-file", `${e}.bib is not in the references library: import it, or fix the name.`) : f.push(d[e]);
+		let p = f.join("\n");
+		if (r[c]) {
+			let { bbl: t, warnings: i } = et({
+				bst: r[c],
+				bib: p,
 				citations: e.keys
 			});
-			for (let e of c) /didn't find a database entry/.test(e) || i(o, "ref/bibtex", `BibTeX: ${e}`, "info");
-			let l = T(en(t)).root.children.find((e) => e.kind === "environment" && e.name === "thebibliography");
-			l && (a = l, tn(l, n));
+			for (let e of i) /didn't find a database entry/.test(e) || a(s, "ref/bibtex", `BibTeX: ${e}`, "info");
+			let l = u(_t(t)).root.children.find((e) => e.kind === "environment" && e.name === "thebibliography");
+			l && (o = l, vt(l, n));
 		}
 	}
-	for (let t of e.environments) tn(t, n);
+	for (let t of e.environments) vt(t, n);
 	return {
-		environment: a,
+		environment: o,
 		labels: n,
 		diagnostics: r,
-		explain: (n) => rn(n, e, t.bibFiles ?? {}, t.endOfDocument)
+		explain: (n) => bt(n, e, t.bibFiles ?? {}, t.endOfDocument)
 	};
 }
 //#endregion
 //#region src/latex/math/mathml.ts
-var z = (e, t = {}, n = []) => ({
+var F = (e, t = {}, n = []) => ({
 	tag: e,
 	attrs: t,
 	children: n
-}), B = (e, t = {}) => z("mi", t, [e]), V = (e, t = {}) => z("mo", t, [e]), sn = /* @__PURE__ */ new Set([
+}), I = (e, t = {}) => F("mi", t, [e]), L = (e, t = {}) => F("mo", t, [e]), Ct = /* @__PURE__ */ new Set([
 	"(",
 	"[",
 	"{",
 	"⟨",
 	"⌊",
 	"⌈"
-]), cn = /* @__PURE__ */ new Set([
+]), wt = /* @__PURE__ */ new Set([
 	")",
 	"]",
 	"}",
@@ -3035,17 +1596,17 @@ var z = (e, t = {}, n = []) => ({
 	"⌋",
 	"⌉"
 ]);
-function ln(e) {
-	return sn.has(e) ? V(e, {
+function Tt(e) {
+	return Ct.has(e) ? L(e, {
 		form: "prefix",
 		stretchy: "false"
-	}) : cn.has(e) ? V(e, {
+	}) : wt.has(e) ? L(e, {
 		form: "postfix",
 		stretchy: "false"
-	}) : V(e);
+	}) : L(e);
 }
-var un = "⁡";
-function dn(e) {
+var Et = "⁡";
+function Dt(e) {
 	let t = [];
 	for (let n of e) n.kind !== "space" && n.kind !== "comment" && n.kind !== "parbreak" && (n.kind === "text" ? [...n.value].forEach((e, r) => t.push({
 		kind: "char",
@@ -3060,20 +1621,20 @@ function dn(e) {
 	}));
 	return t;
 }
-function H(e) {
+function R(e) {
 	return e.map((e) => {
 		switch (e.kind) {
 			case "text": return e.value;
 			case "space": return " ";
 			case "special": return e.char === "~" ? "\xA0" : e.char;
-			case "group": return H(e.children);
-			case "command": return e.args.length ? e.args.filter((e) => !e.optional).map((e) => H(e.children)).join("") : fn[e.name] ?? "";
+			case "group": return R(e.children);
+			case "command": return e.args.length ? e.args.filter((e) => !e.optional).map((e) => R(e.children)).join("") : Ot[e.name] ?? "";
 			case "math": return e.source;
 			default: return "";
 		}
 	}).join("");
 }
-var fn = {
+var Ot = {
 	"%": "%",
 	$: "$",
 	"&": "&",
@@ -3082,7 +1643,7 @@ var fn = {
 	"{": "{",
 	"}": "}",
 	" ": " "
-}, pn = class {
+}, kt = class {
 	diagnostics = [];
 	labels = [];
 	nonumber = !1;
@@ -3097,7 +1658,7 @@ var fn = {
 		});
 	}
 	list(e) {
-		return this.tokens(dn(e));
+		return this.tokens(Dt(e));
 	}
 	tokens(e) {
 		let t = {
@@ -3113,9 +1674,9 @@ var fn = {
 			if (r.kind === "node" && r.node.kind === "command") {
 				let i = r.node.name;
 				if (i === "right" && t) return n;
-				if (i === "displaystyle" || i === "textstyle") return e.i++, n.push(z("mstyle", { displaystyle: String(i === "displaystyle") }, this.sequence(e, t))), n;
+				if (i === "displaystyle" || i === "textstyle") return e.i++, n.push(F("mstyle", { displaystyle: String(i === "displaystyle") }, this.sequence(e, t))), n;
 			}
-			let i = r.kind === "node" && r.node.kind === "special" && (r.node.char === "^" || r.node.char === "_") ? { el: z("mrow") } : this.atom(e);
+			let i = r.kind === "node" && r.node.kind === "special" && (r.node.char === "^" || r.node.char === "_") ? { el: F("mrow") } : this.atom(e);
 			i && n.push(...this.scripts(e, i));
 		}
 		return n;
@@ -3133,13 +1694,13 @@ var fn = {
 			else break;
 		}
 		if (i) {
-			let e = V([
+			let e = L([
 				"′",
 				"″",
 				"‴",
 				"⁗"
 			][Math.min(i, 4) - 1]);
-			r = r ? z("mrow", {}, [e, r]) : e;
+			r = r ? F("mrow", {}, [e, r]) : e;
 		}
 		let a = t.el;
 		if (n || r) {
@@ -3154,17 +1715,17 @@ var fn = {
 				"msub",
 				"msup"
 			], c = t.limits ? { class: "limits" } : {};
-			a = n && r ? z(i, c, [
+			a = n && r ? F(i, c, [
 				a,
 				n,
 				r
-			]) : n ? z(t.limits ? o : e, c, [a, n]) : z(s, c, [a, r]);
+			]) : n ? F(t.limits ? o : e, c, [a, n]) : F(s, c, [a, r]);
 		}
-		return t.apply ? [a, V(un)] : [a];
+		return t.apply ? [a, L(Et)] : [a];
 	}
 	argument(e) {
 		let t = this.argumentNodes(e);
-		return U(this.list(t));
+		return z(this.list(t));
 	}
 	argumentNodes(e) {
 		let t = e.toks[e.i++];
@@ -3182,11 +1743,11 @@ var fn = {
 		if (t.kind === "char") return this.char(e, t);
 		let n = t.node;
 		switch (n.kind) {
-			case "group": return { el: yn(this.list(n.children)) };
-			case "special": return n.char === "~" ? { el: z("mspace", { width: "0.3333em" }) } : null;
+			case "group": return { el: Ft(this.list(n.children)) };
+			case "special": return n.char === "~" ? { el: F("mspace", { width: "0.3333em" }) } : null;
 			case "command": return this.command(e, n);
 			case "environment": return { el: this.environment(n) };
-			case "math": return { el: yn(this.list(n.children)) };
+			case "math": return { el: Ft(this.list(n.children)) };
 			default: return null;
 		}
 	}
@@ -3201,14 +1762,14 @@ var fn = {
 				else break;
 				e.i++;
 			}
-			return { el: z("mn", {}, [t]) };
+			return { el: F("mn", {}, [t]) };
 		}
-		return b[n] === void 0 ? { el: B(n) } : { el: ln(b[n]) };
+		return _[n] === void 0 ? { el: I(n) } : { el: Tt(_[n]) };
 	}
 	command(e, t) {
-		let n = t.name, r = t.nameRange ?? t.range, i = t.args.filter((e) => !e.optional), a = mn[n] ?? +!!w[n];
-		if (i.length > a) {
-			let n = i.slice(a).map((e) => ({
+		let n = t.name, i = t.nameRange ?? t.range, l = t.args.filter((e) => !e.optional), u = At[n] ?? +!!a[n];
+		if (l.length > u) {
+			let n = l.slice(u).map((e) => ({
 				kind: "node",
 				node: {
 					kind: "group",
@@ -3218,54 +1779,54 @@ var fn = {
 			}));
 			e.toks.splice(e.i, 0, ...n), t = {
 				...t,
-				args: t.args.filter((e) => e.optional || !i.slice(a).includes(e))
+				args: t.args.filter((e) => e.optional || !l.slice(u).includes(e))
 			};
 		}
 		switch (n) {
 			case "label": return this.labels.push({
-				key: H(this.arg(e, t, 0)).trim(),
+				key: R(this.arg(e, t, 0)).trim(),
 				range: t.range
 			}), null;
 			case "nonumber":
 			case "notag": return this.nonumber = !0, null;
 			case "tag":
-			case "tag*": return this.tag = H(this.arg(e, t, 0)).trim(), null;
+			case "tag*": return this.tag = R(this.arg(e, t, 0)).trim(), null;
 		}
-		if (x[n] !== void 0) {
-			let [e, t] = x[n];
-			return { el: B(e, t ? { mathvariant: "normal" } : {}) };
+		if (b[n] !== void 0) {
+			let [e, t] = b[n];
+			return { el: I(e, t ? { mathvariant: "normal" } : {}) };
 		}
-		if (te[n] !== void 0) return { el: ln(te[n]) };
-		if (b[`\\${n}`] !== void 0) return { el: ln(b[`\\${n}`]) };
-		if (ne[n] !== void 0) {
-			let [e, t] = ne[n];
+		if (d[n] !== void 0) return { el: Tt(d[n]) };
+		if (_[`\\${n}`] !== void 0) return { el: Tt(_[`\\${n}`]) };
+		if (p[n] !== void 0) {
+			let [e, t] = p[n];
 			return {
-				el: V(e),
+				el: L(e),
 				limits: t
 			};
 		}
-		if (re.has(n)) return {
-			el: B(n),
+		if (c.has(n)) return {
+			el: I(n),
 			apply: !0
 		};
-		if (S[n] !== void 0) return {
-			el: B(S[n]),
+		if (s[n] !== void 0) return {
+			el: I(s[n]),
 			limits: !0
 		};
-		if (ie[n] !== void 0) return { el: z("mspace", { width: ie[n] }) };
-		if (C[n.replace(/[lrm]$/, "")] !== void 0) {
-			let t = C[n.replace(/[lrm]$/, "")];
-			return { el: V(this.delimiter(e), {
+		if (r[n] !== void 0) return { el: F("mspace", { width: r[n] }) };
+		if (o[n.replace(/[lrm]$/, "")] !== void 0) {
+			let t = o[n.replace(/[lrm]$/, "")];
+			return { el: L(this.delimiter(e), {
 				minsize: t,
 				maxsize: t
 			}) };
 		}
-		if (w[n] !== void 0) {
-			let [r, i, a] = w[n], o = U(this.list(this.arg(e, t, 0))), s = V(r, i ? { stretchy: "true" } : {});
-			return a ? { el: z("munder", { accentunder: "true" }, [o, s]) } : { el: z("mover", { accent: "true" }, [o, s]) };
+		if (a[n] !== void 0) {
+			let [r, i, o] = a[n], s = z(this.list(this.arg(e, t, 0))), c = L(r, i ? { stretchy: "true" } : {});
+			return o ? { el: F("munder", { accentunder: "true" }, [s, c]) } : { el: F("mover", { accent: "true" }, [s, c]) };
 		}
 		switch (n) {
-			case "bmod": return { el: V("mod", {
+			case "bmod": return { el: L("mod", {
 				lspace: "0.2778em",
 				rspace: "0.2778em"
 			}) };
@@ -3273,23 +1834,23 @@ var fn = {
 			case "dfrac":
 			case "tfrac":
 			case "cfrac": {
-				let r = z("mfrac", {}, [U(this.list(this.arg(e, t, 0))), U(this.list(this.arg(e, t, 1)))]);
-				return { el: n === "dfrac" || n === "cfrac" ? z("mstyle", { displaystyle: "true" }, [r]) : n === "tfrac" ? z("mstyle", { displaystyle: "false" }, [r]) : r };
+				let r = F("mfrac", {}, [z(this.list(this.arg(e, t, 0))), z(this.list(this.arg(e, t, 1)))]);
+				return { el: n === "dfrac" || n === "cfrac" ? F("mstyle", { displaystyle: "true" }, [r]) : n === "tfrac" ? F("mstyle", { displaystyle: "false" }, [r]) : r };
 			}
 			case "binom":
 			case "dbinom":
-			case "tbinom": return { el: z("mrow", {}, [
-				V("("),
-				z("mfrac", { linethickness: "0" }, [U(this.list(this.arg(e, t, 0))), U(this.list(this.arg(e, t, 1)))]),
-				V(")")
+			case "tbinom": return { el: F("mrow", {}, [
+				L("("),
+				F("mfrac", { linethickness: "0" }, [z(this.list(this.arg(e, t, 0))), z(this.list(this.arg(e, t, 1)))]),
+				L(")")
 			]) };
 			case "sqrt": {
-				let n = t.args.find((e) => e.optional), r = U(this.list(this.arg(e, t, 0)));
-				return { el: n ? z("mroot", {}, [r, U(this.list(n.children))]) : z("msqrt", {}, r.tag === "mrow" ? r.children : [r]) };
+				let n = t.args.find((e) => e.optional), r = z(this.list(this.arg(e, t, 0)));
+				return { el: n ? F("mroot", {}, [r, z(this.list(n.children))]) : F("msqrt", {}, r.tag === "mrow" ? r.children : [r]) };
 			}
 			case "left": return { el: this.fenced(e) };
-			case "middle": return { el: V(this.delimiter(e), { stretchy: "true" }) };
-			case "right": return { el: V(this.delimiter(e)) };
+			case "middle": return { el: L(this.delimiter(e), { stretchy: "true" }) };
+			case "right": return { el: L(this.delimiter(e)) };
 			case "text":
 			case "textrm":
 			case "textnormal":
@@ -3298,13 +1859,13 @@ var fn = {
 			case "textsf":
 			case "texttt":
 			case "mbox":
-			case "hbox": return { el: z("mtext", {}, [H(this.arg(e, t, 0)).replace(/ /g, "\xA0")]) };
+			case "hbox": return { el: F("mtext", {}, [R(this.arg(e, t, 0)).replace(/ /g, "\xA0")]) };
 			case "operatorname": return {
-				el: B(H(this.arg(e, t, 0)).trim()),
+				el: I(R(this.arg(e, t, 0)).trim()),
 				apply: !0
 			};
 			case "mathrm":
-			case "mathup": return { el: yn(this.upright(this.arg(e, t, 0))) };
+			case "mathup": return { el: Ft(this.upright(this.arg(e, t, 0))) };
 			case "mathbf":
 			case "mathit":
 			case "mathbb":
@@ -3314,37 +1875,37 @@ var fn = {
 			case "mathsf":
 			case "mathtt":
 			case "boldsymbol":
-			case "bm": return { el: yn(this.list(this.arg(e, t, 0)).map((e) => vn(e, gn[n]))) };
+			case "bm": return { el: Ft(this.list(this.arg(e, t, 0)).map((e) => Pt(e, Mt[n]))) };
 			case "overset":
 			case "stackrel":
 			case "underset": {
-				let r = U(this.list(this.arg(e, t, 0))), i = U(this.list(this.arg(e, t, 1)));
-				return { el: z(n === "underset" ? "munder" : "mover", {}, [i, r]) };
+				let r = z(this.list(this.arg(e, t, 0))), i = z(this.list(this.arg(e, t, 1)));
+				return { el: F(n === "underset" ? "munder" : "mover", {}, [i, r]) };
 			}
 			case "overbrace":
 			case "underbrace": return {
-				el: z(n === "overbrace" ? "mover" : "munder", {}, [U(this.list(this.arg(e, t, 0))), V(n === "overbrace" ? "⏞" : "⏟", { stretchy: "true" })]),
+				el: F(n === "overbrace" ? "mover" : "munder", {}, [z(this.list(this.arg(e, t, 0))), L(n === "overbrace" ? "⏞" : "⏟", { stretchy: "true" })]),
 				limits: !0
 			};
 			case "not": {
 				let t = this.atom(e)?.el.children[0];
-				return typeof t == "string" ? { el: V(hn[t] ?? `${t}̸`) } : { el: V("/") };
+				return typeof t == "string" ? { el: L(jt[t] ?? `${t}̸`) } : { el: L("/") };
 			}
 		}
-		return this.warn(r, `\\${n} is not supported in math by the emulator.`), { el: z("merror", {}, [z("mtext", {}, [`\\${n}`])]) };
+		return this.warn(i, `\\${n} is not supported in math by the emulator.`), { el: F("merror", {}, [F("mtext", {}, [`\\${n}`])]) };
 	}
 	delimiter(e) {
 		let t = e.toks[e.i++];
-		return t ? t.kind === "char" ? t.c === "." ? "" : b[t.c] ?? t.c : t.node.kind === "command" ? te[t.node.name] ?? fn[t.node.name] ?? "" : "" : "";
+		return t ? t.kind === "char" ? t.c === "." ? "" : _[t.c] ?? t.c : t.node.kind === "command" ? d[t.node.name] ?? Ot[t.node.name] ?? "" : "" : "";
 	}
 	fenced(e) {
 		let t = this.delimiter(e), n = this.sequence(e, !0), r = "", i = e.toks[e.i];
 		i?.kind === "node" && i.node.kind === "command" && i.node.name === "right" && (e.i++, r = this.delimiter(e));
-		let a = (e) => V(e, {
+		let a = (e) => L(e, {
 			fence: "true",
 			stretchy: "true"
 		});
-		return z("mrow", {}, [
+		return F("mrow", {}, [
 			...t ? [a(t)] : [],
 			...n,
 			...r ? [a(r)] : []
@@ -3354,20 +1915,20 @@ var fn = {
 		let t = [];
 		for (let n of this.list(e)) {
 			let e = t.at(-1);
-			_n(n) && e && typeof e != "string" && e.tag === "mi" && e.attrs.joinable ? e.children[0] += n.children[0] : _n(n) ? t.push(B(n.children[0], { joinable: "yes" })) : t.push(n);
+			Nt(n) && e && typeof e != "string" && e.tag === "mi" && e.attrs.joinable ? e.children[0] += n.children[0] : Nt(n) ? t.push(I(n.children[0], { joinable: "yes" })) : t.push(n);
 		}
 		for (let e of t) typeof e != "string" && e.attrs.joinable && (delete e.attrs.joinable, e.children[0].length === 1 && (e.attrs.mathvariant = "normal"));
 		return t;
 	}
 	environment(e) {
-		let t = e.children, n = e.args.find((e) => !e.optional)?.children;
-		if (e.name === "array" && !n) {
-			let e = t.findIndex((e) => e.kind !== "space" && e.kind !== "comment");
-			t[e]?.kind === "group" && (n = t[e].children, t = t.slice(e + 1));
+		let n = e.children, r = e.args.find((e) => !e.optional)?.children;
+		if (e.name === "array" && !r) {
+			let e = n.findIndex((e) => e.kind !== "space" && e.kind !== "comment");
+			n[e]?.kind === "group" && (r = n[e].children, n = n.slice(e + 1));
 		}
-		let r = xn(t);
-		for (let e of r) this.labels.push(...e.labels), e.tag !== void 0 && (this.tag = e.tag);
-		let i = e.name === "cases" ? ["left", "left"] : e.name === "array" && n ? [...H(n)].filter((e) => "lcr".includes(e)).map((e) => ({
+		let i = Lt(n);
+		for (let e of i) this.labels.push(...e.labels), e.tag !== void 0 && (this.tag = e.tag);
+		let a = e.name === "cases" ? ["left", "left"] : e.name === "array" && r ? [...R(r)].filter((e) => "lcr".includes(e)).map((e) => ({
 			l: "left",
 			c: "center",
 			r: "right"
@@ -3375,19 +1936,19 @@ var fn = {
 			"aligned",
 			"split",
 			"alignedat"
-		].includes(e.name) ? ["right", "left"] : null, a = {};
-		if (i) {
-			let e = Math.max(...r.map((e) => e.cells.length), 1);
-			a.columnalign = Array.from({ length: e }, (e, t) => i[t % i.length]).join(" ");
+		].includes(e.name) ? ["right", "left"] : null, o = {};
+		if (a) {
+			let e = Math.max(...i.map((e) => e.cells.length), 1);
+			o.columnalign = Array.from({ length: e }, (e, t) => a[t % a.length]).join(" ");
 		}
 		[
 			"aligned",
 			"split",
 			"alignedat",
 			"gathered"
-		].includes(e.name) && (a.displaystyle = "true");
-		let o = z("mtable", a, r.map((e) => z("mtr", {}, e.cells.map((e) => z("mtd", {}, this.list(e)))))), s = ae[e.name];
-		if (!s) return [
+		].includes(e.name) && (o.displaystyle = "true");
+		let s = F("mtable", o, i.map((e) => F("mtr", {}, e.cells.map((e) => F("mtd", {}, this.list(e)))))), c = t[e.name];
+		if (!c) return [
 			"matrix",
 			"smallmatrix",
 			"array",
@@ -3395,15 +1956,15 @@ var fn = {
 			"split",
 			"alignedat",
 			"gathered"
-		].includes(e.name) || this.warn(e.range, `The ${e.name} environment is not supported in math by the emulator.`), o;
-		let [c, l] = s;
-		return z("mrow", {}, [
-			...c ? [V(c)] : [],
-			o,
-			...l ? [V(l)] : []
+		].includes(e.name) || this.warn(e.range, `The ${e.name} environment is not supported in math by the emulator.`), s;
+		let [l, u] = c;
+		return F("mrow", {}, [
+			...l ? [L(l)] : [],
+			s,
+			...u ? [L(u)] : []
 		]);
 	}
-}, mn = {
+}, At = {
 	frac: 2,
 	dfrac: 2,
 	tfrac: 2,
@@ -3442,7 +2003,7 @@ var fn = {
 	label: 1,
 	tag: 1,
 	"tag*": 1
-}, hn = {
+}, jt = {
 	"=": "≠",
 	"∈": "∉",
 	"≤": "≰",
@@ -3452,7 +2013,7 @@ var fn = {
 	"≡": "≢",
 	"∼": "≁",
 	"≈": "≉"
-}, gn = {
+}, Mt = {
 	mathbf: "bold",
 	mathit: "italic",
 	mathbb: "double-struck",
@@ -3464,23 +2025,23 @@ var fn = {
 	boldsymbol: "bold-italic",
 	bm: "bold-italic"
 };
-function _n(e) {
+function Nt(e) {
 	return typeof e != "string" && e.tag === "mi" && typeof e.children[0] == "string" && /^[A-Za-z]$/.test(e.children[0]);
 }
-function vn(e, t) {
+function Pt(e, t) {
 	if (typeof e == "string") return e;
 	if ((e.tag === "mi" || e.tag === "mn") && typeof e.children[0] == "string") {
-		let n = [...e.children[0]].map((e) => ce(e, t)).join(""), r = { ...e.attrs };
-		return delete r.mathvariant, z(e.tag, r, [n]);
+		let n = [...e.children[0]].map((e) => y(e, t)).join(""), r = { ...e.attrs };
+		return delete r.mathvariant, F(e.tag, r, [n]);
 	}
-	return z(e.tag, e.attrs, e.children.map((e) => vn(e, t)));
+	return F(e.tag, e.attrs, e.children.map((e) => Pt(e, t)));
 }
-function U(e) {
-	return e.length === 1 && typeof e[0] != "string" ? e[0] : z("mrow", {}, e);
+function z(e) {
+	return e.length === 1 && typeof e[0] != "string" ? e[0] : F("mrow", {}, e);
 }
-var yn = U;
-function bn(e, { display: t }) {
-	let n = new pn(), r = n.list(e), [i] = r;
+var Ft = z;
+function It(e, { display: t }) {
+	let n = new kt(), r = n.list(e), [i] = r;
 	return r.length === 1 && typeof i != "string" && i.tag === "mo" && Object.keys(i.attrs).length === 0 && (r[0] = {
 		...i,
 		attrs: {
@@ -3488,14 +2049,14 @@ function bn(e, { display: t }) {
 			rspace: "0"
 		}
 	}), {
-		math: z("math", t ? { displaystyle: "true" } : {}, r),
+		math: F("math", t ? { displaystyle: "true" } : {}, r),
 		diagnostics: n.diagnostics,
 		labels: n.labels,
 		nonumber: n.nonumber,
 		tag: n.tag
 	};
 }
-function xn(e) {
+function Lt(e) {
 	let t = [], n = {
 		cells: [[]],
 		labels: [],
@@ -3514,7 +2075,7 @@ function xn(e) {
 			}
 			if (r.name === "label") {
 				n.labels.push({
-					key: H(r.args.find((e) => !e.optional)?.children ?? []).trim(),
+					key: R(r.args.find((e) => !e.optional)?.children ?? []).trim(),
 					range: r.range
 				});
 				continue;
@@ -3524,7 +2085,7 @@ function xn(e) {
 				continue;
 			}
 			if (r.name === "tag" || r.name === "tag*") {
-				n.numbered = !1, n.tag = H(r.args.find((e) => !e.optional)?.children ?? []).trim();
+				n.numbered = !1, n.tag = R(r.args.find((e) => !e.optional)?.children ?? []).trim();
 				continue;
 			}
 		}
@@ -3534,7 +2095,7 @@ function xn(e) {
 }
 //#endregion
 //#region src/render/lengths.ts
-var Sn = {
+var Rt = {
 	pt: 72 / 72.27,
 	bp: 1,
 	in: 72,
@@ -3544,24 +2105,24 @@ var Sn = {
 	dd: 1238 / 1157 * 72 / 72.27,
 	cc: 12.792133216944668,
 	sp: 72 / 72.27 / 65536
-}, Cn = /* @__PURE__ */ new Set([
+}, zt = /* @__PURE__ */ new Set([
 	"textwidth",
 	"linewidth",
 	"columnwidth",
 	"hsize"
 ]);
-function wn(e, t) {
+function Bt(e, t) {
 	let n = /^\s*([-+]?(?:\d+\.?\d*|\.\d+)?)\s*(?:([a-z]{2})|\\([a-z]+))\s*$/i.exec(e);
 	if (!n) return null;
 	let r = n[1] === "" || n[1] === "+" ? 1 : n[1] === "-" ? -1 : Number(n[1]);
-	if (n[3] !== void 0) return Cn.has(n[3]) ? r * t.textwidth : null;
+	if (n[3] !== void 0) return zt.has(n[3]) ? r * t.textwidth : null;
 	if (n[1] === "") return null;
 	let i = n[2].toLowerCase();
-	return i === "em" ? r * t.em : i === "ex" ? r * t.ex : Sn[i] === void 0 ? null : r * Sn[i];
+	return i === "em" ? r * t.em : i === "ex" ? r * t.ex : Rt[i] === void 0 ? null : r * Rt[i];
 }
 //#endregion
 //#region src/render/tabular.ts
-function Tn(e) {
+function Vt(e) {
 	let t = [];
 	for (let n of e) {
 		if (n.kind === "text") for (let e of n.value) /\s/.test(e) || t.push({
@@ -3581,70 +2142,70 @@ function Tn(e) {
 	}
 	return t;
 }
-function En(e, t) {
-	let n = [], r = [], i = Tn(e), a = () => {
-		let e = n.at(-1);
+function Ht(e, t) {
+	let r = [], i = [], a = Vt(e), o = () => {
+		let e = r.at(-1);
 		return e?.kind === "cell" ? e : null;
-	}, o = !1, s = (e) => {
+	}, s = !1, c = (e) => {
 		let t = [];
 		for (let n = 0; n < e.length; n++) {
 			let r = e[n], i = e[n + 1], a = e[n + 2];
 			if (r.kind === "char" && r.c === "*" && i?.kind === "group" && a?.kind === "group") {
-				let e = Number(R(i.nodes).trim()) || 0;
-				for (let n = 0; n < e; n++) t.push(...s(Tn(a.nodes)));
+				let e = Number(l(i.nodes).trim()) || 0;
+				for (let n = 0; n < e; n++) t.push(...c(Vt(a.nodes)));
 				n += 2;
 			} else t.push(r);
 		}
 		return t;
-	}, c = s(i);
-	for (let e = 0; e < c.length; e++) {
-		let i = c[e];
-		if (i.kind === "group") continue;
-		let s = i.c;
-		if (s === "l" || s === "c" || s === "r") n.push({
+	}, u = c(a);
+	for (let e = 0; e < u.length; e++) {
+		let a = u[e];
+		if (a.kind === "group") continue;
+		let c = a.c;
+		if (c === "l" || c === "c" || c === "r") r.push({
 			kind: "cell",
-			align: s,
-			padLeft: !o,
+			align: c,
+			padLeft: !s,
 			padRight: !0
-		}), o = !1;
-		else if (s === "p" || s === "m" || s === "b") {
-			let r = c[e + 1]?.kind === "group" ? c[e + 1].nodes : null, i = r ? wn(L(r), t) : null;
-			r && e++, n.push({
+		}), s = !1;
+		else if (c === "p" || c === "m" || c === "b") {
+			let i = u[e + 1]?.kind === "group" ? u[e + 1].nodes : null, a = i ? Bt(n(i), t) : null;
+			i && e++, r.push({
 				kind: "cell",
 				align: "p",
-				...i === null ? {} : { width: i },
-				padLeft: !o,
+				...a === null ? {} : { width: a },
+				padLeft: !s,
 				padRight: !0
-			}), o = !1;
-		} else if (s === "|") n.at(-1)?.kind === "rule" && n.push({ kind: "gap" }), n.push({ kind: "rule" });
-		else if (s === "@" || s === "!") {
-			let t = c[e + 1]?.kind === "group" ? c[e + 1].nodes : [];
-			if (c[e + 1]?.kind === "group" && e++, s === "@") {
-				let e = a();
-				e && (e.padRight = !1), o = !0;
+			}), s = !1;
+		} else if (c === "|") r.at(-1)?.kind === "rule" && r.push({ kind: "gap" }), r.push({ kind: "rule" });
+		else if (c === "@" || c === "!") {
+			let t = u[e + 1]?.kind === "group" ? u[e + 1].nodes : [];
+			if (u[e + 1]?.kind === "group" && e++, c === "@") {
+				let e = o();
+				e && (e.padRight = !1), s = !0;
 			}
-			R(t).trim() && n.push({
+			l(t).trim() && r.push({
 				kind: "sep",
 				nodes: t
 			});
-		} else s === ">" || s === "<" ? (r.push(`${s}{…}`), c[e + 1]?.kind === "group" && e++) : r.push(s);
+		} else c === ">" || c === "<" ? (i.push(`${c}{…}`), u[e + 1]?.kind === "group" && e++) : i.push(c);
 	}
 	return {
-		columns: n,
-		problems: r
+		columns: r,
+		problems: i
 	};
 }
-var Dn = /* @__PURE__ */ new Set([
+var Ut = /* @__PURE__ */ new Set([
 	"hline",
 	"toprule",
 	"midrule",
 	"bottomrule"
-]), On = (e) => e.every((e) => e.kind === "space" || e.kind === "comment" || e.kind === "parbreak");
-function kn(e) {
+]), Wt = (e) => e.every((e) => e.kind === "space" || e.kind === "comment" || e.kind === "parbreak");
+function Gt(e) {
 	let t = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(e);
 	return t ? [Number(t[1]), Number(t[2] ?? t[1])] : null;
 }
-function An(e, t = {
+function Kt(e, t = {
 	textwidth: 0,
 	em: 0,
 	ex: 0
@@ -3652,7 +2213,7 @@ function An(e, t = {
 	let n = [], r = [{
 		nodes: [],
 		span: 1
-	}], i = () => r.length > 1 || !On(r[0].nodes), a = () => {
+	}], i = () => r.length > 1 || !Wt(r[0].nodes), a = () => {
 		i() && n.push({
 			kind: "cells",
 			cells: r
@@ -3673,7 +2234,7 @@ function An(e, t = {
 					a();
 					continue;
 				}
-				if (!i() && Dn.has(s.name)) {
+				if (!i() && Ut.has(s.name)) {
 					n.push({
 						kind: "rule",
 						rule: s.name
@@ -3681,16 +2242,16 @@ function An(e, t = {
 					continue;
 				}
 				if (!i() && (s.name === "cline" || s.name === "cmidrule")) {
-					let t = "", r = R(jn(s));
+					let t = "", r = l(qt(s));
 					if (s.name === "cmidrule") {
 						let n = o + 1;
 						for (; e[n]?.kind === "space";) n++;
 						let i = e[n];
 						if (i?.kind === "text" && /^\([lr{}0-9a-z.]*\)$/.test(i.value.trim())) for (t = i.value, n++; e[n]?.kind === "space";) n++;
 						let a = e[n];
-						!r && a?.kind === "group" && (r = R(a.children), o = n);
+						!r && a?.kind === "group" && (r = l(a.children), o = n);
 					}
-					let i = kn(r);
+					let i = Gt(r);
 					i && n.push({
 						kind: "partial",
 						rule: s.name,
@@ -3701,9 +2262,9 @@ function An(e, t = {
 					});
 					continue;
 				}
-				if (s.name === "multicolumn" && On(r.at(-1).nodes)) {
+				if (s.name === "multicolumn" && Wt(r.at(-1).nodes)) {
 					let e = s.args.filter((e) => !e.optional), n = r.at(-1);
-					n.span = Math.max(1, Number(R(e[0]?.children ?? []).trim()) || 1), n.columns = En(e[1]?.children ?? [], t).columns, n.nodes = e[2]?.children ?? [];
+					n.span = Math.max(1, Number(l(e[0]?.children ?? []).trim()) || 1), n.columns = Ht(e[1]?.children ?? [], t).columns, n.nodes = e[2]?.children ?? [];
 					continue;
 				}
 			}
@@ -3712,12 +2273,12 @@ function An(e, t = {
 	}
 	return a(), n;
 }
-function jn(e) {
+function qt(e) {
 	return e.args.filter((e) => !e.optional).at(-1)?.children ?? [];
 }
 //#endregion
 //#region src/latex/keyval.ts
-function Mn(e) {
+function Jt(e) {
 	let t = [], n = 0, r = "";
 	for (let i of e) i === "{" && n++, i === "}" && n--, i === "," && n === 0 ? (t.push(r), r = "") : r += i;
 	return t.push(r), t.map((e) => e.trim()).filter((e) => e !== "").map((e) => {
@@ -3729,10 +2290,10 @@ function Mn(e) {
 }
 //#endregion
 //#region src/render/graphics.ts
-var Nn = {
+var Yt = {
 	width: 72,
 	height: 54
-}, Pn = /* @__PURE__ */ new Set([
+}, Xt = /* @__PURE__ */ new Set([
 	"trim",
 	"clip",
 	"viewport",
@@ -3747,17 +2308,17 @@ var Nn = {
 	"pagebox",
 	"interpolate"
 ]);
-function Fn(e, t, n) {
+function Zt(e, t, n) {
 	let r = [], i = !1, a = e.some(([e]) => e === "keepaspectratio"), o = { ...t };
 	for (let [t, i] of e) {
 		if (t !== "natwidth" && t !== "natheight") continue;
-		let e = i === null ? null : wn(i, n);
+		let e = i === null ? null : Bt(i, n);
 		e === null ? r.push(`${t}=${i ?? ""}`) : o[t === "natwidth" ? "width" : "height"] = e;
 	}
 	let s = o.width !== void 0 && o.height !== void 0, c = s ? {
 		width: o.width,
 		height: o.height
-	} : { ...Nn }, l = 0, u = {}, d = () => {
+	} : { ...Yt }, l = 0, u = {}, d = () => {
 		let { width: e, height: t, scale: n } = u;
 		if (n !== void 0 && (c = {
 			width: c.width * n,
@@ -3785,7 +2346,7 @@ function Fn(e, t, n) {
 	for (let [t, a] of e) {
 		let e = a === null ? t : `${t}=${a}`;
 		if (t === "width" || t === "height" || t === "totalheight") {
-			let i = a === null ? null : wn(a, n);
+			let i = a === null ? null : Bt(a, n);
 			i === null ? r.push(e) : u[t === "width" ? "width" : "height"] = i;
 		} else if (t === "scale") {
 			let t = Number(a);
@@ -3800,7 +2361,7 @@ function Fn(e, t, n) {
 				width: c.height,
 				height: c.width
 			});
-		} else t === "draft" ? i = a !== "false" : t === "final" ? i = !1 : t !== "keepaspectratio" && t !== "natwidth" && t !== "natheight" && r.push(Pn.has(t) ? t : e);
+		} else t === "draft" ? i = a !== "false" : t === "final" ? i = !1 : t !== "keepaspectratio" && t !== "natwidth" && t !== "natheight" && r.push(Xt.has(t) ? t : e);
 	}
 	return d(), {
 		width: c.width,
@@ -3812,7 +2373,7 @@ function Fn(e, t, n) {
 }
 //#endregion
 //#region src/images/resolve.ts
-var In = [
+var Qt = [
 	".pdf",
 	".png",
 	".jpg",
@@ -3827,17 +2388,32 @@ var In = [
 	".JBIG2",
 	".JB2"
 ];
-function Ln(e, t, n = []) {
-	let r = new Set(t), i = e.trim().replace(/^(\.\/)+/, ""), a = ["", ...n.map((e) => e.replace(/^(\.\/)+/, "").replace(/([^/])$/, "$1/"))], o = In.some((e) => i.endsWith(e)) ? [""] : In;
+function $t(e, t, n = []) {
+	let r = new Set(t), i = e.trim().replace(/^(\.\/)+/, ""), a = ["", ...n.map((e) => e.replace(/^(\.\/)+/, "").replace(/([^/])$/, "$1/"))], o = Qt.some((e) => i.endsWith(e)) ? [""] : Qt;
 	for (let e of o) for (let t of a) {
 		let n = t + i + e;
 		if (r.has(n)) return n;
 	}
 	return null;
 }
+function en(e, t, n = []) {
+	let r = $t(e, t, n);
+	if (r !== null) {
+		let e = r.replace(/\.pdf$/i, ".svg");
+		return e !== r && t.includes(e) ? {
+			name: r,
+			drawn: e
+		} : { name: r };
+	}
+	let i = e.trim(), a = i.endsWith(".svg"), o = t.filter((e) => e.endsWith(".svg")), s = $t(i.replace(/\.(svg|png)$/, ""), o.map((e) => e.replace(/\.svg$/, ".pdf")), n);
+	return s === null || /\.pdf$/i.test(i) ? null : {
+		name: s.replace(/\.pdf$/, ".svg"),
+		...a ? { unreadable: a } : {}
+	};
+}
 //#endregion
 //#region src/images/header.ts
-var Rn = [
+var tn = [
 	137,
 	80,
 	78,
@@ -3847,11 +2423,11 @@ var Rn = [
 	26,
 	10
 ];
-function zn(e) {
-	return Rn.every((t, n) => e[n] === t) ? Un(e) : e[0] === 255 && e[1] === 216 ? Wn(e) : Hn(e, 0, 5) === "%PDF-" ? Gn(e) : null;
+function nn(e) {
+	return tn.every((t, n) => e[n] === t) ? on(e) : e[0] === 255 && e[1] === 216 ? sn(e) : B(e, 0, 5) === "%PDF-" ? cn(e) : null;
 }
-function Bn(e) {
-	return e.type === "pdf" ? e.widthBp !== void 0 && e.heightBp !== void 0 ? {
+function rn(e) {
+	return e.type === "pdf" || e.type === "svg" ? e.widthBp !== void 0 && e.heightBp !== void 0 ? {
 		width: e.widthBp,
 		height: e.heightBp
 	} : null : {
@@ -3859,30 +2435,30 @@ function Bn(e) {
 		height: e.heightPx * 72 / (e.dpiY ?? 72)
 	};
 }
-var Vn = (e) => new DataView(e.buffer, e.byteOffset, e.byteLength);
-function Hn(e, t, n) {
+var an = (e) => new DataView(e.buffer, e.byteOffset, e.byteLength);
+function B(e, t, n) {
 	return String.fromCharCode(...e.subarray(t, n));
 }
-function Un(e) {
-	if (e.length < 33 || Hn(e, 12, 16) !== "IHDR") return null;
-	let t = Vn(e), n = {
+function on(e) {
+	if (e.length < 33 || B(e, 12, 16) !== "IHDR") return null;
+	let t = an(e), n = {
 		type: "png",
 		widthPx: t.getUint32(16),
 		heightPx: t.getUint32(20)
 	};
 	for (let r = 8; r + 8 <= e.length;) {
-		let i = t.getUint32(r), a = Hn(e, r + 4, r + 8);
+		let i = t.getUint32(r), a = B(e, r + 4, r + 8);
 		if (a === "IDAT" || a === "IEND") break;
 		a === "pHYs" && r + 17 <= e.length && e[r + 16] === 1 && (n.dpiX = Math.round(t.getUint32(r + 8) * .0254), n.dpiY = Math.round(t.getUint32(r + 12) * .0254)), r += 12 + i;
 	}
 	return n;
 }
-function Wn(e) {
-	let t = Vn(e), n, r;
+function sn(e) {
+	let t = an(e), n, r;
 	for (let i = 2; i + 4 <= e.length;) {
 		if (e[i] !== 255) return null;
 		let a = e[i + 1], o = t.getUint16(i + 2);
-		if (a === 224 && Hn(e, i + 4, i + 9) === "JFIF\0") {
+		if (a === 224 && B(e, i + 4, i + 9) === "JFIF\0") {
 			let a = e[i + 11], o = a === 1 ? 1 : a === 2 ? 2.54 : 0;
 			o && (n = Math.round(t.getUint16(i + 12) * o), r = Math.round(t.getUint16(i + 14) * o));
 		}
@@ -3899,8 +2475,8 @@ function Wn(e) {
 	}
 	return null;
 }
-function Gn(e) {
-	let t = Hn(e, 0, Math.min(e.length, 1 << 20)), n = (e) => {
+function cn(e) {
+	let t = B(e, 0, Math.min(e.length, 1 << 20)), n = (e) => {
 		let n = RegExp(`/${e}\\s*\\[\\s*(-?[\\d.]+)\\s+(-?[\\d.]+)\\s+(-?[\\d.]+)\\s+(-?[\\d.]+)\\s*\\]`).exec(t);
 		if (!n) return null;
 		let [r, i, a, o] = n.slice(1).map(Number);
@@ -3916,24 +2492,24 @@ function Gn(e) {
 }
 //#endregion
 //#region src/latex/listings/language-types.ts
-var Kn = {
+var ln = {
 	c: "ansi",
 	"c++": "iso",
 	tex: "plain",
 	fortran: "95"
-}, qn = {
+}, un = {
 	ttfamily: "tt",
 	rmfamily: "rm",
 	sffamily: "sf"
-}, Jn = {
+}, dn = {
 	bfseries: "bf",
 	mdseries: "md"
-}, Yn = {
+}, fn = {
 	itshape: "it",
 	slshape: "sl",
 	scshape: "sc",
 	upshape: "up"
-}, Xn = /* @__PURE__ */ new Set([
+}, pn = /* @__PURE__ */ new Set([
 	"tiny",
 	"scriptsize",
 	"footnotesize",
@@ -3945,19 +2521,19 @@ var Kn = {
 	"huge",
 	"Huge"
 ]);
-function Zn(e) {
+function mn(e) {
 	let t = { unsupported: [] };
 	for (let n of e.matchAll(/\\([A-Za-z]+)/g)) {
 		let e = n[1];
-		e in qn ? t.family = qn[e] : e in Jn ? t.series = Jn[e] : e in Yn ? t.shape = Yn[e] : Xn.has(e) ? t.size = e : e !== "normalfont" && t.unsupported.push(`\\${e}`);
+		e in un ? t.family = un[e] : e in dn ? t.series = dn[e] : e in fn ? t.shape = fn[e] : pn.has(e) ? t.size = e : e !== "normalfont" && t.unsupported.push(`\\${e}`);
 	}
 	return t;
 }
-function Qn(e) {
-	let t = e.trim().replace(/^\{(.*)\}$/, "$1").trim(), n = /^(?:\[([^\]]*)\])?\s*(.+)$/.exec(t), r = n[2].trim().toLowerCase(), i = (n[1]?.trim() || Kn[r] || "").toLowerCase();
+function hn(e) {
+	let t = e.trim().replace(/^\{(.*)\}$/, "$1").trim(), n = /^(?:\[([^\]]*)\])?\s*(.+)$/.exec(t), r = n[2].trim().toLowerCase(), i = (n[1]?.trim() || ln[r] || "").toLowerCase();
 	return i ? `[${i}]${r}` : r;
 }
-var $n = {
+var gn = {
 	language: null,
 	basicstyle: { unsupported: [] },
 	keywordstyle: [{
@@ -3989,37 +2565,37 @@ var $n = {
 	xleftmargin: "0pt",
 	xrightmargin: "0pt",
 	problems: []
-}, W = (e) => e.trim().replace(/^\{([\s\S]*)\}$/, "$1"), er = /* @__PURE__ */ new Set([
+}, V = (e) => e.trim().replace(/^\{([\s\S]*)\}$/, "$1"), _n = /* @__PURE__ */ new Set([
 	"none",
 	"single",
 	"lines",
 	"topline",
 	"bottomline",
 	"leftline"
-]), tr = /* @__PURE__ */ new Set([
+]), vn = /* @__PURE__ */ new Set([
 	"fixed",
 	"flexible",
 	"fullflexible",
 	"spaceflexible"
 ]);
-function nr(e, t, n, r = 0) {
+function yn(e, t, n, r = 0) {
 	let i = {
 		...e,
 		keywordstyle: [...e.keywordstyle],
 		problems: r === 0 ? [] : e.problems
 	}, a = (e) => i.problems.push(e), o = (e, t) => {
-		let n = Zn(t);
+		let n = mn(t);
 		return n.unsupported.length && a(`${e}: ${n.unsupported.join(", ")}`), n;
 	};
-	for (let [e, s] of Mn(t)) {
+	for (let [e, s] of Jt(t)) {
 		let t = s ?? "", c = () => a(`${e}=${t}`);
 		switch (e) {
 			case "language":
-				i.language = Qn(t), i.languageName = W(t).trim();
+				i.language = hn(t), i.languageName = V(t).trim();
 				break;
 			case "style": {
 				let e = n.get(t.trim());
-				e === void 0 || r > 8 ? c() : i = nr(i, e, n, r + 1);
+				e === void 0 || r > 8 ? c() : i = yn(i, e, n, r + 1);
 				break;
 			}
 			case "basicstyle":
@@ -4045,7 +2621,7 @@ function nr(e, t, n, r = 0) {
 			case "framerule":
 			case "xleftmargin":
 			case "xrightmargin":
-				i[e] = W(t);
+				i[e] = V(t);
 				break;
 			case "stepnumber":
 			case "tabsize": {
@@ -4059,18 +2635,18 @@ function nr(e, t, n, r = 0) {
 				break;
 			}
 			case "frame":
-				er.has(t) ? i.frame = t : c();
+				_n.has(t) ? i.frame = t : c();
 				break;
 			case "columns": {
 				let e = /^(?:\[([clr])\])?(\w+)$/.exec(t.trim());
-				e && tr.has(e[2]) ? (i.columns = e[2], e[1] && (i.align = e[1])) : c();
+				e && vn.has(e[2]) ? (i.columns = e[2], e[1] && (i.align = e[1])) : c();
 				break;
 			}
 			case "flexiblecolumns":
 				i.columns = t === "false" ? "fixed" : "flexible";
 				break;
 			case "basewidth": {
-				let e = W(t).split(",").map((e) => /^\s*([\d.]+)em\s*$/.exec(e)?.[1]);
+				let e = V(t).split(",").map((e) => /^\s*([\d.]+)em\s*$/.exec(e)?.[1]);
 				e[0] === void 0 ? c() : (i.basewidth = Number(e[0]), i.basewidthFlexible = Number(e[1] ?? e[0]));
 				break;
 			}
@@ -4079,14 +2655,14 @@ function nr(e, t, n, r = 0) {
 				break;
 			case "caption": {
 				let e = t.trim(), n = /^\[[^\]]*\]\s*\{([\s\S]*)\}$/.exec(e);
-				i.caption = n ? n[1] : W(e), i.title = void 0;
+				i.caption = n ? n[1] : V(e), i.title = void 0;
 				break;
 			}
 			case "title":
-				i.title = W(t), i.caption = void 0;
+				i.title = V(t), i.caption = void 0;
 				break;
 			case "label":
-				i.label = W(t).trim();
+				i.label = V(t).trim();
 				break;
 			case "captionpos":
 				t === "t" || t === "b" ? i.captionpos = t : c();
@@ -4101,18 +2677,18 @@ function nr(e, t, n, r = 0) {
 	}
 	return i;
 }
-var rr = /[A-Za-z@$_]/, ir = /[0-9]/, ar = /* @__PURE__ */ new Set([
+var bn = /[A-Za-z@$_]/, xn = /[0-9]/, Sn = /* @__PURE__ */ new Set([
 	"b",
 	"d",
 	"bd",
 	"m"
 ]);
-function or(e, t) {
+function Cn(e, t) {
 	let n = "";
 	for (let r of e) n += r === "	" ? " ".repeat(t - n.length % t) : r;
 	return n;
 }
-function sr(e, t, n) {
+function wn(e, t, n) {
 	let r = e.replace(/\r\n?/g, "\n"), i = r.split("\n");
 	r.endsWith("\n") && i.pop();
 	let a = (e) => t?.sensitive ? e : e.toLowerCase(), o = /* @__PURE__ */ new Map();
@@ -4127,8 +2703,8 @@ function sr(e, t, n) {
 		d: e
 	}))].sort((e, t) => t.d.open.length - e.d.open.length), u = null;
 	return i.map((e) => {
-		let r = or(e, n.tabsize);
-		u && (u.d.kind === "l" || u.type === "string" && ar.has(u.d.kind)) && (u = null);
+		let r = Cn(e, n.tabsize);
+		u && (u.d.kind === "l" || u.type === "string" && Sn.has(u.d.kind)) && (u = null);
 		let i = [], d = (e, t) => {
 			let r = i.at(-1);
 			if (e === " ") {
@@ -4143,7 +2719,7 @@ function sr(e, t, n) {
 				});
 				return;
 			}
-			let a = rr.test(e) || ir.test(e) && r?.kind === "letter" && r.style === t ? "letter" : "other";
+			let a = bn.test(e) || xn.test(e) && r?.kind === "letter" && r.style === t ? "letter" : "other";
 			r && r.kind === a && r.style === t ? r.text += e : i.push({
 				kind: a,
 				text: e,
@@ -4204,7 +2780,7 @@ function sr(e, t, n) {
 					style: t ? "texcs" : "identifier",
 					...t ? { keywordClass: t } : {}
 				}), m += 1 + e.length;
-			} else d(e, rr.test(e) || ir.test(e) && i.at(-1)?.kind === "letter" ? "identifier" : "plain"), m++;
+			} else d(e, bn.test(e) || xn.test(e) && i.at(-1)?.kind === "letter" ? "identifier" : "plain"), m++;
 		}
 		for (let e of i) if (e.kind === "letter" && e.style === "identifier" && !e.text.startsWith("\\")) {
 			let t = o.get(a(e.text));
@@ -4215,7 +2791,7 @@ function sr(e, t, n) {
 }
 //#endregion
 //#region src/latex/listings/cm-metrics.ts
-var G = {
+var H = {
 	rm: {
 		quad: 1,
 		space: .3333,
@@ -6874,14 +5450,14 @@ var G = {
 };
 //#endregion
 //#region src/render/listings.ts
-function cr(e, t) {
+function Tn(e, t) {
 	let n = e.family ?? t?.family ?? "rm";
-	if (n === "tt") return G.tt;
-	if (n === "sf") return G.sf;
+	if (n === "tt") return H.tt;
+	if (n === "sf") return H.sf;
 	let r = (e.series ?? t?.series) === "bf", i = e.shape ?? t?.shape;
-	return r ? G[i === "it" || i === "sl" ? "bfit" : "bf"] : G[i === "it" ? "it" : i === "sl" ? "sl" : "rm"];
+	return r ? H[i === "it" || i === "sl" ? "bfit" : "bf"] : H[i === "it" ? "it" : i === "sl" ? "sl" : "rm"];
 }
-var lr = {
+var En = {
 	"-": .7778,
 	"*": .5,
 	"<": .7778,
@@ -6891,15 +5467,15 @@ var lr = {
 	"}": .5,
 	"|": .2778
 };
-function ur(e, t) {
+function Dn(e, t) {
 	let n = 0;
 	for (let r of e) {
 		let e = r === "␣" ? 32 : r.charCodeAt(0);
-		n += t !== G.tt && lr[r] !== void 0 ? lr[r] : e >= 32 && e <= 126 ? t.widths[e - 32] : .5;
+		n += t !== H.tt && En[r] !== void 0 ? En[r] : e >= 32 && e <= 126 ? t.widths[e - 32] : .5;
 	}
 	return n;
 }
-var dr = {
+var On = {
 	"\"": "”",
 	"'": "’",
 	"`": "‘",
@@ -6908,19 +5484,19 @@ var dr = {
 	"^": "ˆ",
 	"~": "˜"
 };
-function fr(e) {
-	return e.replace(/["'`\-*^~]/g, (e) => dr[e]);
+function kn(e) {
+	return e.replace(/["'`\-*^~]/g, (e) => On[e]);
 }
-var pr = {
+var An = {
 	"'": "’",
 	"`": "‘"
 };
-function mr(e, t) {
+function U(e, t) {
 	let n = e.family ?? t?.family, r = [];
 	return e.family && e.family !== t?.family && r.push(e.family), e.series === "bf" && n !== "tt" && r.push("bf"), e.shape && e.shape !== "up" && r.push(e.shape), e.size && r.push(`size-${e.size}`), r;
 }
-var hr = (e) => `${Number(e.toFixed(4)) || 0}em`;
-function gr(e, t) {
+var jn = (e) => `${Number(e.toFixed(4)) || 0}em`;
+function Mn(e, t) {
 	switch (e.style) {
 		case "keyword":
 		case "texcs": return t.keywordstyle[(e.keywordClass ?? 1) - 1] ?? t.keywordstyle[0];
@@ -6931,64 +5507,64 @@ function gr(e, t) {
 		default: return { unsupported: [] };
 	}
 }
-function _r(e, t) {
-	return e === "␣" ? M("span", { class: "lst-vs" }) : t ? pr[e] ?? e : fr(e);
+function Nn(e, t) {
+	return e === "␣" ? k("span", { class: "lst-vs" }) : t ? An[e] ?? e : kn(e);
 }
-function vr(e, t, n, r) {
-	let i = sr(e, n, {
+function Pn(e, t, n, r) {
+	let i = wn(e, n, {
 		tabsize: t.tabsize,
 		showstringspaces: t.showstringspaces
 	});
 	return {
 		lines: i.map((e, n) => {
 			let i = r + n, a = [];
-			return t.numbers !== "none" && i % t.stepnumber === 0 && a.push(M("span", { class: [
+			return t.numbers !== "none" && i % t.stepnumber === 0 && a.push(k("span", { class: [
 				"lst-num",
 				...t.numbers === "right" ? ["right"] : [],
-				...mr(t.numberstyle)
-			].join(" ") }, [String(i)])), a.push(...br(e, t)), M("p", { class: "lst-line" }, a);
+				...U(t.numberstyle)
+			].join(" ") }, [String(i)])), a.push(...In(e, t)), k("p", { class: "lst-line" }, a);
 		}),
 		next: r + i.length
 	};
 }
-function yr(e, t, n) {
-	let [r = []] = sr(e.replace(/\n/g, " "), n, {
+function Fn(e, t, n) {
+	let [r = []] = wn(e.replace(/\n/g, " "), n, {
 		tabsize: t.tabsize,
 		showstringspaces: t.showstringspaces
 	}), i = t.columns === "fixed" ? {
 		...t,
 		columns: "flexible"
 	} : t;
-	return M("span", { class: ["lstinline", ...mr(t.basicstyle)].join(" ") }, br(r, i));
+	return k("span", { class: ["lstinline", ...U(t.basicstyle)].join(" ") }, In(r, i));
 }
-function br(e, t) {
-	let n = [], r = cr(t.basicstyle);
+function In(e, t) {
+	let n = [], r = Tn(t.basicstyle);
 	if (t.columns === "fixed") {
 		let i = t.basewidth * r.quad;
 		for (let r of e) {
-			let e = hr(r.text.length * i);
+			let e = jn(r.text.length * i);
 			if (r.kind === "space") {
-				n.push(M("span", {
+				n.push(k("span", {
 					class: "lst-sp",
 					style: `width: ${e}`
 				}));
 				continue;
 			}
-			let a = gr(r, t), o = [...r.text], s = (a.family ?? t.basicstyle.family) === "tt", c = o.length, l = (c * i - ur(r.text, cr(a, t.basicstyle))) / (t.align === "c" ? c + 1 : c);
-			n.push(M("span", {
-				class: ["lst-u", ...mr(a, t.basicstyle)].join(" "),
+			let a = Mn(r, t), o = [...r.text], s = (a.family ?? t.basicstyle.family) === "tt", c = o.length, l = (c * i - Dn(r.text, Tn(a, t.basicstyle))) / (t.align === "c" ? c + 1 : c);
+			n.push(k("span", {
+				class: ["lst-u", ...U(a, t.basicstyle)].join(" "),
 				style: `width: ${e}`
 			}, o.map((e, n) => {
 				let r = n === 0 && t.align === "l" ? 0 : l;
-				return M("span", Math.abs(r) < 5e-5 ? {} : { style: `margin-left: ${hr(r)}` }, [_r(e, s)]);
+				return k("span", Math.abs(r) < 5e-5 ? {} : { style: `margin-left: ${jn(r)}` }, [Nn(e, s)]);
 			})));
 		}
 		return n;
 	}
 	let i = t.basewidthFlexible * r.quad, a = 0, o = !0, s = !1, c = () => {
-		a > 1e-9 && (t.columns !== "fullflexible" || o) && (n.push(M("span", {
+		a > 1e-9 && (t.columns !== "fullflexible" || o) && (n.push(k("span", {
 			class: "lst-sp",
-			style: `width: ${hr(a)}`
+			style: `width: ${jn(a)}`
 		})), a = 0);
 	};
 	for (let l of e) {
@@ -6997,14 +5573,14 @@ function br(e, t) {
 			continue;
 		}
 		c(), o = !1, s = !1;
-		let e = gr(l, t), u = (e.family ?? t.basicstyle.family) === "tt", d = [...l.text];
-		n.push(M("span", { class: ["lst-f", ...mr(e, t.basicstyle)].join(" ") }, d.some((e) => e === "␣") ? d.map((e) => _r(e, u)) : [d.map((e) => _r(e, u)).join("")])), a += d.length * i - ur(l.text, cr(e, t.basicstyle));
+		let e = Mn(l, t), u = (e.family ?? t.basicstyle.family) === "tt", d = [...l.text];
+		n.push(k("span", { class: ["lst-f", ...U(e, t.basicstyle)].join(" ") }, d.some((e) => e === "␣") ? d.map((e) => Nn(e, u)) : [d.map((e) => Nn(e, u)).join("")])), a += d.length * i - Dn(l.text, Tn(e, t.basicstyle));
 	}
 	return n;
 }
 //#endregion
 //#region src/latex/classes/elsarticle.ts
-function xr(e) {
+function Ln(e) {
 	let t = {
 		mode: "preprint",
 		size: 10,
@@ -7014,11 +5590,11 @@ function xr(e) {
 	for (let n of e) n === "10pt" || n === "11pt" || n === "12pt" ? t.size = Number(n.slice(0, 2)) : n === "a4paper" || n === "letterpaper" || n === "a5paper" || n === "b5paper" || n === "legalpaper" || n === "executivepaper" ? t.paper = n : n === "authoryear" ? t.natbib = ["round", "authoryear"] : n === "number" || n === "numbers" ? t.natbib = ["numbers"] : n === "nonatbib" ? t.natbib = null : (n === "preprint" || n === "review" || n === "final" || n === "1p" || n === "3p" || n === "5p") && (t.mode = n);
 	return t;
 }
-var Sr = ["∗", "∗∗"], Cr = ["⋆", "⋆⋆"], wr = (e) => {
+var Rn = ["∗", "∗∗"], zn = ["⋆", "⋆⋆"], Bn = (e) => {
 	let t = "";
 	for (let n = e; n > 0; n = Math.floor((n - 1) / 26)) t = String.fromCharCode(97 + (n - 1) % 26) + t;
 	return t;
-}, Tr = {
+}, Vn = {
 	organization: "org",
 	or: "org",
 	o: "org",
@@ -7037,16 +5613,16 @@ var Sr = ["∗", "∗∗"], Cr = ["⋆", "⋆⋆"], wr = (e) => {
 	country: "country",
 	cy: "country"
 };
-function Er(e) {
+function Hn(e) {
 	let t = [];
-	for (let [n, r] of Mn(L(e))) {
-		let e = Tr[n];
-		e && r !== null && t.push(e === "country" ? r : `${r},`);
+	for (let [r, i] of Jt(n(e))) {
+		let e = Vn[r];
+		e && i !== null && t.push(e === "country" ? i : `${i},`);
 	}
-	return T(t.join(" ")).root.children;
+	return u(t.join(" ")).root.children;
 }
-var Dr = (e) => e.args.find((e) => e.optional), Or = (e) => e.args.filter((e) => !e.optional), kr = (e) => R(e ?? []).split(",").map((e) => e.trim()).filter(Boolean);
-function Ar(e) {
+var Un = (e) => e.args.find((e) => e.optional), Wn = (e) => e.args.filter((e) => !e.optional), W = (e) => l(e ?? []).split(",").map((e) => e.trim()).filter(Boolean);
+function Gn(e) {
 	let t = {
 		title: [],
 		authors: [],
@@ -7057,18 +5633,18 @@ function Ar(e) {
 	}, n = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map(), i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new Map();
 	for (let t of e.children) {
 		if (t.kind !== "command") continue;
-		let e = kr(Dr(t)?.children)[0];
-		(t.name === "address" || t.name === "affiliation") && e ? n.set(e, wr(n.size + 1)) : t.name === "cortext" && e ? r.set(e, r.size + 1) : t.name === "fntext" && e ? i.set(e, i.size + 1) : t.name === "tnotetext" && e && a.set(e, a.size + 1);
+		let e = W(Un(t)?.children)[0];
+		(t.name === "address" || t.name === "affiliation") && e ? n.set(e, Bn(n.size + 1)) : t.name === "cortext" && e ? r.set(e, r.size + 1) : t.name === "fntext" && e ? i.set(e, i.size + 1) : t.name === "tnotetext" && e && a.set(e, a.size + 1);
 	}
 	let o = (e) => {
 		let t = [], n = null, o = [];
 		for (let s of e) if (s.kind === "command" && s.name === "corref") {
-			let e = r.get(R(Or(s)[0]?.children ?? []).trim());
-			n = e ? Sr[e - 1] ?? "" : "";
-		} else if (s.kind === "command" && s.name === "fnref") for (let e of kr(Or(s)[0]?.children)) t.push(String(i.get(e) ?? 1));
-		else if (s.kind === "command" && s.name === "tnoteref") for (let e of kr(Or(s)[0]?.children)) {
+			let e = r.get(l(Wn(s)[0]?.children ?? []).trim());
+			n = e ? Rn[e - 1] ?? "" : "";
+		} else if (s.kind === "command" && s.name === "fnref") for (let e of W(Wn(s)[0]?.children)) t.push(String(i.get(e) ?? 1));
+		else if (s.kind === "command" && s.name === "tnoteref") for (let e of W(Wn(s)[0]?.children)) {
 			let n = a.get(e);
-			n && t.push(Cr[n - 1] ?? "");
+			n && t.push(zn[n - 1] ?? "");
 		}
 		else o.push(s);
 		return {
@@ -7077,26 +5653,26 @@ function Ar(e) {
 			cor: n
 		};
 	}, s = [], c = [];
-	for (let l of e.children) {
-		if (l.kind === "environment") {
-			if (l.name === "abstract") t.abstract = l.children;
-			else if (l.name === "keyword") {
+	for (let d of e.children) {
+		if (d.kind === "environment") {
+			if (d.name === "abstract") t.abstract = d.children;
+			else if (d.name === "keyword") {
 				let e = [[]];
-				for (let t of l.children) t.kind === "command" && t.name === "sep" ? e.push([]) : e.at(-1).push(t);
+				for (let t of d.children) t.kind === "command" && t.name === "sep" ? e.push([]) : e.at(-1).push(t);
 				t.keywords = e;
 			}
 			continue;
 		}
-		if (l.kind !== "command") continue;
-		let e = Or(l)[0]?.children ?? [], u = kr(Dr(l)?.children)[0];
-		switch (l.name) {
+		if (d.kind !== "command") continue;
+		let e = Wn(d)[0]?.children ?? [], f = W(Un(d)?.children)[0];
+		switch (d.name) {
 			case "title": {
 				let { kept: n, fn: r } = o(e);
-				t.title = r.length ? [...n, ...T(`\\textsuperscript{${r.join(",")}}`).root.children] : n;
+				t.title = r.length ? [...n, ...u(`\\textsuperscript{${r.join(",")}}`).root.children] : n;
 				break;
 			}
 			case "author": {
-				let { kept: r, fn: i, cor: a } = o(e), c = kr(Dr(l)?.children).map((e) => n.get(e) ?? "1");
+				let { kept: r, fn: i, cor: a } = o(e), c = W(Un(d)?.children).map((e) => n.get(e) ?? "1");
 				t.authors.push({
 					name: r,
 					marks: [
@@ -7109,42 +5685,42 @@ function Ar(e) {
 			}
 			case "address":
 				t.addresses.push({
-					mark: u ? n.get(u) : null,
+					mark: f ? n.get(f) : null,
 					text: e
 				});
 				break;
 			case "affiliation":
 				t.addresses.push({
-					mark: u ? n.get(u) : null,
-					text: Er(e)
+					mark: f ? n.get(f) : null,
+					text: Hn(e)
 				});
 				break;
 			case "ead": {
-				let t = R(Dr(l)?.children ?? []).trim();
+				let t = l(Un(d)?.children ?? []).trim();
 				c.push({
 					tag: t === "url" ? "url" : "email",
-					address: R(e).trim(),
+					address: l(e).trim(),
 					author: s
 				});
 				break;
 			}
 			case "cortext":
-				u && t.notes.push({
+				f && t.notes.push({
 					kind: "cortext",
-					mark: Sr[r.get(u) - 1] ?? "",
+					mark: Rn[r.get(f) - 1] ?? "",
 					text: e
 				});
 				break;
 			case "fntext":
-				u && t.notes.push({
+				f && t.notes.push({
 					kind: "fntext",
-					mark: String(i.get(u)),
+					mark: String(i.get(f)),
 					text: e
 				});
 				break;
-			case "tnotetext": u && t.notes.push({
+			case "tnotetext": f && t.notes.push({
 				kind: "tnote",
-				mark: Cr[a.get(u) - 1] ?? "",
+				mark: zn[a.get(f) - 1] ?? "",
 				text: e
 			});
 		}
@@ -7156,16 +5732,16 @@ function Ar(e) {
 		address: e,
 		author: t
 	}));
-	let l = {
+	let d = {
 		tnote: 0,
 		cortext: 1,
 		fntext: 2
 	};
-	return t.notes.sort((e, t) => l[e.kind] - l[t.kind]), t;
+	return t.notes.sort((e, t) => d[e.kind] - d[t.kind]), t;
 }
 //#endregion
 //#region src/latex/algorithmic/lines.ts
-var jr = {
+var Kn = {
 	If: ["if", "EndIf"],
 	For: ["for", "EndFor"],
 	ForAll: ["for", "EndFor"],
@@ -7174,7 +5750,7 @@ var jr = {
 	Loop: ["loop", "EndLoop"],
 	Procedure: ["procedure", "EndProcedure"],
 	Function: ["function", "EndFunction"]
-}, Mr = {
+}, qn = {
 	EndIf: [["if", "else"], "If"],
 	EndFor: [["for"], "For"],
 	EndWhile: [["while"], "While"],
@@ -7182,46 +5758,46 @@ var jr = {
 	EndLoop: [["loop"], "Loop"],
 	EndProcedure: [["procedure"], "Procedure"],
 	EndFunction: [["function"], "Function"]
-}, Nr = /* @__PURE__ */ new Set([
+}, Jn = /* @__PURE__ */ new Set([
 	"State",
 	"Statex",
 	"Require",
 	"Ensure",
 	"ElsIf",
 	"Else",
-	...Object.keys(jr),
-	...Object.keys(Mr)
-]), K = (e) => ({
+	...Object.keys(Kn),
+	...Object.keys(qn)
+]), G = (e) => ({
 	kind: "keyword",
 	text: e
-}), q = {
+}), K = {
 	kind: "text",
 	text: " "
-}, J = (e, t) => e.args.filter((e) => !e.optional)[t]?.children ?? [], Y = (e) => ({
+}, q = (e, t) => e.args.filter((e) => !e.optional)[t]?.children ?? [], J = (e) => ({
 	kind: "nodes",
 	nodes: e
 });
-function Pr(e) {
+function Yn(e) {
 	let t = e.length;
 	for (; t > 0 && e[t - 1].kind === "space";) t--;
 	return e.slice(0, t);
 }
-var Fr = (e) => e.every((e) => e.kind === "space" || e.kind === "comment" || e.kind === "parbreak");
-function Ir(e, t) {
-	let n = J(e, 1);
+var Xn = (e) => e.every((e) => e.kind === "space" || e.kind === "comment" || e.kind === "parbreak");
+function Zn(e, t) {
+	let n = q(e, 1);
 	return [
-		K(t),
-		q,
+		G(t),
+		K,
 		{
 			kind: "proc",
-			nodes: J(e, 0)
+			nodes: q(e, 0)
 		},
-		...Fr(n) ? [] : [
+		...Xn(n) ? [] : [
 			{
 				kind: "text",
 				text: "("
 			},
-			Y(n),
+			J(n),
 			{
 				kind: "text",
 				text: ")"
@@ -7229,75 +5805,75 @@ function Ir(e, t) {
 		]
 	];
 }
-function Lr(e) {
+function Qn(e) {
 	switch (e.name) {
 		case "While": return [
-			K("while"),
-			q,
-			Y(J(e, 0)),
-			q,
-			K("do")
+			G("while"),
+			K,
+			J(q(e, 0)),
+			K,
+			G("do")
 		];
 		case "For": return [
-			K("for"),
-			q,
-			Y(J(e, 0)),
-			q,
-			K("do")
+			G("for"),
+			K,
+			J(q(e, 0)),
+			K,
+			G("do")
 		];
 		case "ForAll": return [
-			K("for all"),
-			q,
-			Y(J(e, 0)),
-			q,
-			K("do")
+			G("for all"),
+			K,
+			J(q(e, 0)),
+			K,
+			G("do")
 		];
-		case "Loop": return [K("loop")];
-		case "Repeat": return [K("repeat")];
+		case "Loop": return [G("loop")];
+		case "Repeat": return [G("repeat")];
 		case "Until": return [
-			K("until"),
-			q,
-			Y(J(e, 0))
+			G("until"),
+			K,
+			J(q(e, 0))
 		];
 		case "If": return [
-			K("if"),
-			q,
-			Y(J(e, 0)),
-			q,
-			K("then")
+			G("if"),
+			K,
+			J(q(e, 0)),
+			K,
+			G("then")
 		];
 		case "ElsIf": return [
-			K("else"),
-			q,
-			K("if"),
-			q,
-			Y(J(e, 0)),
-			q,
-			K("then")
+			G("else"),
+			K,
+			G("if"),
+			K,
+			J(q(e, 0)),
+			K,
+			G("then")
 		];
-		case "Else": return [K("else")];
-		case "Procedure": return Ir(e, "procedure");
-		case "Function": return Ir(e, "function");
+		case "Else": return [G("else")];
+		case "Procedure": return Zn(e, "procedure");
+		case "Function": return Zn(e, "function");
 		default: return e.name.startsWith("End") ? [
-			K("end"),
-			q,
-			K(e.name.slice(3).toLowerCase())
+			G("end"),
+			K,
+			G(e.name.slice(3).toLowerCase())
 		] : [];
 	}
 }
-function Rr(e, { noend: t = !1 } = {}) {
-	let n = e.args.find((e) => e.optional), r = Math.max(0, Number.parseInt(R(n?.children ?? []), 10) || 0), i = [], a = [], o = [], s = 0, c = 0, l = null, u = [], d = () => {
-		if (!l) {
-			if (Fr(u)) {
-				u = [];
+function $n(e, { noend: t = !1 } = {}) {
+	let n = e.args.find((e) => e.optional), r = Math.max(0, Number.parseInt(l(n?.children ?? []), 10) || 0), i = [], a = [], o = [], s = 0, c = 0, u = null, d = [], f = () => {
+		if (!u) {
+			if (Xn(d)) {
+				d = [];
 				return;
 			}
 			{
-				let e = u.find((e) => e.kind !== "space" && e.kind !== "comment");
+				let e = d.find((e) => e.kind !== "space" && e.kind !== "comment");
 				a.push({
 					range: e.range,
 					message: "Text before the first \\State: start each line with \\State."
-				}), l = {
+				}), u = {
 					label: "none",
 					number: null,
 					line: s,
@@ -7305,71 +5881,71 @@ function Rr(e, { noend: t = !1 } = {}) {
 					parts: [],
 					comment: null,
 					range: e.range
-				}, i.push(l);
+				}, i.push(u);
 			}
 		}
-		let e = u.filter((e) => e.kind !== "comment" && e.kind !== "parbreak");
-		u = [], !Fr(e) && (l.comment ? l.comment.push(...e) : l.parts.push(Y(Pr(e))));
-	}, f = (e, t, n, a = "none") => {
+		let e = d.filter((e) => e.kind !== "comment" && e.kind !== "parbreak");
+		d = [], !Xn(e) && (u.comment ? u.comment.push(...e) : u.parts.push(J(Yn(e))));
+	}, p = (e, t, n, a = "none") => {
 		let o = null;
-		n && (s++, c++, c === r && (c = 0, o = s)), l = {
+		n && (s++, c++, c === r && (c = 0, o = s)), u = {
 			label: a,
 			number: o,
 			line: s,
 			depth: t,
-			parts: Lr(e),
+			parts: Qn(e),
 			comment: null,
 			range: e.range
-		}, i.push(l);
-	}, p = (e) => {
+		}, i.push(u);
+	}, m = (e) => {
 		let t = o.findLastIndex((t) => e.includes(t.block));
 		if (t < 0) return !1;
-		for (let e of o.splice(t + 1).reverse()) a.push(zr(e.opener));
+		for (let e of o.splice(t + 1).reverse()) a.push(er(e.opener));
 		return o.pop(), !0;
 	};
 	for (let n of e.children) {
-		if (n.kind !== "command" || !Nr.has(n.name) && n.name !== "Comment") {
-			u.push(n);
+		if (n.kind !== "command" || !Jn.has(n.name) && n.name !== "Comment") {
+			d.push(n);
 			continue;
 		}
 		if (n.name === "Comment") {
-			d();
-			let e = l;
-			e && (e.comment = [...e.comment ?? [], ...J(n, 0)]);
+			f();
+			let e = u;
+			e && (e.comment = [...e.comment ?? [], ...q(n, 0)]);
 			continue;
 		}
-		d();
+		f();
 		let e = n.name;
-		if (e === "State") f(n, o.length, !0);
-		else if (e === "Statex") f(n, o.length, !1);
-		else if (e === "Require" || e === "Ensure") f(n, o.length, !1, e === "Require" ? "require" : "ensure");
-		else if (jr[e]) f(n, o.length, !0), o.push({
-			block: jr[e][0],
+		if (e === "State") p(n, o.length, !0);
+		else if (e === "Statex") p(n, o.length, !1);
+		else if (e === "Require" || e === "Ensure") p(n, o.length, !1, e === "Require" ? "require" : "ensure");
+		else if (Kn[e]) p(n, o.length, !0), o.push({
+			block: Kn[e][0],
 			opener: n
 		});
 		else if (e === "ElsIf" || e === "Else") {
 			let t = o.at(-1);
-			t?.block === "if" ? (f(n, o.length - 1, !0), e === "Else" && (t.block = "else")) : (a.push({
+			t?.block === "if" ? (p(n, o.length - 1, !0), e === "Else" && (t.block = "else")) : (a.push({
 				range: n.range,
 				message: `\\${e} has no \\If to belong to${t?.block === "else" ? " (it follows \\Else)" : ""}.`
-			}), f(n, o.length, !0));
+			}), p(n, o.length, !0));
 		} else {
-			let [r, i] = Mr[e];
-			p(r) || a.push({
+			let [r, i] = qn[e];
+			m(r) || a.push({
 				range: n.range,
 				message: `\\${e} has no \\${i} to close.`
-			}), t && e !== "Until" ? l = null : f(n, o.length, !0);
+			}), t && e !== "Until" ? u = null : p(n, o.length, !0);
 		}
 	}
-	d();
-	for (let e of o) a.push(zr(e.opener));
+	f();
+	for (let e of o) a.push(er(e.opener));
 	return {
 		lines: i,
 		problems: a
 	};
 }
-function zr(e) {
-	let t = jr[e.name][1];
+function er(e) {
+	let t = Kn[e.name][1];
 	return {
 		range: e.range,
 		message: `\\${e.name} is not closed: add \\${t}.`
@@ -7377,7 +5953,7 @@ function zr(e) {
 }
 //#endregion
 //#region src/render/extent.ts
-var Br = {
+var tr = {
 	bf: "bf",
 	it: "it",
 	em: "it",
@@ -7387,7 +5963,7 @@ var Br = {
 	sf: "sf",
 	rm: "rm",
 	normalfont: "rm"
-}, Vr = {
+}, nr = {
 	"’": [.6944, 0],
 	"‘": [.6944, 0],
 	"“": [.6944, 0],
@@ -7407,72 +5983,72 @@ var Br = {
 	"▷": [.4653, 0],
 	"◁": [.4653, 0],
 	"−": [.5833, .0833]
-}, Hr = [.4306, 0], Ur = .15, Wr = .3629, Gr = .7, Kr = .4306;
-function qr(e, t) {
-	let n = e.charCodeAt(0), r = G[t] ?? G.rm;
-	return n >= 33 && n <= 126 ? [r.heights[n - 32], r.depths[n - 32]] : /\s/.test(e) ? [0, 0] : Vr[e] ?? Hr;
+}, rr = [.4306, 0], ir = .15, ar = .3629, or = .7, sr = .4306;
+function cr(e, t) {
+	let n = e.charCodeAt(0), r = H[t] ?? H.rm;
+	return n >= 33 && n <= 126 ? [r.heights[n - 32], r.depths[n - 32]] : /\s/.test(e) ? [0, 0] : nr[e] ?? rr;
 }
-function Jr(e, t, n) {
+function lr(e, t, n) {
 	for (let r of e) {
-		let [e, i] = qr(r, t);
+		let [e, i] = cr(r, t);
 		n.height = Math.max(n.height, e), n.depth = Math.max(n.depth, i);
 	}
 }
-function X(e, t, n, r) {
+function Y(e, t, n, r) {
 	for (let i of e) {
 		if (typeof i == "string") {
-			Jr(i, t, r);
+			lr(i, t, r);
 			continue;
 		}
 		if (i.tag === "math") {
-			X(i.children, "rm", !0, r);
+			Y(i.children, "rm", !0, r);
 			continue;
 		}
 		if (n) {
 			if (i.tag === "mi") {
 				let e = i.children.join("");
-				Jr(e, [...e].length === 1 && i.attrs.mathvariant !== "normal" ? "mi" : "rm", r);
+				lr(e, [...e].length === 1 && i.attrs.mathvariant !== "normal" ? "mi" : "rm", r);
 				continue;
 			}
 			if (i.tag === "msub" || i.tag === "msup" || i.tag === "msubsup") {
 				let [e, ...n] = i.children;
-				X([e], t, !0, r);
+				Y([e], t, !0, r);
 				let a = (e) => {
 					let n = {
 						height: 0,
 						depth: 0
 					};
-					return X([e], t, !0, n), {
-						height: n.height * Gr,
-						depth: n.depth * Gr
+					return Y([e], t, !0, n), {
+						height: n.height * or,
+						depth: n.depth * or
 					};
 				}, o = i.tag === "msup" ? null : a(n[0]), s = i.tag === "msub" ? null : a(n.at(-1));
 				if (o) {
-					let e = Math.max(Ur, o.height - .8 * Kr);
+					let e = Math.max(ir, o.height - .8 * sr);
 					r.depth = Math.max(r.depth, o.depth + e), r.height = Math.max(r.height, o.height - e);
 				}
 				if (s) {
-					let e = Math.max(Wr, s.depth + .25 * Kr);
+					let e = Math.max(ar, s.depth + .25 * sr);
 					r.height = Math.max(r.height, s.height + e), r.depth = Math.max(r.depth, s.depth - e);
 				}
 				continue;
 			}
-			X(i.children, "rm", !0, r);
+			Y(i.children, "rm", !0, r);
 			continue;
 		}
-		let e = (i.attrs.class ?? "").split(" ").find((e) => e in Br);
-		X(i.children, e ? Br[e] : t, !1, r);
+		let e = (i.attrs.class ?? "").split(" ").find((e) => e in tr);
+		Y(i.children, e ? tr[e] : t, !1, r);
 	}
 }
-function Yr(e, t = "rm") {
+function ur(e, t = "rm") {
 	let n = {
 		height: 0,
 		depth: 0
 	};
-	return X(e, t, !1, n), n;
+	return Y(e, t, !1, n), n;
 }
-function Xr(e, t = "rm") {
-	let n = G[t] ?? G.rm, r = 0;
+function dr(e, t = "rm") {
+	let n = H[t] ?? H.rm, r = 0;
 	for (let t of e) {
 		let e = t.charCodeAt(0);
 		r += t === "\xA0" || t === " " ? n.space : e >= 33 && e <= 126 ? n.widths[e - 32] : .5;
@@ -7481,10 +6057,10 @@ function Xr(e, t = "rm") {
 }
 //#endregion
 //#region src/render/render-document.ts
-var Zr = (e) => /H/.test(R(e.args.find((e) => e.optional)?.children ?? [])) ? " H" : "", Qr = (e) => `${Number(e.toFixed(4))}em`, $r = (e, t) => M("span", {
+var fr = (e) => /H/.test(l(e.args.find((e) => e.optional)?.children ?? [])) ? " H" : "", X = (e) => `${Number(e.toFixed(4))}em`, pr = (e, t) => k("span", {
 	class: t,
-	style: `width: ${Qr(Xr(e, "bf"))}`
-}, [e]), ei = {
+	style: `width: ${X(dr(e, "bf"))}`
+}, [e]), mr = {
 	textbf: "bf",
 	textit: "it",
 	textsl: "sl",
@@ -7495,11 +6071,11 @@ var Zr = (e) => /H/.test(R(e.args.find((e) => e.optional)?.children ?? [])) ? " 
 	textup: "up",
 	textmd: "md",
 	textnormal: "normalfont"
-}, ti = /* @__PURE__ */ new Set([
+}, hr = /* @__PURE__ */ new Set([
 	"centering",
 	"raggedright",
 	"raggedleft"
-]), ni = {
+]), gr = {
 	bfseries: "bf",
 	mdseries: "md",
 	itshape: "it",
@@ -7524,7 +6100,7 @@ var Zr = (e) => /H/.test(R(e.args.find((e) => e.optional)?.children ?? [])) ? " 
 	LARGE: "size-LARGE",
 	huge: "size-huge",
 	Huge: "size-Huge"
-}, ri = {
+}, _r = {
 	"%": "%",
 	$: "$",
 	"&": "&",
@@ -7571,7 +6147,7 @@ var Zr = (e) => /H/.test(R(e.args.find((e) => e.optional)?.children ?? [])) ? " 
 	L: "Ł",
 	i: "ı",
 	j: "ȷ"
-}, ii = {
+}, vr = {
 	section: {
 		level: 1,
 		tag: "h2"
@@ -7584,9 +6160,9 @@ var Zr = (e) => /H/.test(R(e.args.find((e) => e.optional)?.children ?? [])) ? " 
 		level: 3,
 		tag: "h4"
 	}
-}, ai = /* @__PURE__ */ new Set(["paragraph", "subparagraph"]), oi = /* @__PURE__ */ new Set([
-	...Object.keys(ii),
-	...ai,
+}, yr = /* @__PURE__ */ new Set(["paragraph", "subparagraph"]), br = /* @__PURE__ */ new Set([
+	...Object.keys(vr),
+	...yr,
 	"maketitle",
 	"caption",
 	"tableofcontents",
@@ -7595,7 +6171,7 @@ var Zr = (e) => /H/.test(R(e.args.find((e) => e.optional)?.children ?? [])) ? " 
 	"newpage",
 	"clearpage",
 	"noindent"
-]), si = /* @__PURE__ */ new Set([
+]), xr = /* @__PURE__ */ new Set([
 	"documentclass",
 	"usepackage",
 	"title",
@@ -7608,16 +6184,16 @@ var Zr = (e) => /H/.test(R(e.args.find((e) => e.optional)?.children ?? [])) ? " 
 	"bibliographystyle",
 	"nocite",
 	"bibitem"
-]), ci = [
+]), Sr = [
 	"•",
 	"–",
 	"∗",
 	"·"
-], li = {
+], Cr = {
 	itemize: "ul",
 	enumerate: "ol",
 	description: "ul"
-}, ui = /* @__PURE__ */ new Set([
+}, wr = /* @__PURE__ */ new Set([
 	"equation",
 	"equation*",
 	"displaymath",
@@ -7628,91 +6204,95 @@ var Zr = (e) => /H/.test(R(e.args.find((e) => e.optional)?.children ?? [])) ? " 
 	"gather*",
 	"multline",
 	"multline*"
-]), di = 8;
-function fi(e, t = {}) {
-	let n = T(e), r = Ne(n.root), i = r.documentClass?.name === "elsarticle" ? xr(r.documentClass.options) : null, a = Ue(i ? {
-		size: i.size,
-		paper: i.paper
-	} : He(r.documentClass?.options ?? [])), o = pi(i, n.root.children), s = Qt(r.body), c = n.root.children.find((e) => e.kind === "environment" && e.name === "document"), l = on(s, {
+]), Tr = 8;
+function Er(e, t = {}) {
+	let n = u(e), r = f(n.root), a = r.documentClass?.name === "elsarticle" ? Ln(r.documentClass.options) : null, o = se(a ? {
+		size: a.size,
+		paper: a.paper
+	} : oe(r.documentClass?.options ?? [])), s = Dr(a, n.root.children), c = pt(r.body), l = n.root.children.find((e) => e.kind === "environment" && e.name === "document"), d = St(c, {
 		...t,
-		endOfDocument: c ? c.range.end - 14 : void 0
-	}), u = Zt(s) ?? "";
-	!o && s.style && /nat$|^elsarticle-(harv|num-names)$/.test(u) && c && l.diagnostics.push({
-		range: s.style.range,
+		endOfDocument: l ? l.range.end - 14 : void 0
+	}), p = ft(c) ?? "";
+	!s && c.style && /nat$|^elsarticle-(harv|num-names)$/.test(p) && l && d.diagnostics.push({
+		range: c.style.range,
 		severity: "info",
 		code: "ref/natbib-style-without-natbib",
-		message: `${u} is a natbib style: without \\usepackage{natbib}, citations and the bibliography show its full [Author(Year)] labels.`,
+		message: `${p} is a natbib style: without \\usepackage{natbib}, citations and the bibliography show its full [Author(Year)] labels.`,
 		source: "ref",
 		fixes: [{
 			title: "Add \\usepackage{natbib}",
 			edits: [{
 				range: {
-					start: c.range.start,
-					end: c.range.start
+					start: l.range.start,
+					end: l.range.start
 				},
 				text: "\\usepackage{natbib}\n"
 			}]
 		}]
 	});
-	let d = Vt(o ?? [], Zt(s));
-	[...l.labels.values()].some((e) => e.numeric) && (d.numbers = !0);
-	let f = {
-		bibliography: l,
-		mode: o ? "natbib" : "classic",
-		natbib: d
-	}, p = t.today ?? /* @__PURE__ */ new Date(), m = {
-		textwidth: Pe(a.textWidth),
-		em: Pe(a.em),
-		ex: Pe(a.em) * .430554
-	}, h = new hi(r, p, f, {
+	let h = nt(s ?? [], ft(c));
+	[...d.labels.values()].some((e) => e.numeric) && (h.numbers = !0);
+	let g = {
+		bibliography: d,
+		mode: s ? "natbib" : "classic",
+		natbib: h
+	}, _ = t.today ?? /* @__PURE__ */ new Date(), v = {
+		textwidth: w(o.textWidth),
+		em: w(o.em),
+		ex: w(o.em) * .430554
+	}, y = new kr(r, _, g, {
 		labels: /* @__PURE__ */ new Map(),
 		toc: []
 	});
-	h.lengths = m, h.images = t.images ?? {}, h.lstLanguages = t.lstLanguages ?? {}, h.listingsPreamble(n.root.children);
-	let g = Me(n.root.children, "algpseudocode")?.includes("noend") ?? !1;
-	h.algNoend = g, h.elsarticle = i, h.renderBlocks(r.body, h.rootContext());
-	let _ = new hi(r, p, f, {
-		labels: h.labelsOut,
-		toc: h.tocOut
+	y.lengths = v, y.images = t.images ?? {}, y.lstLanguages = t.lstLanguages ?? {}, y.listingsPreamble(n.root.children);
+	let b = m(n.root.children, "algpseudocode")?.includes("noend") ?? !1;
+	y.algNoend = b, y.elsarticle = a, y.renderBlocks(r.body, y.rootContext());
+	let x = new kr(r, _, g, {
+		labels: y.labelsOut,
+		toc: y.tocOut
 	});
-	_.lengths = m, _.images = t.images ?? {}, _.lstLanguages = t.lstLanguages ?? {}, _.listingsPreamble(n.root.children), _.algNoend = g, _.elsarticle = i;
-	let v = _.renderBlocks(r.body, _.rootContext());
-	return _.footnotes.length && v.push(M("section", { class: "footnotes" }, _.footnotes)), {
-		tree: M("article", { class: i ? "latex-document elsarticle" : "latex-document" }, v),
-		...i && (i.mode === "preprint" || i.mode === "review") ? { firstPageFooter: {
-			left: `Preprint submitted to ${mi(n.root.children, "journal") || "Elsevier"}`,
-			right: r.metadata.date ? E(r.metadata.date).replace(/\s+/g, " ").trim() : Ze(p)
+	x.lengths = v, x.images = t.images ?? {}, x.lstLanguages = t.lstLanguages ?? {}, x.listingsPreamble(n.root.children), x.algNoend = b, x.elsarticle = a;
+	let S = x.renderBlocks(r.body, x.rootContext());
+	return x.footnotes.length && S.push(k("section", { class: "footnotes" }, x.footnotes)), {
+		tree: k("article", { class: a ? "latex-document elsarticle" : "latex-document" }, S),
+		...a && (a.mode === "preprint" || a.mode === "review") ? { firstPageFooter: {
+			left: `Preprint submitted to ${Or(n.root.children, "journal") || "Elsevier"}`,
+			right: r.metadata.date ? i(r.metadata.date).replace(/\s+/g, " ").trim() : A(_)
 		} } : {},
 		structure: r,
-		geometry: a,
+		geometry: o,
 		diagnostics: [
 			...n.diagnostics,
 			...r.diagnostics,
-			...l.diagnostics,
-			..._.diagnostics
+			...d.diagnostics,
+			...x.diagnostics
 		],
-		renderDiagnostics: [...l.diagnostics, ..._.diagnostics],
-		title: E(r.metadata.title ?? []).trim()
+		renderDiagnostics: [...d.diagnostics, ...x.diagnostics],
+		title: i(r.metadata.title ?? []).trim(),
+		graphics: {
+			used: [...x.graphicsUsed],
+			missing: [...x.graphicsMissing]
+		}
 	};
 }
-function pi(e, t) {
-	let n = $t(t);
+function Dr(e, t) {
+	let n = gt(t);
 	if (!e?.natbib) return n;
-	let r = mi(t, "biboptions").split(",").map((e) => e.trim()).filter(Boolean);
+	let r = Or(t, "biboptions").split(",").map((e) => e.trim()).filter(Boolean);
 	return [
 		...e.natbib,
 		...n ?? [],
 		...r
 	];
 }
-function mi(e, t) {
+function Or(e, t) {
 	for (let n of e) {
 		if (n.kind === "environment" && n.name === "document") break;
-		if (n.kind === "command" && n.name === t) return E(Z(n)?.children ?? []).replace(/\s+/g, " ").trim();
+		if (n.kind === "command" && n.name === t) return i(Z(n)?.children ?? []).replace(/\s+/g, " ").trim();
 	}
 	return "";
 }
-var hi = class {
+var kr = class {
 	structure;
 	today;
 	citations;
@@ -7741,9 +6321,11 @@ var hi = class {
 		ex: 4.3
 	};
 	images = {};
+	graphicsUsed = /* @__PURE__ */ new Set();
+	graphicsMissing = /* @__PURE__ */ new Set();
 	elsarticle = null;
 	lstLanguages = {};
-	lst = $n;
+	lst = gn;
 	lstStyles = /* @__PURE__ */ new Map();
 	lstNextLine = 1;
 	constructor(e, t, n, r) {
@@ -7778,7 +6360,7 @@ var hi = class {
 			case "environment":
 			case "verbatim": return !0;
 			case "math": return e.display;
-			case "command": return oi.has(e.name);
+			case "command": return br.has(e.name);
 			case "group": return e.children.some((e) => this.isBlock(e));
 			default: return !1;
 		}
@@ -7788,24 +6370,24 @@ var hi = class {
 			let e = Q(i);
 			if (i = [], !e.length && !o) return;
 			let t = o ? [o, ...e] : e, s = a || n === "heading" && !this.elsarticle || n === "block", c = o ? "runin" : s ? "noindent" : "";
-			r.push(M("p", c ? { class: c } : {}, t)), a = !1, o = void 0, n = "par";
+			r.push(k("p", c ? { class: c } : {}, t)), a = !1, o = void 0, n = "par";
 		};
 		for (let c = 0; c < e.length; c++) {
 			let l = e[c];
-			if (l.kind === "command" && ni[l.name] !== void 0) {
-				let a = ni[l.name], o = e.slice(c + 1);
-				if (ti.has(l.name) && !Q(i).length) {
+			if (l.kind === "command" && gr[l.name] !== void 0) {
+				let a = gr[l.name], o = e.slice(c + 1);
+				if (hr.has(l.name) && !Q(i).length) {
 					i = [];
 					let e = this.renderBlocks(o, t, n);
-					e.length && r.push(M("div", { class: a }, e));
+					e.length && r.push(k("div", { class: a }, e));
 					break;
 				}
 				let u = o.findIndex((e) => this.isBlock(e)), d = u === -1 ? o : o.slice(0, u), f = u === -1 ? [] : o.slice(u), p = Q(this.renderInline(d, t));
-				if (p.length && i.push(vi(a, p)), f.length) {
+				if (p.length && i.push(Mr(a, p)), f.length) {
 					let e = Q(i).length > 0;
 					s();
 					let o = this.renderBlocks(f, t, e ? "par" : n);
-					r.push(M("div", { class: a === "em" ? "em" : a }, o));
+					r.push(k("div", { class: a === "em" ? "em" : a }, o));
 				}
 				break;
 			}
@@ -7821,7 +6403,7 @@ var hi = class {
 					s(), r.push(...this.renderBlocks(l.children, t, n)), n = "block";
 					continue;
 				case "verbatim":
-					s(), r.push(l.env === "lstlisting" ? this.renderListing(l, t) : M("pre", { class: "verbatim" }, [l.value])), n = "block";
+					s(), r.push(l.env === "lstlisting" ? this.renderListing(l, t) : k("pre", { class: "verbatim" }, [l.value])), n = "block";
 					continue;
 				case "math":
 					s(), r.push(this.renderDisplay("displaymath", [{
@@ -7848,7 +6430,7 @@ var hi = class {
 					break;
 				case "newpage":
 				case "clearpage":
-					s(), r.push(M("div", { class: "pagebreak" })), n = "par";
+					s(), r.push(k("div", { class: "pagebreak" })), n = "par";
 					break;
 				case "maketitle":
 					s(), r.push(this.renderTitle(u, t)), n = "par";
@@ -7869,15 +6451,15 @@ var hi = class {
 					n = "block";
 					break;
 				}
-				default: if (ai.has(u.name)) for (s(), o = M("span", { class: "runin-heading" }, Q(this.renderArg(Z(u), t))); e[c + 1]?.kind === "space";) c++;
+				default: if (yr.has(u.name)) for (s(), o = k("span", { class: "runin-heading" }, Q(this.renderArg(Z(u), t))); e[c + 1]?.kind === "space";) c++;
 				else s(), r.push(this.renderSection(u, t)), n = "heading";
 			}
 		}
 		return s(), r;
 	}
 	renderSection(e, t) {
-		let { level: n, tag: r } = ii[e.name], i = Q(this.renderArg(Z(e), t));
-		if (e.star) return M(r, { class: e.name }, i);
+		let { level: n, tag: r } = vr[e.name], i = Q(this.renderArg(Z(e), t));
+		if (e.star) return k(r, { class: e.name }, i);
 		n === 1 ? (this.counters.section++, this.counters.subsection = 0, this.counters.subsubsection = 0) : n === 2 ? (this.counters.subsection++, this.counters.subsubsection = 0) : this.counters.subsubsection++;
 		let { section: a, subsection: o, subsubsection: s } = this.counters, c = [
 			a,
@@ -7888,32 +6470,32 @@ var hi = class {
 			level: n,
 			number: c,
 			title: i
-		}), M(r, { class: e.name }, [M("span", { class: "secnum" }, [this.elsarticle ? `${c}.` : c]), ...i]);
+		}), k(r, { class: e.name }, [k("span", { class: "secnum" }, [this.elsarticle ? `${c}.` : c]), ...i]);
 	}
 	renderTitle(e, t) {
 		let { title: n, author: r, date: i } = this.structure.metadata;
 		n || this.warn(e.range, "syntax/no-title", "\\maketitle needs a \\title first.", "error");
 		let a = [[]];
 		for (let e of r ?? []) e.kind === "command" && e.name === "and" ? a.push([]) : a.at(-1).push(...this.renderInline([e], t));
-		let o = i ? this.renderInline(i, t) : [Ze(this.today)];
-		return M("header", { class: "maketitle" }, [
-			M("div", { class: "title" }, Q(this.renderInline(n ?? [], t))),
-			M("div", { class: "authors" }, a.map((e) => M("span", { class: "author" }, Q(e)))),
-			M("div", { class: "date" }, Q(o))
+		let o = i ? this.renderInline(i, t) : [A(this.today)];
+		return k("header", { class: "maketitle" }, [
+			k("div", { class: "title" }, Q(this.renderInline(n ?? [], t))),
+			k("div", { class: "authors" }, a.map((e) => k("span", { class: "author" }, Q(e)))),
+			k("div", { class: "date" }, Q(o))
 		]);
 	}
 	renderEnvironment(e, t, n = !1) {
 		let r = n ? `${e.name} vmode` : e.name;
-		if (li[e.name]) return [this.renderList(e, t, r)];
-		if (ui.has(e.name)) return [this.renderMathEnvironment(e)];
+		if (Cr[e.name]) return [this.renderList(e, t, r)];
+		if (wr.has(e.name)) return [this.renderMathEnvironment(e)];
 		let i = () => this.renderBlocks(e.children, t);
 		switch (e.name) {
 			case "document": return i();
 			case "center":
 			case "flushleft":
-			case "flushright": return [M("div", { class: r }, i())];
+			case "flushright": return [k("div", { class: r }, i())];
 			case "quote":
-			case "quotation": return [M("blockquote", { class: r }, i())];
+			case "quotation": return [k("blockquote", { class: r }, i())];
 			case "thebibliography": return this.renderBibliography(e, t);
 			case "tabular": return [this.renderTabular(e, t)];
 			case "table":
@@ -7923,7 +6505,7 @@ var hi = class {
 				let n = this.float;
 				this.float = e.name.startsWith("table") ? "table" : "figure";
 				let r = this.renderBlocks(e.children, t);
-				return this.float = n, [M("div", { class: `float ${e.name.replace("*", "")}${Zr(e)}` }, r)];
+				return this.float = n, [k("div", { class: `float ${e.name.replace("*", "")}${fr(e)}` }, r)];
 			}
 			case "algorithm": {
 				let n = this.float;
@@ -7931,15 +6513,15 @@ var hi = class {
 				let r = this.renderBlocks(e.children, t);
 				this.float = n;
 				let i = (e) => e.attrs.class?.split(" ").includes("caption") ?? !1, a = r.filter(i), o = a[0]?.attrs.style;
-				return o && delete a[0].attrs.style, [M("div", {
-					class: `float algorithm${Zr(e)}${a.length ? "" : " nocaption"}`,
+				return o && delete a[0].attrs.style, [k("div", {
+					class: `float algorithm${fr(e)}${a.length ? "" : " nocaption"}`,
 					...o ? { style: o } : {}
 				}, [...a, ...r.filter((e) => !i(e))])];
 			}
 			case "algorithmic": return [this.renderAlgorithmic(e, t)];
 			case "frontmatter": return this.elsarticle ? [this.renderFrontmatter(e, t)] : i();
-			case "abstract": return [M("div", { class: "abstract" }, [M("div", { class: "abstract-title" }, ["Abstract"]), M("div", { class: "abstract-body" }, i())])];
-			default: return [M("div", {
+			case "abstract": return [k("div", { class: "abstract" }, [k("div", { class: "abstract-title" }, ["Abstract"]), k("div", { class: "abstract-body" }, i())])];
+			default: return [k("div", {
 				class: "unknown-environment",
 				"data-env": e.name
 			}, i())];
@@ -7953,93 +6535,106 @@ var hi = class {
 		}) : a.length && a.at(-1).body.push(t);
 		let o = 0, s = a.map(({ item: e, body: a }) => {
 			o++;
-			let s = Yt(e)[0] ?? "", c = i.labels.get(s.toLowerCase()), l = n === "classic" ? c?.text ?? String(o) : r.numbers ? c?.numeric ? c.short : String(o) : null, u = this.renderBlocks(a, t, "block").map((e) => e.tag === "p" ? M("p", {}, e.children) : e);
+			let s = ut(e)[0] ?? "", c = i.labels.get(s.toLowerCase()), l = n === "classic" ? c?.text ?? String(o) : r.numbers ? c?.numeric ? c.short : String(o) : null, u = this.renderBlocks(a, t, "block").map((e) => e.tag === "p" ? k("p", {}, e.children) : e);
 			if (l !== null) {
-				let e = M("span", { class: "item-label" }, [`[${l}]`]);
-				u[0]?.tag === "p" ? u[0] = M("p", {}, [e, ...u[0].children]) : u.unshift(M("p", {}, [e]));
+				let e = k("span", { class: "item-label" }, [`[${l}]`]);
+				u[0]?.tag === "p" ? u[0] = k("p", {}, [e, ...u[0].children]) : u.unshift(k("p", {}, [e]));
 			}
-			return M("li", {}, u);
-		}), c = R(e.args.find((e) => !e.optional)?.children ?? []), l = n === "natbib" && !r.numbers ? "thebibliography vmode authoryear" : `thebibliography vmode labels-${Math.min(Math.max(c.trim().length, 1), 6)}`;
-		return [M("h2", { class: "section" }, ["References"]), M("ul", { class: l }, s)];
+			return k("li", {}, u);
+		}), c = l(e.args.find((e) => !e.optional)?.children ?? []), u = n === "natbib" && !r.numbers ? "thebibliography vmode authoryear" : `thebibliography vmode labels-${Math.min(Math.max(c.trim().length, 1), 6)}`;
+		return [k("h2", { class: "section" }, ["References"]), k("ul", { class: u }, s)];
 	}
 	renderCitation(e, t) {
-		let { mode: n, natbib: r, bibliography: i } = this.citations, a = Jt({
+		let { mode: r, natbib: i, bibliography: a } = this.citations, o = lt({
 			command: e.name,
 			star: e.star,
-			notes: e.args.filter((e) => e.optional).map((e) => L(e.children)),
-			keys: Yt(e)
-		}, i.labels, n, r);
-		for (let t of a.undefinedKeys) {
-			let { message: n, fixes: r } = i.explain(t);
+			notes: e.args.filter((e) => e.optional).map((e) => n(e.children)),
+			keys: ut(e)
+		}, a.labels, r, i);
+		for (let t of o.undefinedKeys) {
+			let { message: n, fixes: r } = a.explain(t);
 			this.warn(e.range, "ref/undefined-citation", n, "warning", "ref"), r && (this.diagnostics[this.diagnostics.length - 1].fixes = r);
 		}
-		return this.renderInline(T(a.latex).root.children, t);
+		return this.renderInline(u(o.latex).root.children, t);
 	}
 	renderCaption(e, t) {
 		let n = Q(this.renderArg(Z(e), t));
-		if (!this.float) return this.warn(e.range, "syntax/caption-outside-float", "\\caption belongs inside a figure or table environment.", "error"), M("p", { class: "caption" }, n);
+		if (!this.float) return this.warn(e.range, "syntax/caption-outside-float", "\\caption belongs inside a figure or table environment.", "error"), k("p", { class: "caption" }, n);
 		let r = ++this.counters[this.float];
 		if (this.currentRef = String(r), this.float === "algorithm") {
 			let e = [
-				$r(`Algorithm\u00a0${r}`, "caption-label bf"),
+				pr(`Algorithm\u00a0${r}`, "caption-label bf"),
 				" ",
 				...n
-			], { height: t, depth: i } = Yr(e);
-			return M("p", {
+			], { height: t, depth: i } = ur(e);
+			return k("p", {
 				class: "caption alg-caption",
-				style: `--cap-h: ${Qr(t)}; --cap-d: ${Qr(i)}`
+				style: `--cap-h: ${X(t)}; --cap-d: ${X(i)}`
 			}, e);
 		}
-		return M("p", { class: "caption" }, [M("span", { class: "caption-label" }, [`${this.float === "table" ? "Table" : "Figure"}\u00a0${r}: `]), ...n]);
+		return k("p", { class: "caption" }, [k("span", { class: "caption-label" }, [`${this.float === "table" ? "Table" : "Figure"}\u00a0${r}: `]), ...n]);
 	}
 	renderGraphic(e) {
-		let t = Z(e), n = R(t?.children ?? []).trim(), r = e.args.find((e) => e.optional), i = Mn(r ? L(r.children) : ""), a = Ln(n, Object.keys(this.images), this.structure.graphicsPath), o = a === null ? void 0 : this.images[a], s = Fn(i, o ? Bn(o.info) : null, this.lengths), c = t?.range ?? e.range;
-		s.problems.length && this.warn(e.range, "syntax/unsupported-graphics-option", `The emulator ignores these \\includegraphics options: ${s.problems.join(", ")}.`);
-		let l = (e) => `${Number(e.toFixed(3))}pt`, u = (e, t) => `width: ${l(e)}; height: ${l(t)}`, d = (e) => M("span", {
+		let t = Z(e), r = l(t?.children ?? []).trim(), i = e.args.find((e) => e.optional), a = Jt(i ? n(i.children) : ""), o = en(r, Object.keys(this.images), this.structure.graphicsPath), s = o?.name ?? null, c = o && this.images[o.name], u = o?.drawn ? this.images[o.drawn] : c, d = Zt(a, c && rn(c.info) || (u ? rn(u.info) : null), this.lengths), f = t?.range ?? e.range;
+		d.problems.length && this.warn(e.range, "syntax/unsupported-graphics-option", `The emulator ignores these \\includegraphics options: ${d.problems.join(", ")}.`);
+		let p = (e) => `${Number(e.toFixed(3))}pt`, m = (e, t) => `width: ${p(e)}; height: ${p(t)}`, h = (e) => k("span", {
 			class: "graphic placeholder",
-			style: u(s.width, s.height)
+			style: m(d.width, d.height)
 		}, [e]);
-		if (!o || a === null) return this.warn(c, "ref/missing-image", `Image “${n}” is not in this document’s Images. Add it in the explorer (Images), or check the name.`, "error", "ref"), d(n);
-		if (o.info.type === "pdf") return this.warn(c, "render/pdf-image", `Browsers can’t draw PDF figures, so “${a}” is shown as a box of its size. pdflatex includes it; for the preview, add a PNG of it.`, "info"), d(a);
-		if (s.draft) return d(a);
-		let f = s.rotate % 180 != 0, p = M("img", {
+		if (!u || s === null) return this.graphicsMissing.add(r), this.warn(f, "ref/missing-image", `Image “${r}” is not in this document’s Images. Add it in the explorer (Images), or check the name.`, "error", "ref"), h(r);
+		if (this.graphicsUsed.add(s), o?.drawn && this.graphicsUsed.add(o.drawn), o?.unreadable) {
+			let e = t?.children.at(-1), n = e?.kind === "text" && e.value.endsWith(".svg") && {
+				start: e.range.end - 4,
+				end: e.range.end
+			};
+			this.warn(f, "render/svg-image", `pdflatex can’t include an SVG. Write \\includegraphics{${r.slice(0, -4)}}: the preview draws the SVG, and pdflatex takes the PDF or PNG of that name.`, "warning", "syntax", n ? [{
+				title: "Drop “.svg”",
+				edits: [{
+					range: n,
+					text: ""
+				}]
+			}] : void 0);
+		}
+		if (u.info.type === "pdf") return this.warn(f, "render/pdf-image", `Browsers can’t draw PDF figures, so “${s}” is shown as a box of its size. pdflatex includes it; for the preview, add a PNG of it.`, "info"), h(s);
+		if (d.draft) return h(s);
+		let g = d.rotate % 180 != 0, _ = k("img", {
 			class: "graphic",
-			src: o.url,
-			alt: a,
-			style: f ? u(s.height, s.width) : u(s.width, s.height)
+			src: u.url,
+			alt: s,
+			style: g ? m(d.height, d.width) : m(d.width, d.height)
 		});
-		return s.rotate ? M("span", {
-			class: `graphic-box rot-${s.rotate}`,
-			style: u(s.width, s.height)
-		}, [p]) : p;
+		return d.rotate ? k("span", {
+			class: `graphic-box rot-${d.rotate}`,
+			style: m(d.width, d.height)
+		}, [_]) : _;
 	}
 	renderFrontmatter(e, t) {
-		let n = Ar(e), r = (e) => Q(this.renderInline(e, t)), i = (e) => e.length ? [M("sup", {}, [e.join(",")])] : [], a = [];
+		let n = Gn(e), r = (e) => Q(this.renderInline(e, t)), i = (e) => e.length ? [k("sup", {}, [e.join(",")])] : [], a = [];
 		n.authors.forEach((e, t) => {
-			t && a.push(", "), a.push(M("span", { class: "author" }, [...r(e.name), ...i(e.marks)]));
+			t && a.push(", "), a.push(k("span", { class: "author" }, [...r(e.name), ...i(e.marks)]));
 		});
-		let o = [M("div", { class: "els-title" }, r(n.title)), M("div", { class: "els-authors" }, a)];
-		if (n.addresses.length && o.push(M("div", { class: "els-addresses" }, n.addresses.map((e) => M("p", {}, [...e.mark ? [M("sup", {}, [e.mark])] : [], ...r(e.text)])))), o.push(M("hr", { class: "els-rule" })), n.abstract && o.push(M("div", { class: "els-abstract" }, [M("p", { class: "els-abstract-title" }, ["Abstract"]), ...this.renderBlocks(n.abstract, t, "block")])), n.keywords) {
+		let o = [k("div", { class: "els-title" }, r(n.title)), k("div", { class: "els-authors" }, a)];
+		if (n.addresses.length && o.push(k("div", { class: "els-addresses" }, n.addresses.map((e) => k("p", {}, [...e.mark ? [k("sup", {}, [e.mark])] : [], ...r(e.text)])))), o.push(k("hr", { class: "els-rule" })), n.abstract && o.push(k("div", { class: "els-abstract" }, [k("p", { class: "els-abstract-title" }, ["Abstract"]), ...this.renderBlocks(n.abstract, t, "block")])), n.keywords) {
 			let e = [];
 			n.keywords.forEach((t, n) => {
 				n && e.push(", "), e.push(...r(t));
-			}), o.push(M("p", { class: "els-keywords" }, [
-				M("span", { class: "it" }, ["Keywords:\xA0"]),
+			}), o.push(k("p", { class: "els-keywords" }, [
+				k("span", { class: "it" }, ["Keywords:\xA0"]),
 				" ",
 				...e
 			]));
 		}
-		o.push(M("hr", { class: "els-rule" }));
-		let s = (e, t) => M("p", {}, [M("sup", { class: "footnote-mark" }, [e]), ...t]), c = (e, t) => {
-			let n = [M("span", { class: "it" }, [e])];
+		o.push(k("hr", { class: "els-rule" }));
+		let s = (e, t) => k("p", {}, [k("sup", { class: "footnote-mark" }, [e]), ...t]), c = (e, t) => {
+			let n = [k("span", { class: "it" }, [e])];
 			return t.forEach((e, t) => {
-				t && n.push(", "), n.push(M("span", { class: "tt" }, [e.address]), " (", ...r(e.author), ")");
-			}), M("p", { class: "els-email" }, n);
+				t && n.push(", "), n.push(k("span", { class: "tt" }, [e.address]), " (", ...r(e.author), ")");
+			}), k("p", { class: "els-email" }, n);
 		}, l = [];
 		for (let e of n.notes) e.kind !== "fntext" && l.push(s(e.mark, r(e.text)));
 		n.emails.length && l.push(c(n.emails.length === 1 ? "Email address: " : "Email addresses: ", n.emails)), n.urls.length && l.push(c("URL: ", n.urls));
 		for (let e of n.notes) e.kind === "fntext" && l.push(s(e.mark, r(e.text)));
-		return this.footnotes.push(...l), this.counters.footnote = n.notes.filter((e) => e.kind === "fntext").length, M("header", { class: "els-frontmatter" }, o);
+		return this.footnotes.push(...l), this.counters.footnote = n.notes.filter((e) => e.kind === "fntext").length, k("header", { class: "els-frontmatter" }, o);
 	}
 	listingsPreamble(e) {
 		for (let t of e) {
@@ -8049,13 +6644,13 @@ var hi = class {
 	}
 	listingsCommand(e) {
 		let t = e.args.filter((e) => !e.optional);
-		e.name === "lstset" ? (this.lst = this.lstApply(this.lst, L(t[0]?.children ?? []), e.range), this.lst = {
+		e.name === "lstset" ? (this.lst = this.lstApply(this.lst, n(t[0]?.children ?? []), e.range), this.lst = {
 			...this.lst,
 			problems: []
-		}) : e.name === "lstdefinestyle" && this.lstStyles.set(R(t[0]?.children ?? []).trim(), L(t[1]?.children ?? []));
+		}) : e.name === "lstdefinestyle" && this.lstStyles.set(l(t[0]?.children ?? []).trim(), n(t[1]?.children ?? []));
 	}
 	lstApply(e, t, n) {
-		let r = nr(e, t, this.lstStyles);
+		let r = yn(e, t, this.lstStyles);
 		return r.problems.length && this.warn(n, "syntax/unsupported-listings-option", `The emulator ignores these listings options: ${r.problems.join(", ")}.`), r;
 	}
 	lstLanguage(e, t) {
@@ -8067,43 +6662,43 @@ var hi = class {
 		let n = {
 			start: e.range.start,
 			end: e.range.start + 18 + (e.options === void 0 ? 0 : e.options.length + 2)
-		}, r = e.options ? this.lstApply(this.lst, e.options, n) : this.lst, i = this.lstLanguage(r, n), a = r.firstnumber === "auto" ? 1 : r.firstnumber, { lines: o, next: s } = vr(e.value, r, i, a);
+		}, r = e.options ? this.lstApply(this.lst, e.options, n) : this.lst, i = this.lstLanguage(r, n), a = r.firstnumber === "auto" ? 1 : r.firstnumber, { lines: o, next: s } = Pn(e.value, r, i, a);
 		this.lstNextLine = s;
 		let c = null;
 		if (r.caption !== void 0 || r.title !== void 0) {
-			let n = Q(this.renderInline(T(r.caption ?? r.title ?? "").root.children, t)), i = `caption lst-caption${r.captionpos === "b" ? " below" : ""}`;
+			let n = Q(this.renderInline(u(r.caption ?? r.title ?? "").root.children, t)), i = `caption lst-caption${r.captionpos === "b" ? " below" : ""}`;
 			if (r.caption !== void 0) {
 				let t = ++this.counters.lstlisting, a = this.currentRef;
-				this.currentRef = String(t), r.label && this.defineLabel(r.label, e.range), this.currentRef = a, c = M("p", { class: i }, [M("span", { class: "caption-label" }, [`Listing\u00a0${t}: `]), ...n]);
-			} else c = M("p", { class: i }, n);
+				this.currentRef = String(t), r.label && this.defineLabel(r.label, e.range), this.currentRef = a, c = k("p", { class: i }, [k("span", { class: "caption-label" }, [`Listing\u00a0${t}: `]), ...n]);
+			} else c = k("p", { class: i }, n);
 		}
-		let l = M("div", { class: [
+		let l = k("div", { class: [
 			"lst-code",
-			...mr(r.basicstyle),
+			...U(r.basicstyle),
 			...r.frame === "none" ? [] : [`frame-${r.frame}`]
-		].join(" ") }, o), u = (e) => {
-			let t = wn(e, this.lengths);
+		].join(" ") }, o), d = (e) => {
+			let t = Bt(e, this.lengths);
 			return t === null ? null : `${Number(t.toFixed(4))}pt`;
-		}, d = [["margin-left", u(r.xleftmargin)], ["margin-right", u(r.xrightmargin)]];
-		r.numbers !== "none" && d.push(["--lst-numbersep", u(r.numbersep)]), r.frame !== "none" && d.push(["--lst-framesep", u(r.framesep)], ["--lst-framerule", u(r.framerule)]);
-		let f = d.filter(([e, t]) => t !== null && !(t === "0pt" && e.startsWith("margin"))).map(([e, t]) => `${e}: ${t}`).join("; ");
-		return M("div", {
+		}, f = [["margin-left", d(r.xleftmargin)], ["margin-right", d(r.xrightmargin)]];
+		r.numbers !== "none" && f.push(["--lst-numbersep", d(r.numbersep)]), r.frame !== "none" && f.push(["--lst-framesep", d(r.framesep)], ["--lst-framerule", d(r.framerule)]);
+		let p = f.filter(([e, t]) => t !== null && !(t === "0pt" && e.startsWith("margin"))).map(([e, t]) => `${e}: ${t}`).join("; ");
+		return k("div", {
 			class: "lstlisting",
-			...f ? { style: f } : {}
+			...p ? { style: p } : {}
 		}, c === null ? [l] : r.captionpos === "b" ? [l, c] : [c, l]);
 	}
 	renderLstinline(e) {
 		let t = e.options ? this.lstApply(this.lst, e.options, e.range) : this.lst;
-		return yr(e.value, t, this.lstLanguage(t, e.range));
+		return Fn(e.value, t, this.lstLanguage(t, e.range));
 	}
 	renderAlgorithmic(e, t) {
-		let { lines: n, problems: r } = Rr(e, { noend: this.algNoend });
+		let { lines: n, problems: r } = $n(e, { noend: this.algNoend });
 		for (let e of r) this.warn(e.range, "syntax/unbalanced-algorithmic", e.message, "error");
 		let i = n.some((e) => e.number !== null), a = this.currentRef, o = (e) => {
 			switch (e.kind) {
-				case "keyword": return [M("span", { class: "bf" }, [e.text])];
+				case "keyword": return [k("span", { class: "bf" }, [e.text])];
 				case "text": return [e.text];
-				case "proc": return [M("span", { class: "sc" }, this.renderInline(e.nodes, _i(t, "sc")))];
+				case "proc": return [k("span", { class: "sc" }, this.renderInline(e.nodes, jr(t, "sc")))];
 				case "nodes": return this.renderInline(e.nodes, t);
 			}
 		}, s = {
@@ -8112,22 +6707,22 @@ var hi = class {
 		}, c = n.map((e, r) => {
 			this.currentRef = String(e.line);
 			let i = [];
-			return e.label === "none" ? e.number !== null && i.push(M("span", { class: "alg-num" }, [M("span", { class: "size-footnotesize" }, [`${e.number}:`])])) : i.push($r(e.label === "require" ? "Require:" : "Ensure:", "alg-label bf")), i.push(M("span", { class: "alg-text" }, Q(e.parts.flatMap(o)))), e.comment && i.push(M("span", { class: "alg-comment" }, [
-				...this.renderInline(T("\\(\\triangleright\\)").root.children, t),
+			return e.label === "none" ? e.number !== null && i.push(k("span", { class: "alg-num" }, [k("span", { class: "size-footnotesize" }, [`${e.number}:`])])) : i.push(pr(e.label === "require" ? "Require:" : "Ensure:", "alg-label bf")), i.push(k("span", { class: "alg-text" }, Q(e.parts.flatMap(o)))), e.comment && i.push(k("span", { class: "alg-comment" }, [
+				...this.renderInline(u("\\(\\triangleright\\)").root.children, t),
 				" ",
 				...Q(this.renderInline(e.comment, t))
-			])), r === 0 && (s.height = Yr(i).height), r === n.length - 1 && (s.depth = Yr(i).depth), M("div", {
+			])), r === 0 && (s.height = ur(i).height), r === n.length - 1 && (s.depth = ur(i).depth), k("div", {
 				class: "alg-line",
 				...e.depth ? { style: `--alg-depth: ${e.depth}` } : {}
 			}, i);
 		});
-		return this.currentRef = a, M("div", {
+		return this.currentRef = a, k("div", {
 			class: i ? "algorithmic numbered" : "algorithmic",
-			...c.length ? { style: `--alg-h: ${Qr(s.height)}; --alg-d: ${Qr(s.depth)}` } : {}
+			...c.length ? { style: `--alg-h: ${X(s.height)}; --alg-d: ${X(s.depth)}` } : {}
 		}, c);
 	}
 	renderTabular(e, t) {
-		let n = En(gi(e), this.lengths);
+		let n = Ht(Ar(e), this.lengths);
 		for (let t of n.problems) this.warn(e.range, "syntax/unsupported-column", `Column type ${t} is not supported by the emulator.`);
 		let r = n.columns, i = [];
 		r.forEach((e, t) => e.kind === "cell" && i.push(t));
@@ -8137,46 +6732,46 @@ var hi = class {
 			let n = { class: t.join(" ") };
 			return e.width !== void 0 && (n.style = `width: ${Math.round(e.width * 1e4) / 1e4}pt`), n;
 		}, s = [], c = !1;
-		for (let n of An(e.children, this.lengths)) {
+		for (let n of Kt(e.children, this.lengths)) {
 			if (n.kind === "rule") {
-				c && n.rule === "hline" && s.push(M("tr", { class: "hgap" }, [M("td", { colspan: String(a) })])), s.push(M("tr", { class: n.rule }, [M("td", { colspan: String(a) })])), c = n.rule === "hline";
+				c && n.rule === "hline" && s.push(k("tr", { class: "hgap" }, [k("td", { colspan: String(a) })])), s.push(k("tr", { class: n.rule }, [k("td", { colspan: String(a) })])), c = n.rule === "hline";
 				continue;
 			}
 			if (c = !1, n.kind === "partial") {
 				let e = i[n.from - 1] ?? 0, t = i[Math.min(n.to, i.length) - 1] ?? a - 1, r = ["rule"];
 				n.trimLeft && r.push("trim-l"), n.trimRight && r.push("trim-r");
 				let o = [];
-				e > 0 && o.push(M("td", e > 1 ? { colspan: String(e) } : {}));
+				e > 0 && o.push(k("td", e > 1 ? { colspan: String(e) } : {}));
 				let c = t - e + 1;
-				o.push(M("td", c > 1 ? {
+				o.push(k("td", c > 1 ? {
 					class: r.join(" "),
 					colspan: String(c)
 				} : { class: r.join(" ") }));
 				let l = a - t - 1;
-				l > 0 && o.push(M("td", l > 1 ? { colspan: String(l) } : {})), s.push(M("tr", { class: n.rule }, o));
+				l > 0 && o.push(k("td", l > 1 ? { colspan: String(l) } : {})), s.push(k("tr", { class: n.rule }, o));
 				continue;
 			}
 			let e = [], l = 0, u = 0, d = 0, f = n.cells;
 			for (; d < a;) {
 				let n = r[d];
 				if (n.kind === "rule") {
-					e.push(M("td", { class: "vrule" })), d++;
+					e.push(k("td", { class: "vrule" })), d++;
 					continue;
 				}
 				if (n.kind === "gap") {
-					e.push(M("td", { class: "vgap" })), d++;
+					e.push(k("td", { class: "vgap" })), d++;
 					continue;
 				}
 				if (n.kind === "sep") {
-					e.push(M("td", { class: "sep" }, Q(this.renderInline(n.nodes, t)))), d++;
+					e.push(k("td", { class: "sep" }, Q(this.renderInline(n.nodes, t)))), d++;
 					continue;
 				}
 				let a = f[u++], s = Math.max(1, a?.span ?? 1), c = a?.columns?.find((e) => e.kind === "cell"), p = i[Math.min(l + s, i.length) - 1] ?? d, m = o(c && c.kind === "cell" ? c : n), h = p - d + 1;
-				h > 1 && (m.colspan = String(h)), e.push(M("td", m, a ? Q(this.renderInline(a.nodes, t)) : [])), l += s, d = p + 1;
+				h > 1 && (m.colspan = String(h)), e.push(k("td", m, a ? Q(this.renderInline(a.nodes, t)) : [])), l += s, d = p + 1;
 			}
-			s.push(M("tr", {}, e));
+			s.push(k("tr", {}, e));
 		}
-		return M("div", { class: "tabular" }, [M("table", {}, [M("tbody", {}, s)])]);
+		return k("div", { class: "tabular" }, [k("table", {}, [k("tbody", {}, s)])]);
 	}
 	renderList(e, t, n) {
 		let r = e.name, i = {
@@ -8194,15 +6789,15 @@ var hi = class {
 		}) : o.length ? o.at(-1).body.push(t) : t.kind !== "space" && t.kind !== "comment" && t.kind !== "parbreak" && this.warn(t.range, "syntax/missing-item", `Text in ${e.name} before the first \\item is not shown.`);
 		let s = 0, c = o.map(({ item: e, body: t }) => {
 			let n = e.args.find((e) => e.optional), o;
-			n ? o = Q(this.renderInline(n.children, a)) : r === "itemize" ? o = [ci[Math.min(i.itemize, 4) - 1]] : r === "enumerate" ? (o = [yi(i.enumerate, ++s)], this.currentRef = i.enumerate === 1 ? String(s) : `${this.currentRef.replace(/[a-z]+$/, "")}${String.fromCharCode(96 + s)}`) : o = [];
-			let c = M("span", { class: "item-label" }, o), l = this.renderBlocks(t, a, "block");
+			n ? o = Q(this.renderInline(n.children, a)) : r === "itemize" ? o = [Sr[Math.min(i.itemize, 4) - 1]] : r === "enumerate" ? (o = [Nr(i.enumerate, ++s)], this.currentRef = i.enumerate === 1 ? String(s) : `${this.currentRef.replace(/[a-z]+$/, "")}${String.fromCharCode(96 + s)}`) : o = [];
+			let c = k("span", { class: "item-label" }, o), l = this.renderBlocks(t, a, "block");
 			if (l[0]?.tag === "p") {
-				l[0] = M("p", {}, [c, ...l[0].children]);
-				for (let e = 1; e < l.length; e++) l[e].tag === "p" && (l[e] = M("p", {}, l[e].children));
-			} else l.unshift(M("p", {}, [c]));
-			return M("li", {}, l);
+				l[0] = k("p", {}, [c, ...l[0].children]);
+				for (let e = 1; e < l.length; e++) l[e].tag === "p" && (l[e] = k("p", {}, l[e].children));
+			} else l.unshift(k("p", {}, [c]));
+			return k("li", {}, l);
 		});
-		return M(li[r], { class: n }, c);
+		return k(Cr[r], { class: n }, c);
 	}
 	renderInline(e, t) {
 		let n = [];
@@ -8210,7 +6805,7 @@ var hi = class {
 			let i = e[r];
 			switch (i.kind) {
 				case "text":
-					n.push(Ke(i.value, { typewriter: t.typewriter }));
+					n.push(ue(i.value, { typewriter: t.typewriter }));
 					break;
 				case "space":
 				case "parbreak":
@@ -8221,10 +6816,10 @@ var hi = class {
 					n.push(i.char === "~" ? "\xA0" : i.char);
 					break;
 				case "verb":
-					n.push(i.name === "lstinline" ? this.renderLstinline(i) : M("code", { class: "verb" }, [i.value]));
+					n.push(i.name === "lstinline" ? this.renderLstinline(i) : k("code", { class: "verb" }, [i.value]));
 					break;
 				case "verbatim":
-					n.push(M("code", { class: "verb" }, [i.value]));
+					n.push(k("code", { class: "verb" }, [i.value]));
 					break;
 				case "math":
 					n.push(this.inlineMath(i));
@@ -8236,10 +6831,10 @@ var hi = class {
 					n.push(...this.renderInline(i.children, t));
 					break;
 				case "command": {
-					let a = ni[i.name];
+					let a = gr[i.name];
 					if (a !== void 0) {
-						let i = this.renderInline(e.slice(r + 1), _i(t, a));
-						return n.push(vi(a, Q(i, {
+						let i = this.renderInline(e.slice(r + 1), jr(t, a));
+						return n.push(Mr(a, Q(i, {
 							trimStart: !0,
 							trimEnd: !1
 						}))), n;
@@ -8253,77 +6848,77 @@ var hi = class {
 	renderArg(e, t) {
 		return e ? this.renderInline(e.children, t) : [];
 	}
-	renderCommand(e, t) {
-		let n = () => this.renderArg(Z(e), t);
-		if (e.name in ri) return [ri[e.name]];
-		if (e.name in ei) {
-			let n = ei[e.name];
-			return [M("span", { class: n }, this.renderArg(Z(e), _i(t, n)))];
+	renderCommand(t, n) {
+		let r = () => this.renderArg(Z(t), n);
+		if (t.name in _r) return [_r[t.name]];
+		if (t.name in mr) {
+			let e = mr[t.name];
+			return [k("span", { class: e }, this.renderArg(Z(t), jr(n, e)))];
 		}
-		if (g.has(e.name)) return this.renderCitation(e, t);
-		if (_(e.name)?.kind === "accent") return [Ye(e.name, E(Z(e)?.children ?? []).replace(/\\/g, "")) || ""];
-		switch (e.name) {
-			case "Return": return [M("span", { class: "bf" }, ["return"]), " "];
+		if (v.has(t.name)) return this.renderCitation(t, n);
+		if (e(t.name)?.kind === "accent") return [pe(t.name, i(Z(t)?.children ?? []).replace(/\\/g, "")) || ""];
+		switch (t.name) {
+			case "Return": return [k("span", { class: "bf" }, ["return"]), " "];
 			case "Call": {
-				let n = e.args.filter((e) => !e.optional), r = n[1]?.children ?? [];
-				return [M("span", { class: "sc" }, this.renderInline(n[0]?.children ?? [], _i(t, "sc"))), ...Q(this.renderInline(r, t)).length ? [
+				let e = t.args.filter((e) => !e.optional), r = e[1]?.children ?? [];
+				return [k("span", { class: "sc" }, this.renderInline(e[0]?.children ?? [], jr(n, "sc"))), ...Q(this.renderInline(r, n)).length ? [
 					"(",
-					...this.renderInline(r, t),
+					...this.renderInline(r, n),
 					")"
 				] : []];
 			}
-			case "emph": return [M("em", {}, n())];
-			case "underline": return [M("u", {}, n())];
+			case "emph": return [k("em", {}, r())];
+			case "underline": return [k("u", {}, r())];
 			case "\\":
-			case "newline": return [M("br")];
-			case "today": return [Ze(this.today)];
-			case "newblock": return [M("span", { class: "newblock" })];
-			case "url": return [M("span", { class: "tt" }, [R(Z(e)?.children ?? [])])];
-			case "doi": return ["doi: ", ...n()];
-			case "TeX": return [M("span", { class: "logo-tex" }, [
+			case "newline": return [k("br")];
+			case "today": return [A(this.today)];
+			case "newblock": return [k("span", { class: "newblock" })];
+			case "url": return [k("span", { class: "tt" }, [l(Z(t)?.children ?? [])])];
+			case "doi": return ["doi: ", ...r()];
+			case "TeX": return [k("span", { class: "logo-tex" }, [
 				"T",
-				M("span", { class: "logo-e" }, ["E"]),
+				k("span", { class: "logo-e" }, ["E"]),
 				"X"
 			])];
-			case "LaTeX": return [M("span", { class: "logo-latex" }, [
+			case "LaTeX": return [k("span", { class: "logo-latex" }, [
 				"L",
-				M("span", { class: "logo-a" }, ["A"]),
+				k("span", { class: "logo-a" }, ["A"]),
 				"T",
-				M("span", { class: "logo-e" }, ["E"]),
+				k("span", { class: "logo-e" }, ["E"]),
 				"X"
 			])];
-			case "includegraphics": return [this.renderGraphic(e)];
+			case "includegraphics": return [this.renderGraphic(t)];
 			case "lstset":
-			case "lstdefinestyle": return this.listingsCommand(e), [];
+			case "lstdefinestyle": return this.listingsCommand(t), [];
 			case "footnote": {
-				let t = e.args.find((e) => e.optional), r = t ? E(t.children).trim() : String(++this.counters.footnote), i = this.currentRef;
-				return this.currentRef = r, this.footnotes.push(M("p", {}, [M("sup", { class: "footnote-mark" }, [r]), ...Q(n())])), this.currentRef = i, [M("sup", { class: "footnote-mark" }, [r])];
+				let e = t.args.find((e) => e.optional), n = e ? i(e.children).trim() : String(++this.counters.footnote), a = this.currentRef;
+				return this.currentRef = n, this.footnotes.push(k("p", {}, [k("sup", { class: "footnote-mark" }, [n]), ...Q(r())])), this.currentRef = a, [k("sup", { class: "footnote-mark" }, [n])];
 			}
-			case "label": return this.defineLabel(R(Z(e)?.children ?? []).trim(), e.range), [];
+			case "label": return this.defineLabel(l(Z(t)?.children ?? []).trim(), t.range), [];
 			case "ref":
 			case "eqref": {
-				let t = Z(e), n = R(t?.children ?? []).trim(), r = this.aux.labels.get(n);
+				let e = Z(t), n = l(e?.children ?? []).trim(), r = this.aux.labels.get(n);
 				if (r === void 0) {
-					let r = t ? de(n, [...this.aux.labels.keys()]) : null;
-					return this.warn(e.range, "ref/undefined-reference", `Reference "${n}" is undefined: no \\label{${n}} in this document.${r ? ` Did you mean ${r}?` : ""}`, "warning", "ref", r && t ? [{
+					let r = e ? g(n, [...this.aux.labels.keys()]) : null;
+					return this.warn(t.range, "ref/undefined-reference", `Reference "${n}" is undefined: no \\label{${n}} in this document.${r ? ` Did you mean ${r}?` : ""}`, "warning", "ref", r && e ? [{
 						title: `Change to ${r}`,
 						edits: [{
 							range: {
-								start: t.range.start + 1,
-								end: t.range.end - 1
+								start: e.range.start + 1,
+								end: e.range.end - 1
 							},
 							text: r
 						}]
-					}] : void 0), [M("span", { class: "unresolved" }, ["??"])];
+					}] : void 0), [k("span", { class: "unresolved" }, ["??"])];
 				}
-				return e.name === "eqref" ? [M("span", { class: "up" }, [`(${r})`])] : [r];
+				return t.name === "eqref" ? [k("span", { class: "up" }, [`(${r})`])] : [r];
 			}
-			case "pageref": return this.warn(e.range, "ref/pageref", "Page numbers are only known in the printed PDF: \\pageref shows ??.", "info", "ref"), [M("span", { class: "unresolved" }, ["??"])];
+			case "pageref": return this.warn(t.range, "ref/pageref", "Page numbers are only known in the printed PDF: \\pageref shows ??.", "info", "ref"), [k("span", { class: "unresolved" }, ["??"])];
 		}
-		return si.has(e.name) || oi.has(e.name) ? [] : e.args.filter((e) => !e.optional).flatMap((e) => this.renderInline(e.children, t));
+		return xr.has(t.name) || br.has(t.name) ? [] : t.args.filter((e) => !e.optional).flatMap((e) => this.renderInline(e.children, n));
 	}
 	inlineMath(e) {
-		let t = bn(e.children, { display: !1 });
+		let t = It(e.children, { display: !1 });
 		this.diagnostics.push(...t.diagnostics);
 		for (let e of t.labels) this.defineLabel(e.key, e.range);
 		return t.math;
@@ -8335,7 +6930,7 @@ var hi = class {
 			labels: [],
 			numbered: !n
 		}]);
-		let r = xn(e.children).map((e) => ({
+		let r = Lt(e.children).map((e) => ({
 			...e,
 			numbered: e.numbered && !n
 		}));
@@ -8347,18 +6942,18 @@ var hi = class {
 		return t === "multline" && i.forEach((e, t) => e.numbered = e.numbered && t === i.length - 1 && !n), this.renderDisplay(t, i);
 	}
 	renderDisplay(e, t) {
-		let n = Math.min(Math.max(...t.map((e) => e.cells.length), 1), di), r = t.map((n, r) => {
-			let i = [...n.labels], a = !1, o = n.tag, s = [...n.cells.slice(0, di).map((n, s) => {
-				let c = bn(n, { display: !0 });
+		let n = Math.min(Math.max(...t.map((e) => e.cells.length), 1), Tr), r = t.map((n, r) => {
+			let i = [...n.labels], a = !1, o = n.tag, s = [...n.cells.slice(0, Tr).map((n, s) => {
+				let c = It(n, { display: !0 });
 				this.diagnostics.push(...c.diagnostics), i.push(...c.labels), a ||= c.nonumber, o ??= c.tag;
 				let l = e === "multline" && t.length > 1 ? r === 0 ? " first" : r === t.length - 1 ? " last" : "" : "";
-				return M("div", { class: `math-cell c${s + 1}${l}` }, [c.math]);
+				return k("div", { class: `math-cell c${s + 1}${l}` }, [c.math]);
 			})];
-			o === void 0 ? n.numbered && !a && (this.currentRef = String(++this.counters.equation), s.push(M("span", { class: "eqno" }, [`(${this.currentRef})`]))) : (this.currentRef = o, s.push(M("span", { class: "eqno" }, [`(${o})`])));
+			o === void 0 ? n.numbered && !a && (this.currentRef = String(++this.counters.equation), s.push(k("span", { class: "eqno" }, [`(${this.currentRef})`]))) : (this.currentRef = o, s.push(k("span", { class: "eqno" }, [`(${o})`])));
 			for (let e of i) this.defineLabel(e.key, e.range);
-			return M("div", { class: "math-row" }, s);
+			return k("div", { class: "math-row" }, s);
 		}), i = ["math-display", `cols-${n}`];
-		return (e === "gather" || e === "multline") && i.push(e), M("div", { class: i.join(" ") }, r);
+		return (e === "gather" || e === "multline") && i.push(e), k("div", { class: i.join(" ") }, r);
 	}
 	renderToc(e) {
 		this.warn(e.range, "ref/toc-pages", "Page numbers are only known in the printed PDF: the contents show ??.", "info", "ref");
@@ -8368,21 +6963,21 @@ var hi = class {
 			"subsection",
 			"subsubsection"
 		];
-		return [M("h2", { class: "section" }, ["Contents"]), M("div", { class: "toc" }, this.aux.toc.map((e) => M("p", { class: `toc-${t[e.level]}` }, [
-			M("span", { class: "toc-num" }, [e.number]),
+		return [k("h2", { class: "section" }, ["Contents"]), k("div", { class: "toc" }, this.aux.toc.map((e) => k("p", { class: `toc-${t[e.level]}` }, [
+			k("span", { class: "toc-num" }, [e.number]),
 			...e.title,
-			...e.level > 1 ? [M("span", { class: "toc-leaders" })] : [],
-			M("span", { class: "toc-page" }, ["??"])
+			...e.level > 1 ? [k("span", { class: "toc-leaders" })] : [],
+			k("span", { class: "toc-page" }, ["??"])
 		])))];
 	}
 };
-function gi(e) {
+function Ar(e) {
 	return e.args.filter((e) => !e.optional).at(-1)?.children ?? [];
 }
 function Z(e) {
 	return e.args.filter((e) => !e.optional).at(-1);
 }
-function _i(e, t) {
+function jr(e, t) {
 	return t === "tt" ? {
 		...e,
 		typewriter: !0
@@ -8391,18 +6986,18 @@ function _i(e, t) {
 		typewriter: !1
 	} : e;
 }
-function vi(e, t) {
-	return e === "em" ? M("em", {}, t) : M("span", { class: e }, t);
+function Mr(e, t) {
+	return e === "em" ? k("em", {}, t) : k("span", { class: e }, t);
 }
-function yi(e, t) {
+function Nr(e, t) {
 	switch (e) {
 		case 1: return `${t}.`;
 		case 2: return `(${String.fromCharCode(96 + t)})`;
-		case 3: return `${bi(t)}.`;
+		case 3: return `${Pr(t)}.`;
 		default: return `${String.fromCharCode(64 + t)}.`;
 	}
 }
-function bi(e) {
+function Pr(e) {
 	let t = [
 		[1e3, "m"],
 		[900, "cm"],
@@ -8437,7 +7032,7 @@ function Q(e, { trimStart: t = !0, trimEnd: n = !0 } = {}) {
 }
 //#endregion
 //#region src/render/to-dom.ts
-var xi = /* @__PURE__ */ new Set([
+var Fr = /* @__PURE__ */ new Set([
 	"article",
 	"header",
 	"section",
@@ -8463,12 +7058,12 @@ var xi = /* @__PURE__ */ new Set([
 	"tr",
 	"td",
 	"img"
-]), Si = /* @__PURE__ */ new Set([
+]), Ir = /* @__PURE__ */ new Set([
 	"class",
 	"data-env",
 	"colspan",
 	"alt"
-]), Ci = /^(?:(width|height|margin-left|margin-right|--lst-numbersep|--lst-framesep|--lst-framerule|--alg-h|--alg-d|--cap-h|--cap-d): -?\d+(\.\d+)?(pt|em)|--alg-depth: \d+)$/, wi = (e) => e.split("; ").every((e) => Ci.test(e)), Ti = /^blob:/, Ei = "http://www.w3.org/1998/Math/MathML", Di = /* @__PURE__ */ new Set([
+]), Lr = /^(?:(width|height|margin-left|margin-right|--lst-numbersep|--lst-framesep|--lst-framerule|--alg-h|--alg-d|--cap-h|--cap-d): -?\d+(\.\d+)?(pt|em)|--alg-depth: \d+)$/, Rr = (e) => e.split("; ").every((e) => Lr.test(e)), zr = /^blob:/, Br = "http://www.w3.org/1998/Math/MathML", Vr = /* @__PURE__ */ new Set([
 	"math",
 	"mrow",
 	"mi",
@@ -8490,7 +7085,7 @@ var xi = /* @__PURE__ */ new Set([
 	"mtr",
 	"mtd",
 	"merror"
-]), Oi = /* @__PURE__ */ new Set([
+]), Hr = /* @__PURE__ */ new Set([
 	"class",
 	"display",
 	"displaystyle",
@@ -8507,32 +7102,32 @@ var xi = /* @__PURE__ */ new Set([
 	"maxsize",
 	"columnalign"
 ]);
-function ki(e, t) {
+function Ur(e, t) {
 	if (typeof e == "string") return t.createTextNode(e);
-	if (Di.has(e.tag)) {
-		let n = t.createElementNS(Ei, e.tag);
-		for (let [t, r] of Object.entries(e.attrs)) Oi.has(t) && n.setAttribute(t, r);
-		for (let r of e.children) n.appendChild(ki(r, t));
+	if (Vr.has(e.tag)) {
+		let n = t.createElementNS(Br, e.tag);
+		for (let [t, r] of Object.entries(e.attrs)) Hr.has(t) && n.setAttribute(t, r);
+		for (let r of e.children) n.appendChild(Ur(r, t));
 		return n;
 	}
-	if (!xi.has(e.tag)) return t.createTextNode("");
+	if (!Fr.has(e.tag)) return t.createTextNode("");
 	let n = t.createElement(e.tag);
-	for (let [t, r] of Object.entries(e.attrs)) (Si.has(t) || t === "style" && wi(r) || t === "src" && e.tag === "img" && Ti.test(r)) && n.setAttribute(t, r);
-	for (let r of e.children) n.appendChild(ki(r, t));
+	for (let [t, r] of Object.entries(e.attrs)) (Ir.has(t) || t === "style" && Rr(r) || t === "src" && e.tag === "img" && zr.test(r)) && n.setAttribute(t, r);
+	for (let r of e.children) n.appendChild(Ur(r, t));
 	return n;
 }
 //#endregion
 //#region src/workspace/versions.ts
-function Ai(e) {
+function Wr(e) {
 	return e.trim().replace(/\s+/g, " ").slice(0, 40).trim() || null;
 }
-function ji(e) {
-	let t = e ? Ai(e) : null;
+function Gr(e) {
+	let t = e ? Wr(e) : null;
 	return t ? t[0].toUpperCase() + t.slice(1) : "Preprint";
 }
 //#endregion
 //#region src/render/document-css.ts
-var Mi = .806, Ni = .194, Pi = .430555, Fi = [
+var Kr = .806, qr = .194, Jr = .430555, Yr = [
 	{
 		file: "latinmodern-math",
 		family: "Latin Modern Math",
@@ -8636,20 +7231,20 @@ var Mi = .806, Ni = .194, Pi = .430555, Fi = [
 		tie: 367
 	}
 ];
-function Ii(e) {
-	let t = (e, t, n, r) => `@font-face { font-family: '${e.family}'; font-weight: ${e.weight}; font-style: ${e.style}; font-display: block; ascent-override: ${Li(Mi)}; descent-override: ${Li(Ni)}; line-gap-override: 0%; ${t}src: url(${JSON.stringify(n)}) format('${r}'); }`;
-	return Fi.filter((t) => e[t.file]).flatMap((n) => {
+function Xr(e) {
+	let t = (e, t, n, r) => `@font-face { font-family: '${e.family}'; font-weight: ${e.weight}; font-style: ${e.style}; font-display: block; ascent-override: ${Zr(Kr)}; descent-override: ${Zr(qr)}; line-gap-override: 0%; ${t}src: url(${JSON.stringify(n)}) format('${r}'); }`;
+	return Yr.filter((t) => e[t.file]).flatMap((n) => {
 		let r = n.tie && e[`tie-${n.tie}`];
 		return r ? [t(n, "", e[n.file], "woff2"), t(n, "unicode-range: U+00A0; ", r, "truetype")] : [t(n, "", e[n.file], "woff2")];
 	}).join("\n");
 }
-var Li = (e) => `${Math.round(e * 1e3) / 10}%`, $ = (e) => `${Ri(Pe(e))}pt`, Ri = (e) => Math.round(e * 1e4) / 1e4, zi = {
+var Zr = (e) => `${Math.round(e * 1e3) / 10}%`, $ = (e) => `${Qr(w(e))}pt`, Qr = (e) => Math.round(e * 1e4) / 1e4, $r = {
 	10: 10,
 	11: 11,
 	12: 12
 };
-function Bi(e) {
-	let t = Pi * e.fontSize, n = e.em, { list: r } = e, i = Object.keys(e.sizes).map((t) => `  --fs-${t}: ${$(e.sizes[t].fontSize)};\n  --lh-${t}: ${$(e.sizes[t].baselineskip)};`).join("\n"), a = e.paperWidth - e.textLeft - e.textWidth, o = e.paperHeight - e.textTop - e.textHeight, s = (e.baselineskip - e.fontSize) / 2 + Mi * e.fontSize;
+function ei(e) {
+	let t = Jr * e.fontSize, n = e.em, { list: r } = e, i = Object.keys(e.sizes).map((t) => `  --fs-${t}: ${$(e.sizes[t].fontSize)};\n  --lh-${t}: ${$(e.sizes[t].baselineskip)};`).join("\n"), a = e.paperWidth - e.textLeft - e.textWidth, o = e.paperHeight - e.textTop - e.textHeight, s = (e.baselineskip - e.fontSize) / 2 + Kr * e.fontSize;
 	return `:root {\n${[
 		`  --paper-width: ${$(e.paperWidth)};`,
 		`  --paper-height: ${$(e.paperHeight)};`,
@@ -8680,7 +7275,7 @@ function Bi(e) {
 		`  --leftmargin-2: ${$(2.2 * n)};`,
 		`  --leftmargin-3: ${$(1.87 * n)};`,
 		`  --leftmargin-4: ${$(1.7 * n)};`,
-		`  --displayskip: ${$(zi[e.options.size])};`,
+		`  --displayskip: ${$($r[e.options.size])};`,
 		`  --intextsep: ${$(e.options.size === 12 ? 14 : 12)};`,
 		`  --quad-bf: ${e.options.size === 12 ? 1.125 : 1.15};`,
 		`  --quad-it: ${e.options.size === 12 ? 1 : 1.0222};`,
@@ -8711,19 +7306,19 @@ function Bi(e) {
   }
 }`;
 }
-var Vi = ["8pt 'LM Mono 10'", "72pt 'LM Roman 17'"], Hi = (e) => `"${e.replace(/\\/g, "\\\\").replace(/"/g, "\\\"").replace(/\n/g, "\\A ")}"`;
-function Ui(e, t) {
-	let { fontSize: n, baselineskip: r } = t.sizes.footnotesize, i = (r - n) / 2 + Mi * n, a = (e, a) => `
-    content: ${Hi(e)};
+var ti = ["8pt 'LM Mono 10'", "72pt 'LM Roman 17'"], ni = (e) => `"${e.replace(/\\/g, "\\\\").replace(/"/g, "\\\"").replace(/\n/g, "\\A ")}"`;
+function ri(e, t) {
+	let { fontSize: n, baselineskip: r } = t.sizes.footnotesize, i = (r - n) / 2 + Kr * n, a = (e, a) => `
+    content: ${ni(e)};
     vertical-align: top;
     padding-top: ${$(t.footskip - i)};
     font-family: ${a};
     font-size: ${$(n)};
     line-height: ${$(r)};
-    white-space: nowrap;`, o = `${ji(e.label)} · v${e.version} · ${Ze(new Date(e.date))}`, s = `SHA-256 ${e.sha256.slice(0, 16)}`, c = ji(e.label).toUpperCase(), l = Pe(t.textWidth) * Math.SQRT2, u = Math.min(72, .8 * l / (.75 * c.length));
-	return `${ji(e.label) === "Published" ? "" : `@media print {
+    white-space: nowrap;`, o = `${Gr(e.label)} · v${e.version} · ${A(new Date(e.date))}`, s = `SHA-256 ${e.sha256.slice(0, 16)}`, c = Gr(e.label).toUpperCase(), l = w(t.textWidth) * Math.SQRT2, u = Math.min(72, .8 * l / (.75 * c.length));
+	return `${Gr(e.label) === "Published" ? "" : `@media print {
   body::after {
-    content: ${Hi(c)};
+    content: ${ni(c)};
     position: fixed;
     inset: 0;
     display: flex;
@@ -8749,9 +7344,9 @@ function Ui(e, t) {
   }
 }`;
 }
-function Wi(e, t) {
-	let { fontSize: n, baselineskip: r } = t.sizes.footnotesize, i = (r - n) / 2 + Mi * n, a = (e) => `
-    content: ${Hi(e)};
+function ii(e, t) {
+	let { fontSize: n, baselineskip: r } = t.sizes.footnotesize, i = (r - n) / 2 + Kr * n, a = (e) => `
+    content: ${ni(e)};
     vertical-align: top;
     padding-top: ${$(t.footskip - i)};
     font-family: 'LM Roman 10', serif; /* \footnotesize: the 10pt design */
@@ -8773,41 +7368,84 @@ function Wi(e, t) {
 }
 //#endregion
 //#region src/assets/fonts/latinmodern-math.woff2?url&no-inline
-var Gi = new URL("latinmodern-math.woff2", import.meta.url).href, Ki = new URL("lmmono10-italic.woff2", import.meta.url).href, qi = new URL("lmmono10-regular.woff2", import.meta.url).href, Ji = new URL("lmroman10-bold.woff2", import.meta.url).href, Yi = new URL("lmroman10-bolditalic.woff2", import.meta.url).href, Xi = new URL("lmroman10-italic.woff2", import.meta.url).href, Zi = new URL("lmroman10-regular.woff2", import.meta.url).href, Qi = new URL("lmroman12-bold.woff2", import.meta.url).href, $i = new URL("lmroman12-italic.woff2", import.meta.url).href, ea = new URL("lmroman12-regular.woff2", import.meta.url).href, ta = new URL("lmroman17-regular.woff2", import.meta.url).href, na = new URL("lmromancaps10-regular.woff2", import.meta.url).href, ra = new URL("lmromanslant10-regular.woff2", import.meta.url).href, ia = new URL("lmsans10-bold.woff2", import.meta.url).href, aa = new URL("lmsans10-regular.woff2", import.meta.url).href, oa = new URL("tie-302.ttf", import.meta.url).href, sa = new URL("tie-326.ttf", import.meta.url).href, ca = new URL("tie-333.ttf", import.meta.url).href, la = new URL("tie-350.ttf", import.meta.url).href, ua = new URL("tie-358.ttf", import.meta.url).href, da = new URL("tie-367.ttf", import.meta.url).href, fa = new URL("tie-375.ttf", import.meta.url).href, pa = new URL("tie-378.ttf", import.meta.url).href, ma = new URL("tie-383.ttf", import.meta.url).href, ha = new URL("tie-414.ttf", import.meta.url).href, ga = Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({
-	"../assets/fonts/latinmodern-math.woff2": Gi,
-	"../assets/fonts/lmmono10-italic.woff2": Ki,
-	"../assets/fonts/lmmono10-regular.woff2": qi,
-	"../assets/fonts/lmroman10-bold.woff2": Ji,
-	"../assets/fonts/lmroman10-bolditalic.woff2": Yi,
-	"../assets/fonts/lmroman10-italic.woff2": Xi,
-	"../assets/fonts/lmroman10-regular.woff2": Zi,
-	"../assets/fonts/lmroman12-bold.woff2": Qi,
-	"../assets/fonts/lmroman12-italic.woff2": $i,
-	"../assets/fonts/lmroman12-regular.woff2": ea,
-	"../assets/fonts/lmroman17-regular.woff2": ta,
-	"../assets/fonts/lmromancaps10-regular.woff2": na,
-	"../assets/fonts/lmromanslant10-regular.woff2": ra,
-	"../assets/fonts/lmsans10-bold.woff2": ia,
-	"../assets/fonts/lmsans10-regular.woff2": aa,
-	"../assets/fonts/tie-302.ttf": oa,
-	"../assets/fonts/tie-326.ttf": sa,
-	"../assets/fonts/tie-333.ttf": ca,
-	"../assets/fonts/tie-350.ttf": la,
-	"../assets/fonts/tie-358.ttf": ua,
-	"../assets/fonts/tie-367.ttf": da,
-	"../assets/fonts/tie-375.ttf": fa,
-	"../assets/fonts/tie-378.ttf": pa,
-	"../assets/fonts/tie-383.ttf": ma,
-	"../assets/fonts/tie-414.ttf": ha
-})).map(([e, t]) => [e.replace(/^.*\/(.*)\.(woff2|ttf)$/, "$1"), t])), _a = .25;
-function va(e, t, n) {
+var ai = new URL("latinmodern-math.woff2", import.meta.url).href, oi = new URL("lmmono10-italic.woff2", import.meta.url).href, si = new URL("lmmono10-regular.woff2", import.meta.url).href, ci = new URL("lmroman10-bold.woff2", import.meta.url).href, li = new URL("lmroman10-bolditalic.woff2", import.meta.url).href, ui = new URL("lmroman10-italic.woff2", import.meta.url).href, di = new URL("lmroman10-regular.woff2", import.meta.url).href, fi = new URL("lmroman12-bold.woff2", import.meta.url).href, pi = new URL("lmroman12-italic.woff2", import.meta.url).href, mi = new URL("lmroman12-regular.woff2", import.meta.url).href, hi = new URL("lmroman17-regular.woff2", import.meta.url).href, gi = new URL("lmromancaps10-regular.woff2", import.meta.url).href, _i = new URL("lmromanslant10-regular.woff2", import.meta.url).href, vi = new URL("lmsans10-bold.woff2", import.meta.url).href, yi = new URL("lmsans10-regular.woff2", import.meta.url).href, bi = new URL("tie-302.ttf", import.meta.url).href, xi = new URL("tie-326.ttf", import.meta.url).href, Si = new URL("tie-333.ttf", import.meta.url).href, Ci = new URL("tie-350.ttf", import.meta.url).href, wi = new URL("tie-358.ttf", import.meta.url).href, Ti = new URL("tie-367.ttf", import.meta.url).href, Ei = new URL("tie-375.ttf", import.meta.url).href, Di = new URL("tie-378.ttf", import.meta.url).href, Oi = new URL("tie-383.ttf", import.meta.url).href, ki = new URL("tie-414.ttf", import.meta.url).href, Ai = Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({
+	"../assets/fonts/latinmodern-math.woff2": ai,
+	"../assets/fonts/lmmono10-italic.woff2": oi,
+	"../assets/fonts/lmmono10-regular.woff2": si,
+	"../assets/fonts/lmroman10-bold.woff2": ci,
+	"../assets/fonts/lmroman10-bolditalic.woff2": li,
+	"../assets/fonts/lmroman10-italic.woff2": ui,
+	"../assets/fonts/lmroman10-regular.woff2": di,
+	"../assets/fonts/lmroman12-bold.woff2": fi,
+	"../assets/fonts/lmroman12-italic.woff2": pi,
+	"../assets/fonts/lmroman12-regular.woff2": mi,
+	"../assets/fonts/lmroman17-regular.woff2": hi,
+	"../assets/fonts/lmromancaps10-regular.woff2": gi,
+	"../assets/fonts/lmromanslant10-regular.woff2": _i,
+	"../assets/fonts/lmsans10-bold.woff2": vi,
+	"../assets/fonts/lmsans10-regular.woff2": yi,
+	"../assets/fonts/tie-302.ttf": bi,
+	"../assets/fonts/tie-326.ttf": xi,
+	"../assets/fonts/tie-333.ttf": Si,
+	"../assets/fonts/tie-350.ttf": Ci,
+	"../assets/fonts/tie-358.ttf": wi,
+	"../assets/fonts/tie-367.ttf": Ti,
+	"../assets/fonts/tie-375.ttf": Ei,
+	"../assets/fonts/tie-378.ttf": Di,
+	"../assets/fonts/tie-383.ttf": Oi,
+	"../assets/fonts/tie-414.ttf": ki
+})).map(([e, t]) => [e.replace(/^.*\/(.*)\.(woff2|ttf)$/, "$1"), t])), ji = .25;
+function Mi(e, t, n) {
 	if (e <= 0 || t <= 0) return 1;
 	let r = e - 2 * n;
-	return Math.min(1, Math.max(_a, r / t));
+	return Math.min(1, Math.max(ji, r / t));
+}
+//#endregion
+//#region src/render/zoom.ts
+var Ni = [
+	.25,
+	.5,
+	.75,
+	.9,
+	1,
+	1.1,
+	1.25,
+	1.5,
+	1.75,
+	2,
+	2.5,
+	3,
+	4
+], Pi = .25, Fi = .005;
+function Ii(e) {
+	return Math.min(4, Math.max(Pi, e));
+}
+function Li(e, t, n, r, i = n) {
+	if (e === "auto") return Mi(t, n, r);
+	if (typeof e == "number") return e;
+	let a = e === "text" ? i : n;
+	return t <= 0 || a <= 0 ? 1 : Ii((t - 2 * r) / a);
+}
+function Ri(e, t) {
+	return t === 1 ? Ni.find((t) => t > e + Fi) ?? 4 : Ni.findLast((t) => t < e - Fi) ?? .25;
+}
+function zi(e, t) {
+	return Ii(e * Math.exp(-Math.min(20, Math.max(-20, t)) / 100));
+}
+function Bi(e) {
+	return !(e.ctrlKey || e.metaKey) || e.altKey ? null : e.key === "+" || e.key === "=" ? "in" : e.key === "-" ? "out" : e.key === "0" ? "reset" : null;
+}
+function Vi(e) {
+	if (e === "width" || e === "text") return e;
+	let t = Number(e);
+	return Number.isFinite(t) && t > 0 ? Ii(t) : "auto";
+}
+function Hi(e) {
+	return `${Math.round(e * 100)}%`;
 }
 //#endregion
 //#region src/render/bst-styles.ts
-var ya = /* #__PURE__ */ Object.assign({
+var Ui = /* #__PURE__ */ Object.assign({
 	"../assets/bst/abbrv.bst": () => import("./abbrv-D9XXZfgG.js").then((e) => e.default),
 	"../assets/bst/abbrvnat.bst": () => import("./abbrvnat-Dn7ydzuN.js").then((e) => e.default),
 	"../assets/bst/alpha.bst": () => import("./alpha-D3bcq1zs.js").then((e) => e.default),
@@ -8818,42 +7456,59 @@ var ya = /* #__PURE__ */ Object.assign({
 	"../assets/bst/plainnat.bst": () => import("./plainnat-D41-Q_1m.js").then((e) => e.default),
 	"../assets/bst/unsrt.bst": () => import("./unsrt-6xTMditu.js").then((e) => e.default),
 	"../assets/bst/unsrtnat.bst": () => import("./unsrtnat-BUl5rpyj.js").then((e) => e.default)
-}), ba = null;
-function xa() {
-	return ba ??= Promise.all(Object.entries(ya).map(async ([e, t]) => [e.replace(/^.*\/|\.bst$/g, ""), await t()])).then(Object.fromEntries), ba;
+}), Wi = null;
+function Gi() {
+	return Wi ??= Promise.all(Object.entries(Ui).map(async ([e, t]) => [e.replace(/^.*\/|\.bst$/g, ""), await t()])).then(Object.fromEntries), Wi;
 }
 //#endregion
 //#region src/render/lst-languages.ts
-var Sa = null;
-function Ca() {
-	return Sa ??= import("./languages-BEVMfBf4.js").then((e) => e.LANGUAGES), Sa;
+var Ki = null;
+function qi() {
+	return Ki ??= import("./languages-BEVMfBf4.js").then((e) => e.LANGUAGES), Ki;
 }
-function wa(e) {
+function Ji(e) {
 	return /\\(?:begin\{lstlisting\}|lstinline|lstset)/.test(e);
 }
 //#endregion
 //#region src/styles/document/base.css?raw
-var Ta = "/*\n * The LaTeX look. Loaded ONLY inside the preview iframe (never app chrome).\n * Every length comes from custom properties generated from article.cls /\n * size1x.clo by src/render/document-css.ts; nothing here is a magic number\n * except TeX constants noted inline.\n *\n * Vertical spacing model (TeX's rule: the distance between consecutive\n * baselines is the next line's \\baselineskip plus any skip in between):\n *   - Text blocks get margin-top = skip + b and margin-bottom = −b, where b is\n *     the part of the line box below its baseline. When margins collapse\n *     (positive + negative = their sum) this yields baseline-to-baseline =\n *     \\baselineskip(next) + skip, exactly as in TeX.\n *   - Containers are flow-root, so a container ends at its last baseline.\n *   - --before is an element's own skip; --prev-after is set on the element\n *     that follows a heading/list/etc. Like \\addvspace, the larger one wins.\n */\n\n/* ------------------------------------------------------------ page (screen) */\n\nhtml {\n  background: #e5e7eb;\n  /* The page is laid out at full size and scaled down visually. */\n  overflow-x: hidden;\n}\n\nbody {\n  margin: 0;\n  padding: 24px 0;\n}\n\n.latex-page {\n  box-sizing: border-box;\n  width: var(--paper-width);\n  min-height: var(--paper-height);\n  /*\n   * Fit-to-pane: <latex-preview> sets --preview-zoom and --page-height. The\n   * page keeps its full-size layout (so line breaks match the PDF) and is\n   * scaled with a transform; the margins centre it and give back the height.\n   */\n  transform: scale(var(--preview-zoom, 1));\n  transform-origin: top left;\n  margin: 0 0 calc((var(--preview-zoom, 1) - 1) * var(--page-height, 0px))\n    max(0px, calc((100% - var(--paper-width) * var(--preview-zoom, 1)) / 2));\n  padding: var(--text-top)\n    calc(var(--paper-width) - var(--text-left) - var(--text-width))\n    var(--text-top) var(--text-left);\n  background: #fff;\n  color: #000;\n  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);\n}\n\n/* ------------------------------------------------------------ document */\n\n.latex-document {\n  display: flow-root;\n  margin-top: var(--first-line-offset);\n  font-family: var(--rm-family), 'LM Roman 10', serif;\n  font-size: var(--fs);\n  line-height: var(--lh);\n  text-align: justify;\n  hyphens: auto;\n  /*\n   * Not text-wrap: pretty: it avoids one-word last lines, which TeX happily\n   * produces, and so moves line breaks away from pdflatex's.\n   */\n  text-wrap: wrap;\n  font-kerning: normal;\n  font-variant-ligatures: common-ligatures;\n  font-synthesis: none;\n  -webkit-font-smoothing: antialiased;\n}\n\n/* Reset the inherited spacing knobs on every element (lowest specificity). */\n:where(.latex-document *) {\n  --before: 0pt;\n  --prev-after: 0pt;\n}\n\n/*\n * TeX discards glue at the top of a page: a document that starts with\n * \\section has no space above it (the first baseline is still \\topskip down).\n */\n.latex-document > :first-child {\n  --before: 0pt;\n}\n\n/*\n * The first box's baseline sits \\topskip below the top, whatever its size\n * (when its height fits in \\topskip, as a \\section's does): remove the\n * difference between the heading's line height and the body's.\n */\n.latex-document > :is(h2, h3, h4):first-child {\n  margin-top: calc(var(--lh) - var(--blh) + var(--b));\n}\n\n/* Text blocks: one rule implements the baseline model. */\n:where(\n  .latex-document p,\n  .latex-document h2,\n  .latex-document h3,\n  .latex-document h4,\n  .latex-document pre,\n  .latex-document .title,\n  .latex-document .authors,\n  .latex-document .date,\n  .latex-document .math-display,\n  .latex-document .abstract-title,\n  .latex-document .caption,\n  .latex-document .alg-line,\n  .latex-document .els-title,\n  .latex-document .els-authors\n) {\n  --bfs: var(--fs);\n  --blh: var(--lh);\n  /* Below-baseline part of a line box with the 80.6/19.4 metric overrides. */\n  --b: calc((var(--blh) + var(--bfs)) / 2 - 0.806 * var(--bfs));\n  margin: calc(max(var(--before), var(--prev-after)) + var(--b)) 0\n    calc(-1 * var(--b));\n  font-size: var(--bfs);\n  line-height: var(--blh);\n}\n\n/* Containers. */\n:where(\n  .latex-document header,\n  .latex-document ul,\n  .latex-document ol,\n  .latex-document li,\n  .latex-document blockquote,\n  .latex-document .center,\n  .latex-document .flushleft,\n  .latex-document .flushright,\n  .latex-document .abstract,\n  .latex-document .abstract-body,\n  .latex-document .unknown-environment,\n  .latex-document .float,\n  .latex-document .tabular,\n  .latex-document .lstlisting,\n  .latex-document .els-frontmatter,\n  .latex-document .lst-code,\n  .latex-document .algorithmic,\n  .latex-document section\n) {\n  display: flow-root;\n  margin: max(var(--before), var(--prev-after)) 0 0;\n  padding: 0;\n}\n\n/* ------------------------------------------------------------ paragraphs */\n\n.latex-document p {\n  text-indent: var(--parindent);\n  /*\n   * TeX can shrink interword glue (cmr: 3.33pt minus 1.11pt at 10pt); CSS\n   * justification can only stretch. Starting justified text from half of\n   * TeX's shrink lets lines hold what TeX would fit. Exact Knuth–Plass line\n   * breaking is a roadmap item.\n   */\n  word-spacing: -0.0555em;\n  orphans: 2;\n  widows: 2;\n}\n\n.latex-document p.noindent,\n.latex-document p.runin {\n  text-indent: 0;\n}\n\n.latex-document p.runin {\n  --before: var(--subsection-before);\n}\n\n.latex-document .runin-heading {\n  font-weight: bold;\n  margin-right: 1em;\n}\n\n/* ------------------------------------------------------------ title */\n\n.latex-document header.maketitle {\n  text-align: center;\n  hyphens: manual;\n}\n\n.latex-document .title {\n  --bfs: var(--fs-LARGE);\n  --blh: var(--lh-LARGE);\n  --before: var(--title-before);\n  font-family: 'LM Roman 17', 'LM Roman 12', serif;\n}\n\n.latex-document .authors {\n  --bfs: var(--fs-large);\n  --blh: var(--lh-large);\n  --before: var(--author-before);\n  font-family: 'LM Roman 12', serif;\n}\n\n/* \\begin{tabular}[t]{c} per author, \\hskip 1em between them. */\n.latex-document .author {\n  display: inline-table;\n  padding: 0 6pt; /* \\tabcolsep */\n}\n\n.latex-document .author + .author {\n  margin-left: 1em;\n}\n\n/* {\\large \\@date} ends before \\par, so the line uses the normal \\baselineskip. */\n.latex-document .date {\n  --bfs: var(--fs-large);\n  --before: var(--date-before);\n  font-family: 'LM Roman 12', serif;\n}\n\n.latex-document header.maketitle + * {\n  --prev-after: var(--title-after);\n}\n\n/* ------------------------------------------------------------ headings */\n\n.latex-document h2,\n.latex-document h3,\n.latex-document h4 {\n  font-weight: bold;\n  text-align: left;\n  hyphens: manual;\n  break-after: avoid;\n  break-inside: avoid;\n}\n\n.latex-document h2 {\n  --bfs: var(--fs-Large);\n  --blh: var(--lh-Large);\n  --before: var(--section-before);\n  font-family: 'LM Roman 12', serif;\n}\n\n.latex-document h3 {\n  --bfs: var(--fs-large);\n  --blh: var(--lh-large);\n  --before: var(--subsection-before);\n  font-family: 'LM Roman 12', serif;\n}\n\n.latex-document h4 {\n  --before: var(--subsection-before);\n}\n\n/* \\@seccntformat: number then \\quad (cmbx quad = 1.125em at 12pt design). */\n.latex-document .secnum {\n  margin-right: 1.125em;\n}\n\n.latex-document h4 .secnum {\n  margin-right: 1.15em;\n}\n\n.latex-document h2 + * {\n  --prev-after: var(--section-after);\n}\n\n.latex-document :is(h3, h4) + * {\n  --prev-after: var(--subsection-after);\n}\n\n/* ------------------------------------------------------------ lists */\n\n.latex-document :is(ul, ol) {\n  --lm: var(--leftmargin-1);\n  --before: var(--topsep);\n  list-style: none;\n  padding-left: var(--lm);\n}\n\n.latex-document\n  :is(ul, ol, blockquote, .center, .flushleft, .flushright, pre).vmode {\n  --before: calc(var(--topsep) + var(--partopsep));\n}\n\n.latex-document :is(ul, ol) :is(ul, ol) {\n  --lm: var(--leftmargin-2);\n}\n\n.latex-document :is(ul, ol) :is(ul, ol) :is(ul, ol) {\n  --lm: var(--leftmargin-3);\n}\n\n.latex-document :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) {\n  --lm: var(--leftmargin-4);\n}\n\n.latex-document li + li {\n  --before: calc(var(--itemsep) + var(--parsep));\n}\n\n.latex-document li > p {\n  text-indent: 0;\n}\n\n.latex-document li > p + p {\n  --before: var(--parsep);\n}\n\n/* Label in a box of \\labelwidth, \\labelsep before the text, right-aligned. */\n/*\n * The label is an \\hbox: latex.ltx's \\@item sets it in \\labelwidth when it\n * fits and at its own width when it doesn't, so a wide label (plainnat's\n * \"[Brown and Ulgiati(2004)]\" without natbib) never wraps and pushes the\n * text along instead of overlapping it.\n */\n.latex-document .item-label {\n  display: inline-block;\n  box-sizing: border-box;\n  min-width: calc(var(--lm) - var(--labelsep));\n  white-space: nowrap;\n  margin-left: calc(-1 * var(--lm));\n  margin-right: var(--labelsep);\n  text-align: right;\n  text-indent: 0;\n}\n\n/* \\labelitemii is \\bfseries\\textendash. */\n.latex-document ul.itemize ul.itemize > li > p > .item-label {\n  font-weight: bold;\n}\n\n/* description: \\labelwidth 0, label in bold starting \\labelsep in. */\n.latex-document ul.description > li > p > .item-label {\n  min-width: 0;\n  margin-left: calc(-1 * var(--lm) + var(--labelsep));\n  text-align: left;\n  font-weight: bold;\n}\n\n/* After a list-like environment: \\topsep (+\\partopsep), \\addvspace-style. */\n.latex-document\n  :is(ul, ol, blockquote, .center, .flushleft, .flushright, pre)\n  + * {\n  --prev-after: var(--topsep);\n}\n\n.latex-document\n  :is(ul, ol, blockquote, .center, .flushleft, .flushright, pre).vmode\n  + * {\n  --prev-after: calc(var(--topsep) + var(--partopsep));\n}\n\n/* ------------------------------------------------------------ environments */\n\n.latex-document :is(.center, .flushleft, .flushright) {\n  --before: var(--topsep);\n}\n\n.latex-document :is(.center, .flushleft, .flushright) p {\n  text-indent: 0;\n}\n\n/* Unjustified lines use natural interword spacing, as in TeX. */\n.latex-document\n  :is(.center, .flushleft, .flushright, .centering, .raggedright, .raggedleft)\n  p {\n  word-spacing: normal;\n}\n\n.latex-document .center,\n.latex-document .centering {\n  text-align: center;\n}\n\n.latex-document .flushleft,\n.latex-document .raggedright {\n  text-align: left;\n}\n\n.latex-document .flushright,\n.latex-document .raggedleft {\n  text-align: right;\n}\n\n.latex-document blockquote {\n  --before: var(--topsep);\n  margin-left: var(--leftmargin-1);\n  margin-right: var(--leftmargin-1);\n}\n\n.latex-document blockquote.quote p {\n  text-indent: 0;\n}\n\n.latex-document blockquote p + p {\n  --before: var(--parsep);\n}\n\n/* quotation: \\listparindent 1.5em, \\parsep 0. */\n.latex-document blockquote.quotation p {\n  text-indent: 1.5em;\n}\n\n.latex-document blockquote.quotation p + p {\n  --before: 0pt;\n}\n\n.latex-document .abstract {\n  --fs: var(--fs-small);\n  --lh: var(--lh-small);\n  font-size: var(--fs);\n}\n\n.latex-document .abstract-title {\n  font-weight: bold;\n  text-align: center;\n}\n\n.latex-document .abstract-body {\n  margin-left: var(--leftmargin-1);\n  margin-right: var(--leftmargin-1);\n}\n\n.latex-document .abstract-body p {\n  text-indent: 1.5em;\n}\n\n.latex-document pre.verbatim {\n  --before: var(--topsep);\n  font-family: 'LM Mono 10', monospace;\n  white-space: pre;\n  text-align: left;\n}\n\n.latex-document .pagebreak {\n  break-after: page;\n}\n\n/* ------------------------------------------------------------ fonts */\n\n.latex-document em {\n  font-style: italic;\n}\n\n.latex-document :is(em, .it, .sl) em {\n  font-style: normal;\n}\n\n.latex-document .bf {\n  font-weight: bold;\n}\n\n.latex-document .md {\n  font-weight: normal;\n}\n\n.latex-document .it {\n  font-style: italic;\n}\n\n.latex-document .up {\n  font-style: normal;\n}\n\n.latex-document .sl {\n  font-family: 'LM Roman Slanted 10', serif;\n}\n\n.latex-document .sc {\n  font-family: 'LM Roman Caps 10', serif;\n}\n\n.latex-document .sf {\n  font-family: 'LM Sans 10', sans-serif;\n}\n\n.latex-document .rm {\n  font-family: var(--rm-family), serif;\n}\n\n.latex-document :is(.tt, code.verb) {\n  font-family: 'LM Mono 10', monospace;\n  hyphens: none;\n}\n\n.latex-document .normalfont {\n  font-family: var(--rm-family), serif;\n  font-weight: normal;\n  font-style: normal;\n}\n\n.latex-document .size-tiny {\n  --fs: var(--fs-tiny);\n  --lh: var(--lh-tiny);\n  font-size: var(--fs);\n}\n.latex-document .size-scriptsize {\n  --fs: var(--fs-scriptsize);\n  --lh: var(--lh-scriptsize);\n  font-size: var(--fs);\n}\n.latex-document .size-footnotesize {\n  --fs: var(--fs-footnotesize);\n  --lh: var(--lh-footnotesize);\n  font-size: var(--fs);\n}\n.latex-document .size-small {\n  --fs: var(--fs-small);\n  --lh: var(--lh-small);\n  font-size: var(--fs);\n}\n.latex-document .size-normalsize {\n  --fs: var(--fs-normalsize);\n  --lh: var(--lh-normalsize);\n  font-size: var(--fs);\n}\n.latex-document .size-large {\n  --fs: var(--fs-large);\n  --lh: var(--lh-large);\n  font-size: var(--fs);\n}\n.latex-document .size-Large {\n  --fs: var(--fs-Large);\n  --lh: var(--lh-Large);\n  font-size: var(--fs);\n}\n.latex-document .size-LARGE {\n  --fs: var(--fs-LARGE);\n  --lh: var(--lh-LARGE);\n  font-size: var(--fs);\n}\n.latex-document .size-huge {\n  --fs: var(--fs-huge);\n  --lh: var(--lh-huge);\n  font-size: var(--fs);\n}\n.latex-document .size-Huge {\n  --fs: var(--fs-Huge);\n  --lh: var(--lh-Huge);\n  font-size: var(--fs);\n}\n\n/* ------------------------------------------------------------ logos & marks */\n\n.latex-document :is(.logo-tex, .logo-latex) {\n  white-space: nowrap;\n}\n\n/* L\\kern-.36em{\\sbox A}\\kern-.15em T\\kern-.1667em\\lower.5ex E\\kern-.125em X */\n.latex-document :is(.logo-a, .logo-e) {\n  /* Shifted visually without enlarging the line box (TeX boxes don't). */\n  line-height: 0;\n}\n\n.latex-document .logo-a {\n  font-size: 0.7em;\n  vertical-align: 0.22em;\n  margin-left: -0.36em;\n  margin-right: -0.15em;\n}\n\n.latex-document .logo-e {\n  vertical-align: -0.5ex;\n  margin-left: -0.1667em;\n  margin-right: -0.125em;\n}\n\n.latex-document .unresolved {\n  font-weight: bold;\n}\n\n.latex-document .footnote-mark {\n  font-size: 0.7em;\n  vertical-align: 0.5em;\n  line-height: 0;\n}\n\n/* ------------------------------------------------------------ footnotes */\n\n/* Collected at the end of the document until on-screen pagination exists. */\n.latex-document section.footnotes {\n  --fs: var(--fs-footnotesize);\n  --lh: var(--lh-footnotesize);\n  --before: var(--footnotesep);\n  font-size: var(--fs);\n  /* \\footnotesize is under 12pt in every class size: TeX sets it in the\n     10pt design (cmr10), even in a 12pt document. */\n  font-family: 'LM Roman 10', serif;\n}\n\n/* \\footnoterule: a 0.4pt rule, 0.4\\columnwidth wide. */\n.latex-document section.footnotes::before {\n  content: '';\n  display: block;\n  width: 40%;\n  border-top: 0.4pt solid currentColor;\n  margin-bottom: 2.6pt;\n}\n\n.latex-document section.footnotes p {\n  text-indent: 0;\n}\n\n/* \\@makefntext: mark right-aligned in a 1.8em box. */\n.latex-document section.footnotes .footnote-mark {\n  display: inline-block;\n  width: 1.8em;\n  text-align: right;\n  vertical-align: baseline;\n  position: relative;\n  top: -0.5em;\n}\n\n/* ------------------------------------------------------------ math */\n\n/* MathML Core with Latin Modern Math (its OpenType MATH table drives the\n   layout); \\text{…} is set in the text font, as in LaTeX. */\n.latex-document math {\n  font-family: 'Latin Modern Math', math;\n}\n\n.latex-document mtext {\n  font-family: var(--rm-family), 'LM Roman 10', serif;\n}\n\n/*\n * Displays (equation, align, gather, \\[ \\]): \\abovedisplayskip before,\n * \\belowdisplayskip after (size1x.clo). A grid: one column per & cell so\n * columns line up across rows, between two flexible columns that centre\n * the whole display; the number sits at the right margin on its row's\n * baseline (amsmath's \\@eqnnum).\n */\n.latex-document .math-display {\n  --before: var(--displayskip);\n  display: grid;\n  grid-template-columns: 1fr repeat(var(--cells), auto) 1fr;\n  text-indent: 0;\n  text-align: left;\n}\n\n.latex-document .math-display + * {\n  --prev-after: var(--displayskip);\n}\n\n.latex-document .math-display.cols-1 {\n  --cells: 1;\n}\n.latex-document .math-display.cols-2 {\n  --cells: 2;\n}\n.latex-document .math-display.cols-3 {\n  --cells: 3;\n}\n.latex-document .math-display.cols-4 {\n  --cells: 4;\n}\n.latex-document .math-display.cols-5 {\n  --cells: 5;\n}\n.latex-document .math-display.cols-6 {\n  --cells: 6;\n}\n.latex-document .math-display.cols-7 {\n  --cells: 7;\n}\n.latex-document .math-display.cols-8 {\n  --cells: 8;\n}\n\n.latex-document .math-row {\n  grid-column: 1 / -1;\n  display: grid;\n  grid-template-columns: subgrid;\n  align-items: baseline;\n}\n\n/* amsmath separates rows by \\jot (3pt, latex.ltx) on top of \\baselineskip. */\n.latex-document .math-row + .math-row {\n  margin-top: var(--jot);\n}\n\n.latex-document .math-cell.c1 {\n  grid-column: 2;\n}\n.latex-document .math-cell.c2 {\n  grid-column: 3;\n}\n.latex-document .math-cell.c3 {\n  grid-column: 4;\n}\n.latex-document .math-cell.c4 {\n  grid-column: 5;\n}\n.latex-document .math-cell.c5 {\n  grid-column: 6;\n}\n.latex-document .math-cell.c6 {\n  grid-column: 7;\n}\n.latex-document .math-cell.c7 {\n  grid-column: 8;\n}\n.latex-document .math-cell.c8 {\n  grid-column: 9;\n}\n\n/* align pairs: right-aligned before each &, left-aligned after it. */\n.latex-document .math-cell:is(.c1, .c3, .c5, .c7) {\n  justify-self: end;\n}\n\n.latex-document .math-cell:is(.c2, .c4, .c6, .c8) {\n  justify-self: start;\n}\n\n/* One cell per row (equation, gather, \\[ \\]): centred. */\n.latex-document .math-display.cols-1 .math-cell {\n  justify-self: center;\n}\n\n/* multline: first line left, last line right, the rest centred. */\n.latex-document .math-display.multline .math-cell.first {\n  grid-column: 1 / -1;\n  justify-self: start;\n}\n\n.latex-document .math-display.multline .math-cell.last {\n  grid-column: 1 / -1;\n  justify-self: end;\n}\n\n.latex-document .eqno {\n  grid-column: -2;\n  justify-self: end;\n}\n\n/*\n * TeX puts \\bigopspacing5 (ξ13 = 0.1em in cmex10) above an upper limit and\n * below a lower one (TeXbook, Appendix G, rule 13a); MathML Core has no such\n * constant. Only in displays: inline, limits become scripts.\n */\n.latex-document .math-display :is(munderover, mover).limits {\n  padding-top: 0.1em;\n}\n\n.latex-document .math-display :is(munderover, munder).limits {\n  padding-bottom: 0.1em;\n}\n\n/* \\eqref and other upright text inside italic contexts. */\n.latex-document .up {\n  font-style: normal;\n}\n\n/* ------------------------------------------------------------ floats */\n\n/*\n * figure and table are shown where they are written (no floating; ADR 0012),\n * with \\intextsep above and below, as for [h] placement. LaTeX adds the\n * float box in its output routine, where no interline glue goes before it:\n * its top is the previous line's depth (a descender, 0.194em in cmr) +\n * \\intextsep below that baseline (the line's own -b margin takes b back),\n * as pdflatex measures (31.7pt to a caption baseline at 11pt). After it,\n * \\intextsep, then \\baselineskip from the depth of the line *before* the\n * float: LaTeX places in-text floats in its output routine, which leaves\n * the main list's \\prevdepth unchanged (latex.ltx, \\@addtocurcol).\n */\n.latex-document .float {\n  --before: calc(var(--intextsep) + 0.194em);\n}\n\n.latex-document .float + * {\n  --prev-after: calc(var(--intextsep) - 0.194em);\n}\n\n/*\n * A float ending in a caption ends, in CSS, at the caption's baseline (its\n * -b margin), but TeX's float box includes the caption's depth (a\n * descender, 0.194em; \\@endfloatbox ends with \\vskip\\z@skip), which cancels\n * the \\prevdepth term above: the gap is \\intextsep.\n */\n.latex-document\n  .float:not(.H):is(\n    :has(> .caption:last-child),\n    :has(> .centering:last-child > .caption:last-child)\n  )\n  + * {\n  --prev-after: var(--intextsep);\n}\n\n/*\n * float.sty's [H] puts the box in the main list where it is written\n * (\\float@endH: \\vskip\\intextsep \\box \\vskip\\intextsep). The box is\n * taller than \\baselineskip, so \\lineskip goes before it, after the\n * previous line's depth; after it \\prevdepth is 0 (the box ends with\n * \\vskip\\z@), so the next baseline is \\intextsep + \\baselineskip below.\n * Measured with \\showlists against fixtures/algorithm-basic (ADR 0016).\n */\n.latex-document .float.H {\n  --before: calc(var(--intextsep) + 0.194em + var(--lineskip));\n}\n\n.latex-document .float.H + * {\n  --prev-after: var(--intextsep);\n}\n\n/* Float bodies are parboxes: \\@parboxrestore sets \\parindent to 0. */\n.latex-document .float p {\n  text-indent: 0;\n}\n\n/* ------------------------------------------------------------ figures */\n\n/*\n * graphicx: an image is a box standing on the baseline, with no depth.\n * A float's vbox starts with its first line, without interline glue, so\n * an image that opens a float has its top at the float's top. (A line box\n * starts at its tallest content, the image, so margin 0 does that.)\n */\n.latex-document img.graphic {\n  vertical-align: baseline;\n}\n\n.latex-document\n  :is(.float, .float > .centering)\n  > p:first-child:has(> :is(img.graphic, .graphic-box, .placeholder)) {\n  --before: calc(-1 * var(--b));\n  --prev-after: calc(-1 * var(--b));\n}\n\n/* A quarter-turned image: the box is the turned size; TeX turns anticlockwise. */\n.latex-document .graphic-box {\n  display: inline-block;\n  position: relative;\n  vertical-align: baseline;\n}\n\n.latex-document .graphic-box > img {\n  position: absolute;\n  left: 50%;\n  top: 50%;\n  translate: -50% -50%;\n}\n\n.latex-document .rot-90 > img {\n  rotate: -90deg;\n}\n\n.latex-document .rot-180 > img {\n  rotate: 180deg;\n}\n\n.latex-document .rot-270 > img {\n  rotate: 90deg;\n}\n\n/*\n * A missing image, a PDF figure, or graphicx's draft mode: a 0.4pt frame\n * (\\fboxrule) of the image's size with its name, standing on the baseline\n * (overflow: hidden puts an inline-block's baseline at its bottom).\n */\n.latex-document .graphic.placeholder {\n  display: inline-block;\n  box-sizing: border-box;\n  overflow: hidden;\n  vertical-align: baseline;\n  border: 0.4pt solid currentColor;\n  align-content: center;\n  text-align: center;\n  text-indent: 0;\n  font-family: 'LM Mono 10', monospace;\n  font-size: 0.8em;\n  line-height: 1.2;\n  word-break: break-all;\n}\n\n/*\n * \\@makecaption: \\abovecaptionskip, then \"Table 1: text\", centred if it fits\n * on one line, otherwise a justified paragraph. A shrink-to-fit box does\n * exactly that: one line shrinks to its text, more fill the text width.\n */\n.latex-document .caption {\n  --before: var(--abovecaptionskip);\n  /* An hbox at natural spacing when it fits on one line. */\n  word-spacing: normal;\n  display: table;\n  margin-left: auto;\n  margin-right: auto;\n  text-indent: 0;\n  text-align: justify;\n}\n\n/*\n * The space after \"Table 1:\" comes after a colon, whose \\sfcode is 2000\n * (\\nonfrenchspacing), so TeX adds the font's extra space (fontdimen7,\n * 0.111em in Latin Modern) to the interword space.\n */\n.latex-document .caption-label {\n  margin-right: 0.111em;\n}\n\n/*\n * The first box of a float's vbox gets no interline glue: the caption's\n * baseline is \\abovecaptionskip + its line's height (an ascender, 0.694em\n * in cmr) below the float's top.\n */\n.latex-document :is(.float, .float > .centering) > .caption:first-child {\n  --before: calc(var(--abovecaptionskip) + 0.694em - var(--blh));\n}\n\n/* ------------------------------------------------------------ tabular */\n\n/*\n * tabular is a box: no strut around it, centred by \\centering like text.\n * Cells: \\tabcolsep each side; every row holds \\@arstrut (0.7/0.3 of\n * \\baselineskip above/below the baseline), done with an inline-block strut\n * and zero line-height text, so row baselines land where TeX puts them.\n * Rules are rows or columns of exact thickness (CSS borders under 1px round\n * up to a device pixel).\n */\n.latex-document .tabular {\n  /*\n   * A tall box after a line: the line's depth (a descender, 0.194em in cmr)\n   * + \\lineskip (1pt) below its baseline; the line's -b margin takes b back.\n   */\n  --before: calc(1pt + 0.194em);\n  line-height: 0;\n  text-indent: 0;\n}\n\n.latex-document .tabular table {\n  display: inline-table;\n  vertical-align: top;\n  border-collapse: collapse;\n  border-spacing: 0;\n}\n\n.latex-document .tabular td {\n  padding: 0 var(--tabcolsep);\n  line-height: 0;\n  vertical-align: baseline;\n  white-space: nowrap;\n}\n\n.latex-document .tabular tr:not([class]) > td::before {\n  content: '';\n  display: inline-block;\n  height: var(--lh);\n  vertical-align: calc(-0.3 * var(--lh));\n}\n\n.latex-document .tabular td.l {\n  text-align: left;\n}\n\n.latex-document .tabular td.c {\n  text-align: center;\n}\n\n.latex-document .tabular td.r {\n  text-align: right;\n}\n\n/* p{…}: a paragraph of the given width. */\n.latex-document .tabular td.p {\n  white-space: normal;\n  text-align: justify;\n  line-height: var(--lh);\n  vertical-align: top;\n}\n\n.latex-document .tabular td.p::before {\n  display: none;\n}\n\n.latex-document .tabular td.nopad-l {\n  padding-left: 0;\n}\n\n.latex-document .tabular td.nopad-r {\n  padding-right: 0;\n}\n\n.latex-document .tabular td.sep {\n  padding: 0;\n}\n\n.latex-document .tabular td.vrule {\n  width: var(--arrayrulewidth);\n  min-width: var(--arrayrulewidth);\n  padding: 0;\n  background: currentColor;\n}\n\n.latex-document .tabular td.vgap {\n  width: var(--doublerulesep);\n  padding: 0;\n}\n\n.latex-document .tabular tr[class] > td {\n  padding: 0;\n}\n\n.latex-document .tabular tr.hline > td,\n.latex-document .tabular tr.cline > td {\n  height: var(--arrayrulewidth);\n}\n\n.latex-document .tabular tr.hline > td,\n.latex-document .tabular tr.cline > td.rule {\n  background: currentColor;\n}\n\n.latex-document .tabular tr.hgap > td {\n  height: var(--doublerulesep);\n}\n\n/* booktabs: \\abovetopsep (0), \\heavyrulewidth .08em, \\belowrulesep .65ex. */\n.latex-document .tabular tr.toprule > td {\n  height: calc(0.08em + 0.65ex);\n  background: linear-gradient(currentColor, currentColor) left top / 100% 0.08em\n    no-repeat;\n}\n\n/* \\aboverulesep .4ex, \\lightrulewidth .05em, \\belowrulesep .65ex. */\n.latex-document .tabular tr.midrule > td {\n  height: calc(0.4ex + 0.05em + 0.65ex);\n  background: linear-gradient(currentColor, currentColor) left 0.4ex / 100%\n    0.05em no-repeat;\n}\n\n/* \\aboverulesep .4ex, \\heavyrulewidth .08em, \\belowbottomsep 0. */\n.latex-document .tabular tr.bottomrule > td {\n  height: calc(0.4ex + 0.08em);\n  background: linear-gradient(currentColor, currentColor) left 0.4ex / 100%\n    0.08em no-repeat;\n}\n\n/* \\cmidrule: .4ex, \\cmidrulewidth .03em, .65ex; trims of \\cmidrulekern .5em. */\n.latex-document .tabular tr.cmidrule > td {\n  height: calc(0.4ex + 0.03em + 0.65ex);\n}\n\n.latex-document .tabular tr.cmidrule > td.rule {\n  background: linear-gradient(currentColor, currentColor) left 0.4ex / 100%\n    0.03em no-repeat;\n}\n\n.latex-document .tabular tr.cmidrule > td.rule.trim-l {\n  background-position-x: 0.5em;\n  background-size: calc(100% - 0.5em) 0.03em;\n}\n\n.latex-document .tabular tr.cmidrule > td.rule.trim-r {\n  background-size: calc(100% - 0.5em) 0.03em;\n}\n\n.latex-document .tabular tr.cmidrule > td.rule.trim-l.trim-r {\n  background-size: calc(100% - 1em) 0.03em;\n}\n\n/* ------------------------------------------------------------ contents */\n\n/*\n * \\tableofcontents (article.cls): \\l@section is bold with a 1.5em number\n * box and \\addvspace{1em} before; \\l@subsection is \\@dottedtocline{2}\n * {1.5em}{2.3em}, \\l@subsubsection {3}{3.8em}{3.2em}. Page numbers sit\n * in a \\@pnumwidth (1.55em) box at the right.\n */\n.latex-document .toc p {\n  display: flex;\n  align-items: baseline;\n  text-indent: 0;\n  text-align: left;\n}\n\n.latex-document .toc-section {\n  --before: var(--em-normal);\n  font-weight: bold;\n}\n\n.latex-document .toc-num {\n  flex: none;\n  width: 1.5em;\n}\n\n.latex-document .toc-subsection {\n  padding-left: 1.5em;\n}\n\n.latex-document .toc-subsection .toc-num {\n  width: 2.3em;\n}\n\n.latex-document .toc-subsubsection {\n  padding-left: 3.8em;\n}\n\n.latex-document .toc-subsubsection .toc-num {\n  width: 3.2em;\n}\n\n/* \\@dottedtocline's leaders: a dot every 4.5mu (0.25em). */\n.latex-document .toc-leaders {\n  flex: 1;\n  align-self: baseline;\n  height: 0.2em;\n  margin: 0 0.5em;\n  background: radial-gradient(circle, currentColor 0.04em, transparent 0.05em)\n    left bottom / 0.25em 0.2em repeat-x;\n}\n\n.latex-document .toc-page {\n  flex: none;\n  min-width: 1.55em;\n  margin-left: auto;\n  text-align: right;\n}\n\n/* ------------------------------------------------------------ print */\n\n@media print {\n  html,\n  body {\n    background: none;\n    padding: 0;\n  }\n\n  /* @page supplies the margins; the page box is exactly the text block. */\n  .latex-page {\n    width: var(--text-width);\n    min-height: 0;\n    margin: 0;\n    padding: 0;\n    box-shadow: none;\n    transform: none;\n  }\n}\n\n/* ------------------------------------------------------------ bibliography */\n\n/*\n * thebibliography is a list after \\section*{\\refname}. natbib sets\n * \\itemsep = \\bibsep (= \\@listi's \\itemsep + \\parsep) and \\parsep = 0, so\n * the gap between entries is the ordinary li + li rule. Classic article\n * keeps \\@listi's values: the same sum.\n */\n.latex-document ul.thebibliography > li > p {\n  text-indent: 0;\n}\n\n/* Author–year (natbib): \\leftmargin = \\bibhang = 1em, \\itemindent = -1em. */\n.latex-document ul.thebibliography.authoryear {\n  --lm: 1em;\n}\n\n.latex-document ul.thebibliography.authoryear > li > p {\n  text-indent: -1em;\n}\n\n/*\n * Numbered: \\labelwidth = width of \\@biblabel{#1} = \"[#1]\",\n * \\leftmargin = \\labelwidth + \\labelsep. In Latin Modern every digit is\n * 1ch wide and each bracket 0.556ch (LM Roman 10: 278/500; 12: 272/490).\n */\n.latex-document ul.thebibliography[class*='labels-'] {\n  --lm: calc(var(--label-chars) * 1ch + 1.111ch + var(--labelsep));\n}\n.latex-document ul.thebibliography.labels-1 {\n  --label-chars: 1;\n}\n.latex-document ul.thebibliography.labels-2 {\n  --label-chars: 2;\n}\n.latex-document ul.thebibliography.labels-3 {\n  --label-chars: 3;\n}\n.latex-document ul.thebibliography.labels-4 {\n  --label-chars: 4;\n}\n.latex-document ul.thebibliography.labels-5 {\n  --label-chars: 5;\n}\n.latex-document ul.thebibliography.labels-6 {\n  --label-chars: 6;\n}\n\n/* natbib's \\newblock: \\hskip .11em on top of the interword space. */\n.latex-document .newblock {\n  margin-left: 0.11em;\n}\n\n/* ------------------------------------------------------------ listings */\n\n/*\n * listings (listings.sty, lstmisc.sty). \\lst@aboveskip and \\lst@belowskip\n * are \\medskipamount; a caption adds \\abovecaptionskip and\n * \\belowcaptionskip, both \\smallskipamount in listings. Lines follow each\n * other at \\baselineskip, like any paragraph.\n */\n.latex-document .lstlisting > .lst-code:first-child > .lst-line:first-child {\n  --before: var(--medskip);\n}\n\n.latex-document .lstlisting > .lst-caption:first-child {\n  --before: calc(var(--medskip) + var(--smallskip));\n}\n\n.latex-document .lst-caption + .lst-code > .lst-line:first-child,\n.latex-document .lst-code + .lst-caption {\n  --before: var(--smallskip);\n}\n\n.latex-document .lstlisting + * {\n  --prev-after: var(--medskip);\n}\n\n.latex-document .lstlisting:has(> .lst-caption.below) + * {\n  --prev-after: calc(var(--medskip) + var(--smallskip));\n}\n\n/* Each line is an \\hbox: no indent, spaces as written, never broken. */\n.latex-document .lst-line {\n  position: relative;\n  text-indent: 0;\n  text-align: left;\n  white-space: pre;\n  word-spacing: normal;\n  hyphens: none;\n}\n\n/*\n * Fixed columns: a unit of n characters is a box n × basewidth wide; the\n * renderer places each character inside it as \\lst@FillFixed's \\hss\n * would (inline widths and margins, from the CM metrics).\n */\n.latex-document .lst-u {\n  display: inline-block;\n  font-kerning: none;\n  font-variant-ligatures: none;\n}\n\n.latex-document .lst-sp {\n  display: inline-block;\n}\n\n/*\n * A visible space (showstringspaces): pdfTeX prints \\char32. In cmtt that\n * is ␣ (drawn here: LM Mono's subset has no U+2423); in cmr it is the short\n * \"suppress\" stroke.\n */\n.latex-document .lst-vs {\n  display: inline-block;\n  width: 0.2778em;\n  height: 0.04em;\n  vertical-align: 0.22em;\n  background: currentColor;\n  rotate: -20deg;\n}\n\n.latex-document .tt .lst-vs,\n.latex-document .lst-vs:is(.tt *) {\n  box-sizing: border-box;\n  width: 0.4em;\n  height: 0.22em;\n  margin: 0 0.0625em;\n  vertical-align: -0.1em;\n  background: none;\n  rotate: none;\n  border: 0.045em solid currentColor;\n  border-top: 0;\n}\n\n/*\n * Line numbers: \\llap{\\normalfont numberstyle{n}\\kern numbersep} at the\n * line's start (numbers=left), or after \\linewidth + numbersep (right).\n * A zero-width box whose content hangs out; line-height 0 so a smaller\n * numberstyle never grows the line.\n */\n.latex-document .lst-num {\n  display: inline-flex;\n  width: 0;\n  justify-content: flex-end;\n  margin: 0 var(--lst-numbersep) 0 calc(-1 * var(--lst-numbersep));\n  line-height: 0;\n  vertical-align: baseline;\n  font-family: var(--rm-family), serif;\n  font-weight: normal;\n  font-style: normal;\n  white-space: nowrap;\n}\n\n.latex-document .lst-num.right {\n  justify-content: flex-start;\n  margin: 0;\n  left: calc(100% + var(--lst-numbersep));\n  position: relative;\n}\n\n/*\n * Framed listings, measured against pdflatex (fixtures/listings-basic):\n * the first baseline is \\lineskip + framerule + framesep + 0.7 \\baselineskip\n * below \\lst@aboveskip; after the frame, the next baseline is \\lst@belowskip\n * + its \\baselineskip below the last line's strut depth (0.3 \\baselineskip),\n * the frame's own rule and sep not counting.\n */\n.latex-document\n  .lstlisting\n  > .lst-code[class*='frame-']:first-child\n  > .lst-line:first-child {\n  --before: calc(\n    var(--medskip) + 1pt + var(--lst-framerule) + var(--lst-framesep) - 0.3 *\n      var(--blh)\n  );\n}\n\n.latex-document .lst-code[class*='frame-'] {\n  padding-bottom: calc(0.3 * var(--lh));\n}\n\n/*\n * Frames: listings draws the side rules per line, each over the line's\n * strut box (0.7/0.3 \\baselineskip around the baseline), with framesep\n * and framerule outside \\linewidth; the top and bottom rules close the\n * box framesep beyond the first and last lines. Rules are gradients of\n * exact thickness (borders under 1px round up).\n */\n.latex-document .lst-code[class*='frame-'] > .lst-line::before {\n  --out: calc(var(--lst-framesep) + var(--lst-framerule));\n  content: '';\n  position: absolute;\n  top: calc(0.3 * var(--blh) - var(--b));\n  height: var(--blh);\n  left: calc(-1 * var(--out));\n  right: calc(-1 * var(--out));\n  pointer-events: none;\n}\n\n.latex-document .lst-code.frame-single > .lst-line::before,\n.latex-document .lst-code.frame-leftline > .lst-line::before {\n  background: linear-gradient(currentColor, currentColor) left /\n    var(--lst-framerule) 100% no-repeat;\n}\n\n.latex-document .lst-code.frame-single > .lst-line::before {\n  background:\n    linear-gradient(currentColor, currentColor) left / var(--lst-framerule) 100%\n      no-repeat,\n    linear-gradient(currentColor, currentColor) right / var(--lst-framerule)\n      100% no-repeat;\n}\n\n.latex-document\n  .lst-code:is(.frame-single, .frame-lines, .frame-topline)\n  > .lst-line:first-child::before {\n  top: calc(0.3 * var(--blh) - var(--b) - var(--out));\n  height: calc(var(--blh) + var(--out));\n  border-top: 0 solid;\n  box-shadow: inset 0 var(--lst-framerule) currentColor;\n}\n\n.latex-document\n  .lst-code:is(.frame-single, .frame-lines, .frame-bottomline)\n  > .lst-line:last-child::before {\n  height: calc(var(--blh) + var(--out));\n  box-shadow: inset 0 calc(-1 * var(--lst-framerule)) currentColor;\n}\n\n.latex-document\n  .lst-code:is(.frame-single, .frame-lines)\n  > .lst-line:only-child::before {\n  height: calc(var(--blh) + 2 * var(--out));\n  box-shadow:\n    inset 0 var(--lst-framerule) currentColor,\n    inset 0 calc(-1 * var(--lst-framerule)) currentColor;\n}\n\n/* ------------------------------------------------------------ algorithms */\n\n/*\n * algorithmic (algorithmicx.sty) is a list (ADR 0016): \\itemsep, \\parsep\n * and \\partopsep 0, \\topsep 0.2em, \\labelsep 0.5em, \\labelwidth 1.2em\n * when numbered ([n], n > 0) and 0.5em when not, \\leftmargin =\n * \\labelwidth + \\labelsep; \\algorithmicindent 1.5em per level. Each line\n * is an \\item: its label hangs in the margin; \\hskip\\ALG@tlm indents the\n * text by its depth (only the first line, should it wrap).\n */\n.latex-document .algorithmic {\n  --alg-labelwidth: 0.5em;\n  --before: 0.2em;\n}\n\n.latex-document .algorithmic.numbered {\n  --alg-labelwidth: 1.2em;\n}\n\n.latex-document .algorithmic + * {\n  --prev-after: 0.2em;\n}\n\n.latex-document .alg-line {\n  --alg-leftmargin: calc(var(--alg-labelwidth) + 0.5em);\n  padding-left: var(--alg-leftmargin);\n  text-indent: 0;\n  /* Items set at natural spacing; ragged when it wraps (\\parfillskip). */\n  word-spacing: normal;\n  hyphens: manual;\n}\n\n.latex-document .alg-text {\n  margin-left: calc(var(--alg-depth, 0) * 1.5em);\n}\n\n/*\n * \\alglinenumber: \\footnotesize n:, right-aligned in \\labelwidth, then\n * \\labelsep. A zero-net-width box (line-height 0, so the smaller size\n * never moves the line).\n */\n.latex-document .alg-num {\n  display: inline-flex;\n  justify-content: flex-end;\n  width: var(--alg-labelwidth);\n  margin: 0 0.5em 0 calc(-1 * var(--alg-leftmargin));\n  line-height: 0;\n  vertical-align: baseline;\n  white-space: nowrap;\n}\n\n/*\n * \\Require/\\Ensure: \\item[\\textbf{Require:}], wider than \\labelwidth, so\n * it starts at the line's start and the text follows after \\labelsep.\n */\n.latex-document .alg-label {\n  /* Its TeX width is set inline (src/render/extent.ts textWidth). */\n  display: inline-block;\n  white-space: nowrap;\n  margin: 0 0.5em 0 calc(-1 * var(--alg-leftmargin));\n}\n\n/* \\algorithmiccomment: \\hfill\\(\\triangleright\\) text, flush right. */\n.latex-document .alg-comment {\n  float: right;\n}\n\n/*\n * cmmi10's \\triangleright is a small open triangle: 0.5em wide, from\n * 0.035em to 0.465em (tftopl). Latin Modern Math has none that small: its\n * U+25B7 spans −0.178em to 0.678em, 0.858em wide (U+25B9, unicode-math's\n * \\smalltriangleright, is not in the font). Half size, raised 0.124em and\n * widened to 0.5em matches cmmi's box.\n */\n.latex-document .alg-comment > math:first-child {\n  font-size: 50%;\n  vertical-align: 0.248em;\n  margin-right: 0.142em;\n}\n\n/*\n * The algorithm float (algorithm.sty, float.sty \\fs@ruled):\n *   \\hrule height.8pt \\kern2pt, the caption, \\kern2pt\\hrule\\kern2pt,\n *   the body, \\kern2pt\\hrule.\n * After a rule \\prevdepth is −1000pt, so no interline glue: the caption's\n * and the first line's baselines sit their own height below (--cap-h,\n * --alg-h, from the glyphs; src/render/extent.ts), and each rule sits its\n * line's depth (--cap-d, --alg-d) below. The body is a minipage\n * (\\@setminipage): no \\topsep above its list, \\topsep below it.\n */\n.latex-document .float.algorithm {\n  /* Rules of exact thickness: a border would be rounded to device pixels. */\n  background: linear-gradient(currentColor, currentColor) top / 100%\n    var(--ruled-top) no-repeat;\n  padding-top: calc(var(--ruled-top) + var(--ruled-kern));\n}\n\n/*\n * The caption's baseline sits its height below the kern. Negative skips\n * must set --prev-after too: the margin takes the larger of the two.\n */\n.latex-document .float.algorithm > .alg-caption:first-child {\n  --before: calc(var(--cap-h) - var(--blh));\n  --prev-after: var(--before);\n  display: block;\n  margin-left: 0;\n  margin-right: 0;\n}\n\n/*\n * \\floatc@ruled: {\\bfseries Algorithm n} text: no colon, no extra space;\n * the label in a box of its TeX width.\n */\n.latex-document .alg-caption .caption-label {\n  display: inline-block;\n  white-space: nowrap;\n  margin-right: 0;\n}\n\n.latex-document .float.algorithm > .algorithmic {\n  --before: 0pt;\n  background: linear-gradient(currentColor, currentColor) bottom / 100%\n    var(--hrule) no-repeat;\n  padding-bottom: calc(var(--alg-d) + 0.2em + var(--ruled-kern) + var(--hrule));\n}\n\n/* \\@fs@mid after the caption: \\kern2pt \\hrule \\kern2pt. */\n.latex-document .float.algorithm > .alg-caption + .algorithmic {\n  --before: calc(var(--cap-d) + var(--ruled-kern));\n}\n\n/* [H] with no caption still has it (\\@floatcapt is \\vbox{}, not void). */\n.latex-document .float.algorithm.H.nocaption > .algorithmic {\n  --before: var(--ruled-kern);\n}\n\n.latex-document .float.algorithm > .alg-caption + .algorithmic,\n.latex-document .float.algorithm.H.nocaption > .algorithmic {\n  background:\n    linear-gradient(currentColor, currentColor) top / 100% var(--hrule)\n      no-repeat,\n    linear-gradient(currentColor, currentColor) bottom / 100% var(--hrule)\n      no-repeat;\n  padding-top: calc(var(--hrule) + var(--ruled-kern));\n}\n\n.latex-document .float.algorithm > .algorithmic > .alg-line:first-child {\n  --before: calc(var(--alg-h) - var(--blh));\n  --prev-after: var(--before);\n}\n\n/* ------------------------------------------------------------ elsarticle */\n\n/*\n * elsarticle.cls (ADR 0018), preprint mode. Every skip below is the class's\n * own, checked against fixtures/elsarticle-basic.\n *\n * Title block (\\pprintMaketitle, in a center environment): \\Large title,\n * \\vskip18pt, \\normalsize authors, \\vskip10pt, \\footnotesize\\itshape\n * addresses, \\vskip36pt, \\hrule, \\vskip12pt, the abstract and keyword boxes\n * each followed by \\vskip10pt, \\hrule, \\vskip12pt. A rule leaves no\n * interline glue, and the unboxed abstract and keywords bring none either,\n * so those skips run from the previous line's depth (a descender, 0.194em)\n * to the next line's height (an ascender, 0.694em).\n */\n.latex-document .els-frontmatter {\n  text-align: center;\n  hyphens: manual;\n}\n\n.latex-document .els-title {\n  --bfs: var(--fs-Large);\n  --blh: var(--lh-Large);\n  word-spacing: normal;\n  font-family: 'LM Roman 17', 'LM Roman 12', serif;\n}\n\n.latex-document .els-authors {\n  --before: 18pt;\n  word-spacing: normal;\n}\n\n.latex-document .els-authors .author {\n  display: inline;\n  padding: 0;\n}\n\n.latex-document .els-authors .author + .author {\n  margin-left: 0;\n}\n\n/*\n * \\textsuperscript: math's superscript, in \\sf@size (8pt for 12pt text,\n * 7pt for 10pt), raised by cmsy's sup1 (\\fontdimen13, 0.413 of the size).\n */\n.latex-document .els-frontmatter sup {\n  font-size: calc(var(--sf-ratio, 0.7) * var(--fs));\n  vertical-align: calc(0.4129 * var(--fs));\n  line-height: 0;\n}\n\n.latex-document .els-authors sup {\n  --sf-ratio: calc(var(--fs-scriptsize) / var(--fs));\n}\n\n.latex-document .els-addresses {\n  --fs: var(--fs-footnotesize);\n  --lh: var(--lh-footnotesize);\n  font-style: italic;\n  /* cmti10: the 10pt design, whatever the document size. */\n  font-family: 'LM Roman 10', serif;\n  /*\n   * Unhinted, unsnapped glyph advances: the CI browser otherwise rounds each\n   * advance to a whole pixel, which moves these long centred lines by up to\n   * 1.5pt (measured; with it the pinned image matches the host).\n   */\n  text-rendering: geometricPrecision;\n}\n\n.latex-document .els-addresses > p:first-child {\n  --before: 10pt;\n}\n\n.latex-document .els-addresses > p {\n  text-indent: 0;\n  text-align: center;\n  /* Centred lines keep their natural spaces (no justification shrink). */\n  word-spacing: normal;\n}\n\n.latex-document .els-rule {\n  box-sizing: border-box;\n  height: 0.4pt;\n  margin: calc(10pt + 0.194em) 0 0;\n  border: 0;\n  background: currentColor;\n}\n\n.latex-document .els-addresses + .els-rule {\n  margin-top: calc(36pt + 0.194 * var(--fs-footnotesize));\n}\n\n.latex-document .els-rule + * > .els-abstract-title:first-child,\n.latex-document .els-rule + .els-keywords {\n  --before: calc(12pt + 0.694em - var(--blh));\n}\n\n.latex-document .els-abstract {\n  display: flow-root;\n  text-align: justify;\n}\n\n.latex-document .els-abstract-title {\n  font-weight: bold;\n  text-align: left;\n  text-indent: 0;\n}\n\n/* \"Abstract\" \\par\\medskip, then the text. */\n.latex-document .els-abstract-title + p {\n  --before: var(--medskip);\n}\n\n.latex-document .els-abstract + .els-keywords {\n  --before: calc(10pt + 0.194em + 0.694em - var(--blh));\n}\n\n/* Keywords are \\raggedright. */\n.latex-document .els-keywords {\n  text-align: left;\n  text-indent: 0;\n  word-spacing: normal;\n}\n\n/* The title opens the page: its baseline is \\topskip down, like a heading's. */\n.latex-document > .els-frontmatter:first-child > .els-title:first-child {\n  margin-top: calc(var(--lh) - var(--blh) + var(--b));\n}\n\n/* After the title block: \\hrule\\vskip12pt, then \\section's 18pt replaces\n   the 12pt (\\addvspace), counted from the rule. */\n.latex-document .els-frontmatter + * {\n  --prev-after: 0pt;\n}\n\n.latex-document.elsarticle .els-frontmatter + h2 {\n  --before: calc(18pt + 0.694em - var(--blh));\n}\n\n/*\n * Headings (elsarticle.cls \\section …): the normal size, bold sections and\n * italic subsections, the number followed by a dot and \\hskip 0.5em (in the\n * heading font's quad). Skips 18pt/9pt, 12pt/3pt, 12pt/1pt.\n */\n.latex-document.elsarticle h2,\n.latex-document.elsarticle h3,\n.latex-document.elsarticle h4 {\n  --bfs: var(--fs);\n  --blh: var(--lh);\n  font-family: var(--rm-family), serif;\n}\n\n.latex-document.elsarticle h2 {\n  --before: 18pt;\n}\n\n.latex-document.elsarticle :is(h3, h4) {\n  --before: 12pt;\n  font-weight: normal;\n  font-style: italic;\n}\n\n.latex-document.elsarticle h2 .secnum {\n  margin-right: calc(0.5em * var(--quad-bf));\n}\n\n.latex-document.elsarticle :is(h3, h4) .secnum {\n  margin-right: calc(0.5em * var(--quad-it));\n}\n\n.latex-document.elsarticle h2 + * {\n  --prev-after: 9pt;\n}\n\n.latex-document.elsarticle h3 + * {\n  --prev-after: 3pt;\n}\n\n.latex-document.elsarticle h4 + * {\n  --prev-after: 1pt;\n}\n\n.latex-document .els-email {\n  text-indent: 0;\n}\n", Ea = 24, Da = class {
+var Yi = "/*\n * The LaTeX look. Loaded ONLY inside the preview iframe (never app chrome).\n * Every length comes from custom properties generated from article.cls /\n * size1x.clo by src/render/document-css.ts; nothing here is a magic number\n * except TeX constants noted inline.\n *\n * Vertical spacing model (TeX's rule: the distance between consecutive\n * baselines is the next line's \\baselineskip plus any skip in between):\n *   - Text blocks get margin-top = skip + b and margin-bottom = −b, where b is\n *     the part of the line box below its baseline. When margins collapse\n *     (positive + negative = their sum) this yields baseline-to-baseline =\n *     \\baselineskip(next) + skip, exactly as in TeX.\n *   - Containers are flow-root, so a container ends at its last baseline.\n *   - --before is an element's own skip; --prev-after is set on the element\n *     that follows a heading/list/etc. Like \\addvspace, the larger one wins.\n */\n\n/* ------------------------------------------------------------ page (screen) */\n\nhtml {\n  background: #e5e7eb;\n  /* The page is laid out at full size and scaled down visually. */\n  overflow-x: hidden;\n}\n\n/* A zoom the reader chose can be wider than the pane. */\n@media screen {\n  html[data-zoomed] {\n    overflow-x: auto;\n  }\n}\n\nbody {\n  margin: 0;\n  padding: 24px 0;\n}\n\n.latex-page {\n  box-sizing: border-box;\n  width: var(--paper-width);\n  min-height: var(--paper-height);\n  /*\n   * Zoom (fit to pane by default): PreviewFrame sets --preview-zoom and --page-height. The\n   * page keeps its full-size layout (so line breaks match the PDF) and is\n   * scaled with a transform; the margins centre it and give back the height.\n   */\n  transform: scale(var(--preview-zoom, 1));\n  transform-origin: top left;\n  margin: 0 0 calc((var(--preview-zoom, 1) - 1) * var(--page-height, 0px))\n    max(0px, calc((100% - var(--paper-width) * var(--preview-zoom, 1)) / 2));\n  padding: var(--text-top)\n    calc(var(--paper-width) - var(--text-left) - var(--text-width))\n    var(--text-top) var(--text-left);\n  background: #fff;\n  color: #000;\n  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);\n}\n\n/* ------------------------------------------------------------ document */\n\n.latex-document {\n  display: flow-root;\n  margin-top: var(--first-line-offset);\n  font-family: var(--rm-family), 'LM Roman 10', serif;\n  font-size: var(--fs);\n  line-height: var(--lh);\n  text-align: justify;\n  hyphens: auto;\n  /*\n   * Not text-wrap: pretty: it avoids one-word last lines, which TeX happily\n   * produces, and so moves line breaks away from pdflatex's.\n   */\n  text-wrap: wrap;\n  font-kerning: normal;\n  font-variant-ligatures: common-ligatures;\n  font-synthesis: none;\n  -webkit-font-smoothing: antialiased;\n}\n\n/* Reset the inherited spacing knobs on every element (lowest specificity). */\n:where(.latex-document *) {\n  --before: 0pt;\n  --prev-after: 0pt;\n}\n\n/*\n * TeX discards glue at the top of a page: a document that starts with\n * \\section has no space above it (the first baseline is still \\topskip down).\n */\n.latex-document > :first-child {\n  --before: 0pt;\n}\n\n/*\n * The first box's baseline sits \\topskip below the top, whatever its size\n * (when its height fits in \\topskip, as a \\section's does): remove the\n * difference between the heading's line height and the body's.\n */\n.latex-document > :is(h2, h3, h4):first-child {\n  margin-top: calc(var(--lh) - var(--blh) + var(--b));\n}\n\n/* Text blocks: one rule implements the baseline model. */\n:where(\n  .latex-document p,\n  .latex-document h2,\n  .latex-document h3,\n  .latex-document h4,\n  .latex-document pre,\n  .latex-document .title,\n  .latex-document .authors,\n  .latex-document .date,\n  .latex-document .math-display,\n  .latex-document .abstract-title,\n  .latex-document .caption,\n  .latex-document .alg-line,\n  .latex-document .els-title,\n  .latex-document .els-authors\n) {\n  --bfs: var(--fs);\n  --blh: var(--lh);\n  /* Below-baseline part of a line box with the 80.6/19.4 metric overrides. */\n  --b: calc((var(--blh) + var(--bfs)) / 2 - 0.806 * var(--bfs));\n  margin: calc(max(var(--before), var(--prev-after)) + var(--b)) 0\n    calc(-1 * var(--b));\n  font-size: var(--bfs);\n  line-height: var(--blh);\n}\n\n/* Containers. */\n:where(\n  .latex-document header,\n  .latex-document ul,\n  .latex-document ol,\n  .latex-document li,\n  .latex-document blockquote,\n  .latex-document .center,\n  .latex-document .flushleft,\n  .latex-document .flushright,\n  .latex-document .abstract,\n  .latex-document .abstract-body,\n  .latex-document .unknown-environment,\n  .latex-document .float,\n  .latex-document .tabular,\n  .latex-document .lstlisting,\n  .latex-document .els-frontmatter,\n  .latex-document .lst-code,\n  .latex-document .algorithmic,\n  .latex-document section\n) {\n  display: flow-root;\n  margin: max(var(--before), var(--prev-after)) 0 0;\n  padding: 0;\n}\n\n/* ------------------------------------------------------------ paragraphs */\n\n.latex-document p {\n  text-indent: var(--parindent);\n  /*\n   * TeX can shrink interword glue (cmr: 3.33pt minus 1.11pt at 10pt); CSS\n   * justification can only stretch. Starting justified text from half of\n   * TeX's shrink lets lines hold what TeX would fit. Exact Knuth–Plass line\n   * breaking is a roadmap item.\n   */\n  word-spacing: -0.0555em;\n  orphans: 2;\n  widows: 2;\n}\n\n.latex-document p.noindent,\n.latex-document p.runin {\n  text-indent: 0;\n}\n\n.latex-document p.runin {\n  --before: var(--subsection-before);\n}\n\n.latex-document .runin-heading {\n  font-weight: bold;\n  margin-right: 1em;\n}\n\n/* ------------------------------------------------------------ title */\n\n.latex-document header.maketitle {\n  text-align: center;\n  hyphens: manual;\n}\n\n.latex-document .title {\n  --bfs: var(--fs-LARGE);\n  --blh: var(--lh-LARGE);\n  --before: var(--title-before);\n  font-family: 'LM Roman 17', 'LM Roman 12', serif;\n}\n\n.latex-document .authors {\n  --bfs: var(--fs-large);\n  --blh: var(--lh-large);\n  --before: var(--author-before);\n  font-family: 'LM Roman 12', serif;\n}\n\n/* \\begin{tabular}[t]{c} per author, \\hskip 1em between them. */\n.latex-document .author {\n  display: inline-table;\n  padding: 0 6pt; /* \\tabcolsep */\n}\n\n.latex-document .author + .author {\n  margin-left: 1em;\n}\n\n/* {\\large \\@date} ends before \\par, so the line uses the normal \\baselineskip. */\n.latex-document .date {\n  --bfs: var(--fs-large);\n  --before: var(--date-before);\n  font-family: 'LM Roman 12', serif;\n}\n\n.latex-document header.maketitle + * {\n  --prev-after: var(--title-after);\n}\n\n/* ------------------------------------------------------------ headings */\n\n.latex-document h2,\n.latex-document h3,\n.latex-document h4 {\n  font-weight: bold;\n  text-align: left;\n  hyphens: manual;\n  break-after: avoid;\n  break-inside: avoid;\n}\n\n.latex-document h2 {\n  --bfs: var(--fs-Large);\n  --blh: var(--lh-Large);\n  --before: var(--section-before);\n  font-family: 'LM Roman 12', serif;\n}\n\n.latex-document h3 {\n  --bfs: var(--fs-large);\n  --blh: var(--lh-large);\n  --before: var(--subsection-before);\n  font-family: 'LM Roman 12', serif;\n}\n\n.latex-document h4 {\n  --before: var(--subsection-before);\n}\n\n/* \\@seccntformat: number then \\quad (cmbx quad = 1.125em at 12pt design). */\n.latex-document .secnum {\n  margin-right: 1.125em;\n}\n\n.latex-document h4 .secnum {\n  margin-right: 1.15em;\n}\n\n.latex-document h2 + * {\n  --prev-after: var(--section-after);\n}\n\n.latex-document :is(h3, h4) + * {\n  --prev-after: var(--subsection-after);\n}\n\n/* ------------------------------------------------------------ lists */\n\n.latex-document :is(ul, ol) {\n  --lm: var(--leftmargin-1);\n  --before: var(--topsep);\n  list-style: none;\n  padding-left: var(--lm);\n}\n\n.latex-document\n  :is(ul, ol, blockquote, .center, .flushleft, .flushright, pre).vmode {\n  --before: calc(var(--topsep) + var(--partopsep));\n}\n\n.latex-document :is(ul, ol) :is(ul, ol) {\n  --lm: var(--leftmargin-2);\n}\n\n.latex-document :is(ul, ol) :is(ul, ol) :is(ul, ol) {\n  --lm: var(--leftmargin-3);\n}\n\n.latex-document :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) {\n  --lm: var(--leftmargin-4);\n}\n\n.latex-document li + li {\n  --before: calc(var(--itemsep) + var(--parsep));\n}\n\n.latex-document li > p {\n  text-indent: 0;\n}\n\n.latex-document li > p + p {\n  --before: var(--parsep);\n}\n\n/* Label in a box of \\labelwidth, \\labelsep before the text, right-aligned. */\n/*\n * The label is an \\hbox: latex.ltx's \\@item sets it in \\labelwidth when it\n * fits and at its own width when it doesn't, so a wide label (plainnat's\n * \"[Brown and Ulgiati(2004)]\" without natbib) never wraps and pushes the\n * text along instead of overlapping it.\n */\n.latex-document .item-label {\n  display: inline-block;\n  box-sizing: border-box;\n  min-width: calc(var(--lm) - var(--labelsep));\n  white-space: nowrap;\n  margin-left: calc(-1 * var(--lm));\n  margin-right: var(--labelsep);\n  text-align: right;\n  text-indent: 0;\n}\n\n/* \\labelitemii is \\bfseries\\textendash. */\n.latex-document ul.itemize ul.itemize > li > p > .item-label {\n  font-weight: bold;\n}\n\n/* description: \\labelwidth 0, label in bold starting \\labelsep in. */\n.latex-document ul.description > li > p > .item-label {\n  min-width: 0;\n  margin-left: calc(-1 * var(--lm) + var(--labelsep));\n  text-align: left;\n  font-weight: bold;\n}\n\n/* After a list-like environment: \\topsep (+\\partopsep), \\addvspace-style. */\n.latex-document\n  :is(ul, ol, blockquote, .center, .flushleft, .flushright, pre)\n  + * {\n  --prev-after: var(--topsep);\n}\n\n.latex-document\n  :is(ul, ol, blockquote, .center, .flushleft, .flushright, pre).vmode\n  + * {\n  --prev-after: calc(var(--topsep) + var(--partopsep));\n}\n\n/* ------------------------------------------------------------ environments */\n\n.latex-document :is(.center, .flushleft, .flushright) {\n  --before: var(--topsep);\n}\n\n.latex-document :is(.center, .flushleft, .flushright) p {\n  text-indent: 0;\n}\n\n/* Unjustified lines use natural interword spacing, as in TeX. */\n.latex-document\n  :is(.center, .flushleft, .flushright, .centering, .raggedright, .raggedleft)\n  p {\n  word-spacing: normal;\n}\n\n.latex-document .center,\n.latex-document .centering {\n  text-align: center;\n}\n\n.latex-document .flushleft,\n.latex-document .raggedright {\n  text-align: left;\n}\n\n.latex-document .flushright,\n.latex-document .raggedleft {\n  text-align: right;\n}\n\n.latex-document blockquote {\n  --before: var(--topsep);\n  margin-left: var(--leftmargin-1);\n  margin-right: var(--leftmargin-1);\n}\n\n.latex-document blockquote.quote p {\n  text-indent: 0;\n}\n\n.latex-document blockquote p + p {\n  --before: var(--parsep);\n}\n\n/* quotation: \\listparindent 1.5em, \\parsep 0. */\n.latex-document blockquote.quotation p {\n  text-indent: 1.5em;\n}\n\n.latex-document blockquote.quotation p + p {\n  --before: 0pt;\n}\n\n.latex-document .abstract {\n  --fs: var(--fs-small);\n  --lh: var(--lh-small);\n  font-size: var(--fs);\n}\n\n.latex-document .abstract-title {\n  font-weight: bold;\n  text-align: center;\n}\n\n.latex-document .abstract-body {\n  margin-left: var(--leftmargin-1);\n  margin-right: var(--leftmargin-1);\n}\n\n.latex-document .abstract-body p {\n  text-indent: 1.5em;\n}\n\n.latex-document pre.verbatim {\n  --before: var(--topsep);\n  font-family: 'LM Mono 10', monospace;\n  white-space: pre;\n  text-align: left;\n}\n\n.latex-document .pagebreak {\n  break-after: page;\n}\n\n/* ------------------------------------------------------------ fonts */\n\n.latex-document em {\n  font-style: italic;\n}\n\n.latex-document :is(em, .it, .sl) em {\n  font-style: normal;\n}\n\n.latex-document .bf {\n  font-weight: bold;\n}\n\n.latex-document .md {\n  font-weight: normal;\n}\n\n.latex-document .it {\n  font-style: italic;\n}\n\n.latex-document .up {\n  font-style: normal;\n}\n\n.latex-document .sl {\n  font-family: 'LM Roman Slanted 10', serif;\n}\n\n.latex-document .sc {\n  font-family: 'LM Roman Caps 10', serif;\n}\n\n.latex-document .sf {\n  font-family: 'LM Sans 10', sans-serif;\n}\n\n.latex-document .rm {\n  font-family: var(--rm-family), serif;\n}\n\n.latex-document :is(.tt, code.verb) {\n  font-family: 'LM Mono 10', monospace;\n  hyphens: none;\n}\n\n.latex-document .normalfont {\n  font-family: var(--rm-family), serif;\n  font-weight: normal;\n  font-style: normal;\n}\n\n.latex-document .size-tiny {\n  --fs: var(--fs-tiny);\n  --lh: var(--lh-tiny);\n  font-size: var(--fs);\n}\n.latex-document .size-scriptsize {\n  --fs: var(--fs-scriptsize);\n  --lh: var(--lh-scriptsize);\n  font-size: var(--fs);\n}\n.latex-document .size-footnotesize {\n  --fs: var(--fs-footnotesize);\n  --lh: var(--lh-footnotesize);\n  font-size: var(--fs);\n}\n.latex-document .size-small {\n  --fs: var(--fs-small);\n  --lh: var(--lh-small);\n  font-size: var(--fs);\n}\n.latex-document .size-normalsize {\n  --fs: var(--fs-normalsize);\n  --lh: var(--lh-normalsize);\n  font-size: var(--fs);\n}\n.latex-document .size-large {\n  --fs: var(--fs-large);\n  --lh: var(--lh-large);\n  font-size: var(--fs);\n}\n.latex-document .size-Large {\n  --fs: var(--fs-Large);\n  --lh: var(--lh-Large);\n  font-size: var(--fs);\n}\n.latex-document .size-LARGE {\n  --fs: var(--fs-LARGE);\n  --lh: var(--lh-LARGE);\n  font-size: var(--fs);\n}\n.latex-document .size-huge {\n  --fs: var(--fs-huge);\n  --lh: var(--lh-huge);\n  font-size: var(--fs);\n}\n.latex-document .size-Huge {\n  --fs: var(--fs-Huge);\n  --lh: var(--lh-Huge);\n  font-size: var(--fs);\n}\n\n/* ------------------------------------------------------------ logos & marks */\n\n.latex-document :is(.logo-tex, .logo-latex) {\n  white-space: nowrap;\n}\n\n/* L\\kern-.36em{\\sbox A}\\kern-.15em T\\kern-.1667em\\lower.5ex E\\kern-.125em X */\n.latex-document :is(.logo-a, .logo-e) {\n  /* Shifted visually without enlarging the line box (TeX boxes don't). */\n  line-height: 0;\n}\n\n.latex-document .logo-a {\n  font-size: 0.7em;\n  vertical-align: 0.22em;\n  margin-left: -0.36em;\n  margin-right: -0.15em;\n}\n\n.latex-document .logo-e {\n  vertical-align: -0.5ex;\n  margin-left: -0.1667em;\n  margin-right: -0.125em;\n}\n\n.latex-document .unresolved {\n  font-weight: bold;\n}\n\n.latex-document .footnote-mark {\n  font-size: 0.7em;\n  vertical-align: 0.5em;\n  line-height: 0;\n}\n\n/* ------------------------------------------------------------ footnotes */\n\n/* Collected at the end of the document until on-screen pagination exists. */\n.latex-document section.footnotes {\n  --fs: var(--fs-footnotesize);\n  --lh: var(--lh-footnotesize);\n  --before: var(--footnotesep);\n  font-size: var(--fs);\n  /* \\footnotesize is under 12pt in every class size: TeX sets it in the\n     10pt design (cmr10), even in a 12pt document. */\n  font-family: 'LM Roman 10', serif;\n}\n\n/* \\footnoterule: a 0.4pt rule, 0.4\\columnwidth wide. */\n.latex-document section.footnotes::before {\n  content: '';\n  display: block;\n  width: 40%;\n  border-top: 0.4pt solid currentColor;\n  margin-bottom: 2.6pt;\n}\n\n.latex-document section.footnotes p {\n  text-indent: 0;\n}\n\n/* \\@makefntext: mark right-aligned in a 1.8em box. */\n.latex-document section.footnotes .footnote-mark {\n  display: inline-block;\n  width: 1.8em;\n  text-align: right;\n  vertical-align: baseline;\n  position: relative;\n  top: -0.5em;\n}\n\n/* ------------------------------------------------------------ math */\n\n/* MathML Core with Latin Modern Math (its OpenType MATH table drives the\n   layout); \\text{…} is set in the text font, as in LaTeX. */\n.latex-document math {\n  font-family: 'Latin Modern Math', math;\n}\n\n.latex-document mtext {\n  font-family: var(--rm-family), 'LM Roman 10', serif;\n}\n\n/*\n * Displays (equation, align, gather, \\[ \\]): \\abovedisplayskip before,\n * \\belowdisplayskip after (size1x.clo). A grid: one column per & cell so\n * columns line up across rows, between two flexible columns that centre\n * the whole display; the number sits at the right margin on its row's\n * baseline (amsmath's \\@eqnnum).\n */\n.latex-document .math-display {\n  --before: var(--displayskip);\n  display: grid;\n  grid-template-columns: 1fr repeat(var(--cells), auto) 1fr;\n  text-indent: 0;\n  text-align: left;\n}\n\n.latex-document .math-display + * {\n  --prev-after: var(--displayskip);\n}\n\n.latex-document .math-display.cols-1 {\n  --cells: 1;\n}\n.latex-document .math-display.cols-2 {\n  --cells: 2;\n}\n.latex-document .math-display.cols-3 {\n  --cells: 3;\n}\n.latex-document .math-display.cols-4 {\n  --cells: 4;\n}\n.latex-document .math-display.cols-5 {\n  --cells: 5;\n}\n.latex-document .math-display.cols-6 {\n  --cells: 6;\n}\n.latex-document .math-display.cols-7 {\n  --cells: 7;\n}\n.latex-document .math-display.cols-8 {\n  --cells: 8;\n}\n\n.latex-document .math-row {\n  grid-column: 1 / -1;\n  display: grid;\n  grid-template-columns: subgrid;\n  align-items: baseline;\n}\n\n/* amsmath separates rows by \\jot (3pt, latex.ltx) on top of \\baselineskip. */\n.latex-document .math-row + .math-row {\n  margin-top: var(--jot);\n}\n\n.latex-document .math-cell.c1 {\n  grid-column: 2;\n}\n.latex-document .math-cell.c2 {\n  grid-column: 3;\n}\n.latex-document .math-cell.c3 {\n  grid-column: 4;\n}\n.latex-document .math-cell.c4 {\n  grid-column: 5;\n}\n.latex-document .math-cell.c5 {\n  grid-column: 6;\n}\n.latex-document .math-cell.c6 {\n  grid-column: 7;\n}\n.latex-document .math-cell.c7 {\n  grid-column: 8;\n}\n.latex-document .math-cell.c8 {\n  grid-column: 9;\n}\n\n/* align pairs: right-aligned before each &, left-aligned after it. */\n.latex-document .math-cell:is(.c1, .c3, .c5, .c7) {\n  justify-self: end;\n}\n\n.latex-document .math-cell:is(.c2, .c4, .c6, .c8) {\n  justify-self: start;\n}\n\n/* One cell per row (equation, gather, \\[ \\]): centred. */\n.latex-document .math-display.cols-1 .math-cell {\n  justify-self: center;\n}\n\n/* multline: first line left, last line right, the rest centred. */\n.latex-document .math-display.multline .math-cell.first {\n  grid-column: 1 / -1;\n  justify-self: start;\n}\n\n.latex-document .math-display.multline .math-cell.last {\n  grid-column: 1 / -1;\n  justify-self: end;\n}\n\n.latex-document .eqno {\n  grid-column: -2;\n  justify-self: end;\n}\n\n/*\n * TeX puts \\bigopspacing5 (ξ13 = 0.1em in cmex10) above an upper limit and\n * below a lower one (TeXbook, Appendix G, rule 13a); MathML Core has no such\n * constant. Only in displays: inline, limits become scripts.\n */\n.latex-document .math-display :is(munderover, mover).limits {\n  padding-top: 0.1em;\n}\n\n.latex-document .math-display :is(munderover, munder).limits {\n  padding-bottom: 0.1em;\n}\n\n/* \\eqref and other upright text inside italic contexts. */\n.latex-document .up {\n  font-style: normal;\n}\n\n/* ------------------------------------------------------------ floats */\n\n/*\n * figure and table are shown where they are written (no floating; ADR 0012),\n * with \\intextsep above and below, as for [h] placement. LaTeX adds the\n * float box in its output routine, where no interline glue goes before it:\n * its top is the previous line's depth (a descender, 0.194em in cmr) +\n * \\intextsep below that baseline (the line's own -b margin takes b back),\n * as pdflatex measures (31.7pt to a caption baseline at 11pt). After it,\n * \\intextsep, then \\baselineskip from the depth of the line *before* the\n * float: LaTeX places in-text floats in its output routine, which leaves\n * the main list's \\prevdepth unchanged (latex.ltx, \\@addtocurcol).\n */\n.latex-document .float {\n  --before: calc(var(--intextsep) + 0.194em);\n}\n\n.latex-document .float + * {\n  --prev-after: calc(var(--intextsep) - 0.194em);\n}\n\n/*\n * A float ending in a caption ends, in CSS, at the caption's baseline (its\n * -b margin), but TeX's float box includes the caption's depth (a\n * descender, 0.194em; \\@endfloatbox ends with \\vskip\\z@skip), which cancels\n * the \\prevdepth term above: the gap is \\intextsep.\n */\n.latex-document\n  .float:not(.H):is(\n    :has(> .caption:last-child),\n    :has(> .centering:last-child > .caption:last-child)\n  )\n  + * {\n  --prev-after: var(--intextsep);\n}\n\n/*\n * float.sty's [H] puts the box in the main list where it is written\n * (\\float@endH: \\vskip\\intextsep \\box \\vskip\\intextsep). The box is\n * taller than \\baselineskip, so \\lineskip goes before it, after the\n * previous line's depth; after it \\prevdepth is 0 (the box ends with\n * \\vskip\\z@), so the next baseline is \\intextsep + \\baselineskip below.\n * Measured with \\showlists against fixtures/algorithm-basic (ADR 0016).\n */\n.latex-document .float.H {\n  --before: calc(var(--intextsep) + 0.194em + var(--lineskip));\n}\n\n.latex-document .float.H + * {\n  --prev-after: var(--intextsep);\n}\n\n/* Float bodies are parboxes: \\@parboxrestore sets \\parindent to 0. */\n.latex-document .float p {\n  text-indent: 0;\n}\n\n/* ------------------------------------------------------------ figures */\n\n/*\n * graphicx: an image is a box standing on the baseline, with no depth.\n * A float's vbox starts with its first line, without interline glue, so\n * an image that opens a float has its top at the float's top. (A line box\n * starts at its tallest content, the image, so margin 0 does that.)\n */\n.latex-document img.graphic {\n  vertical-align: baseline;\n}\n\n.latex-document\n  :is(.float, .float > .centering)\n  > p:first-child:has(> :is(img.graphic, .graphic-box, .placeholder)) {\n  --before: calc(-1 * var(--b));\n  --prev-after: calc(-1 * var(--b));\n}\n\n/* A quarter-turned image: the box is the turned size; TeX turns anticlockwise. */\n.latex-document .graphic-box {\n  display: inline-block;\n  position: relative;\n  vertical-align: baseline;\n}\n\n.latex-document .graphic-box > img {\n  position: absolute;\n  left: 50%;\n  top: 50%;\n  translate: -50% -50%;\n}\n\n.latex-document .rot-90 > img {\n  rotate: -90deg;\n}\n\n.latex-document .rot-180 > img {\n  rotate: 180deg;\n}\n\n.latex-document .rot-270 > img {\n  rotate: 90deg;\n}\n\n/*\n * A missing image, a PDF figure, or graphicx's draft mode: a 0.4pt frame\n * (\\fboxrule) of the image's size with its name, standing on the baseline\n * (overflow: hidden puts an inline-block's baseline at its bottom).\n */\n.latex-document .graphic.placeholder {\n  display: inline-block;\n  box-sizing: border-box;\n  overflow: hidden;\n  vertical-align: baseline;\n  border: 0.4pt solid currentColor;\n  align-content: center;\n  text-align: center;\n  text-indent: 0;\n  font-family: 'LM Mono 10', monospace;\n  font-size: 0.8em;\n  line-height: 1.2;\n  word-break: break-all;\n}\n\n/*\n * \\@makecaption: \\abovecaptionskip, then \"Table 1: text\", centred if it fits\n * on one line, otherwise a justified paragraph. A shrink-to-fit box does\n * exactly that: one line shrinks to its text, more fill the text width.\n */\n.latex-document .caption {\n  --before: var(--abovecaptionskip);\n  /* An hbox at natural spacing when it fits on one line. */\n  word-spacing: normal;\n  display: table;\n  margin-left: auto;\n  margin-right: auto;\n  text-indent: 0;\n  text-align: justify;\n}\n\n/*\n * The space after \"Table 1:\" comes after a colon, whose \\sfcode is 2000\n * (\\nonfrenchspacing), so TeX adds the font's extra space (fontdimen7,\n * 0.111em in Latin Modern) to the interword space.\n */\n.latex-document .caption-label {\n  margin-right: 0.111em;\n}\n\n/*\n * The first box of a float's vbox gets no interline glue: the caption's\n * baseline is \\abovecaptionskip + its line's height (an ascender, 0.694em\n * in cmr) below the float's top.\n */\n.latex-document :is(.float, .float > .centering) > .caption:first-child {\n  --before: calc(var(--abovecaptionskip) + 0.694em - var(--blh));\n}\n\n/* ------------------------------------------------------------ tabular */\n\n/*\n * tabular is a box: no strut around it, centred by \\centering like text.\n * Cells: \\tabcolsep each side; every row holds \\@arstrut (0.7/0.3 of\n * \\baselineskip above/below the baseline), done with an inline-block strut\n * and zero line-height text, so row baselines land where TeX puts them.\n * Rules are rows or columns of exact thickness (CSS borders under 1px round\n * up to a device pixel).\n */\n.latex-document .tabular {\n  /*\n   * A tall box after a line: the line's depth (a descender, 0.194em in cmr)\n   * + \\lineskip (1pt) below its baseline; the line's -b margin takes b back.\n   */\n  --before: calc(1pt + 0.194em);\n  line-height: 0;\n  text-indent: 0;\n}\n\n.latex-document .tabular table {\n  display: inline-table;\n  vertical-align: top;\n  border-collapse: collapse;\n  border-spacing: 0;\n}\n\n.latex-document .tabular td {\n  padding: 0 var(--tabcolsep);\n  line-height: 0;\n  vertical-align: baseline;\n  white-space: nowrap;\n}\n\n.latex-document .tabular tr:not([class]) > td::before {\n  content: '';\n  display: inline-block;\n  height: var(--lh);\n  vertical-align: calc(-0.3 * var(--lh));\n}\n\n.latex-document .tabular td.l {\n  text-align: left;\n}\n\n.latex-document .tabular td.c {\n  text-align: center;\n}\n\n.latex-document .tabular td.r {\n  text-align: right;\n}\n\n/* p{…}: a paragraph of the given width. */\n.latex-document .tabular td.p {\n  white-space: normal;\n  text-align: justify;\n  line-height: var(--lh);\n  vertical-align: top;\n}\n\n.latex-document .tabular td.p::before {\n  display: none;\n}\n\n.latex-document .tabular td.nopad-l {\n  padding-left: 0;\n}\n\n.latex-document .tabular td.nopad-r {\n  padding-right: 0;\n}\n\n.latex-document .tabular td.sep {\n  padding: 0;\n}\n\n.latex-document .tabular td.vrule {\n  width: var(--arrayrulewidth);\n  min-width: var(--arrayrulewidth);\n  padding: 0;\n  background: currentColor;\n}\n\n.latex-document .tabular td.vgap {\n  width: var(--doublerulesep);\n  padding: 0;\n}\n\n.latex-document .tabular tr[class] > td {\n  padding: 0;\n}\n\n.latex-document .tabular tr.hline > td,\n.latex-document .tabular tr.cline > td {\n  height: var(--arrayrulewidth);\n}\n\n.latex-document .tabular tr.hline > td,\n.latex-document .tabular tr.cline > td.rule {\n  background: currentColor;\n}\n\n.latex-document .tabular tr.hgap > td {\n  height: var(--doublerulesep);\n}\n\n/* booktabs: \\abovetopsep (0), \\heavyrulewidth .08em, \\belowrulesep .65ex. */\n.latex-document .tabular tr.toprule > td {\n  height: calc(0.08em + 0.65ex);\n  background: linear-gradient(currentColor, currentColor) left top / 100% 0.08em\n    no-repeat;\n}\n\n/* \\aboverulesep .4ex, \\lightrulewidth .05em, \\belowrulesep .65ex. */\n.latex-document .tabular tr.midrule > td {\n  height: calc(0.4ex + 0.05em + 0.65ex);\n  background: linear-gradient(currentColor, currentColor) left 0.4ex / 100%\n    0.05em no-repeat;\n}\n\n/* \\aboverulesep .4ex, \\heavyrulewidth .08em, \\belowbottomsep 0. */\n.latex-document .tabular tr.bottomrule > td {\n  height: calc(0.4ex + 0.08em);\n  background: linear-gradient(currentColor, currentColor) left 0.4ex / 100%\n    0.08em no-repeat;\n}\n\n/* \\cmidrule: .4ex, \\cmidrulewidth .03em, .65ex; trims of \\cmidrulekern .5em. */\n.latex-document .tabular tr.cmidrule > td {\n  height: calc(0.4ex + 0.03em + 0.65ex);\n}\n\n.latex-document .tabular tr.cmidrule > td.rule {\n  background: linear-gradient(currentColor, currentColor) left 0.4ex / 100%\n    0.03em no-repeat;\n}\n\n.latex-document .tabular tr.cmidrule > td.rule.trim-l {\n  background-position-x: 0.5em;\n  background-size: calc(100% - 0.5em) 0.03em;\n}\n\n.latex-document .tabular tr.cmidrule > td.rule.trim-r {\n  background-size: calc(100% - 0.5em) 0.03em;\n}\n\n.latex-document .tabular tr.cmidrule > td.rule.trim-l.trim-r {\n  background-size: calc(100% - 1em) 0.03em;\n}\n\n/* ------------------------------------------------------------ contents */\n\n/*\n * \\tableofcontents (article.cls): \\l@section is bold with a 1.5em number\n * box and \\addvspace{1em} before; \\l@subsection is \\@dottedtocline{2}\n * {1.5em}{2.3em}, \\l@subsubsection {3}{3.8em}{3.2em}. Page numbers sit\n * in a \\@pnumwidth (1.55em) box at the right.\n */\n.latex-document .toc p {\n  display: flex;\n  align-items: baseline;\n  text-indent: 0;\n  text-align: left;\n}\n\n.latex-document .toc-section {\n  --before: var(--em-normal);\n  font-weight: bold;\n}\n\n.latex-document .toc-num {\n  flex: none;\n  width: 1.5em;\n}\n\n.latex-document .toc-subsection {\n  padding-left: 1.5em;\n}\n\n.latex-document .toc-subsection .toc-num {\n  width: 2.3em;\n}\n\n.latex-document .toc-subsubsection {\n  padding-left: 3.8em;\n}\n\n.latex-document .toc-subsubsection .toc-num {\n  width: 3.2em;\n}\n\n/* \\@dottedtocline's leaders: a dot every 4.5mu (0.25em). */\n.latex-document .toc-leaders {\n  flex: 1;\n  align-self: baseline;\n  height: 0.2em;\n  margin: 0 0.5em;\n  background: radial-gradient(circle, currentColor 0.04em, transparent 0.05em)\n    left bottom / 0.25em 0.2em repeat-x;\n}\n\n.latex-document .toc-page {\n  flex: none;\n  min-width: 1.55em;\n  margin-left: auto;\n  text-align: right;\n}\n\n/* ------------------------------------------------------------ print */\n\n@media print {\n  html,\n  body {\n    background: none;\n    padding: 0;\n  }\n\n  /* @page supplies the margins; the page box is exactly the text block. */\n  .latex-page {\n    width: var(--text-width);\n    min-height: 0;\n    margin: 0;\n    padding: 0;\n    box-shadow: none;\n    transform: none;\n  }\n}\n\n/* ------------------------------------------------------------ bibliography */\n\n/*\n * thebibliography is a list after \\section*{\\refname}. natbib sets\n * \\itemsep = \\bibsep (= \\@listi's \\itemsep + \\parsep) and \\parsep = 0, so\n * the gap between entries is the ordinary li + li rule. Classic article\n * keeps \\@listi's values: the same sum.\n */\n.latex-document ul.thebibliography > li > p {\n  text-indent: 0;\n}\n\n/* Author–year (natbib): \\leftmargin = \\bibhang = 1em, \\itemindent = -1em. */\n.latex-document ul.thebibliography.authoryear {\n  --lm: 1em;\n}\n\n.latex-document ul.thebibliography.authoryear > li > p {\n  text-indent: -1em;\n}\n\n/*\n * Numbered: \\labelwidth = width of \\@biblabel{#1} = \"[#1]\",\n * \\leftmargin = \\labelwidth + \\labelsep. In Latin Modern every digit is\n * 1ch wide and each bracket 0.556ch (LM Roman 10: 278/500; 12: 272/490).\n */\n.latex-document ul.thebibliography[class*='labels-'] {\n  --lm: calc(var(--label-chars) * 1ch + 1.111ch + var(--labelsep));\n}\n.latex-document ul.thebibliography.labels-1 {\n  --label-chars: 1;\n}\n.latex-document ul.thebibliography.labels-2 {\n  --label-chars: 2;\n}\n.latex-document ul.thebibliography.labels-3 {\n  --label-chars: 3;\n}\n.latex-document ul.thebibliography.labels-4 {\n  --label-chars: 4;\n}\n.latex-document ul.thebibliography.labels-5 {\n  --label-chars: 5;\n}\n.latex-document ul.thebibliography.labels-6 {\n  --label-chars: 6;\n}\n\n/* natbib's \\newblock: \\hskip .11em on top of the interword space. */\n.latex-document .newblock {\n  margin-left: 0.11em;\n}\n\n/* ------------------------------------------------------------ listings */\n\n/*\n * listings (listings.sty, lstmisc.sty). \\lst@aboveskip and \\lst@belowskip\n * are \\medskipamount; a caption adds \\abovecaptionskip and\n * \\belowcaptionskip, both \\smallskipamount in listings. Lines follow each\n * other at \\baselineskip, like any paragraph.\n */\n.latex-document .lstlisting > .lst-code:first-child > .lst-line:first-child {\n  --before: var(--medskip);\n}\n\n.latex-document .lstlisting > .lst-caption:first-child {\n  --before: calc(var(--medskip) + var(--smallskip));\n}\n\n.latex-document .lst-caption + .lst-code > .lst-line:first-child,\n.latex-document .lst-code + .lst-caption {\n  --before: var(--smallskip);\n}\n\n.latex-document .lstlisting + * {\n  --prev-after: var(--medskip);\n}\n\n.latex-document .lstlisting:has(> .lst-caption.below) + * {\n  --prev-after: calc(var(--medskip) + var(--smallskip));\n}\n\n/* Each line is an \\hbox: no indent, spaces as written, never broken. */\n.latex-document .lst-line {\n  position: relative;\n  text-indent: 0;\n  text-align: left;\n  white-space: pre;\n  word-spacing: normal;\n  hyphens: none;\n}\n\n/*\n * Fixed columns: a unit of n characters is a box n × basewidth wide; the\n * renderer places each character inside it as \\lst@FillFixed's \\hss\n * would (inline widths and margins, from the CM metrics).\n */\n.latex-document .lst-u {\n  display: inline-block;\n  font-kerning: none;\n  font-variant-ligatures: none;\n}\n\n.latex-document .lst-sp {\n  display: inline-block;\n}\n\n/*\n * A visible space (showstringspaces): pdfTeX prints \\char32. In cmtt that\n * is ␣ (drawn here: LM Mono's subset has no U+2423); in cmr it is the short\n * \"suppress\" stroke.\n */\n.latex-document .lst-vs {\n  display: inline-block;\n  width: 0.2778em;\n  height: 0.04em;\n  vertical-align: 0.22em;\n  background: currentColor;\n  rotate: -20deg;\n}\n\n.latex-document .tt .lst-vs,\n.latex-document .lst-vs:is(.tt *) {\n  box-sizing: border-box;\n  width: 0.4em;\n  height: 0.22em;\n  margin: 0 0.0625em;\n  vertical-align: -0.1em;\n  background: none;\n  rotate: none;\n  border: 0.045em solid currentColor;\n  border-top: 0;\n}\n\n/*\n * Line numbers: \\llap{\\normalfont numberstyle{n}\\kern numbersep} at the\n * line's start (numbers=left), or after \\linewidth + numbersep (right).\n * A zero-width box whose content hangs out; line-height 0 so a smaller\n * numberstyle never grows the line.\n */\n.latex-document .lst-num {\n  display: inline-flex;\n  width: 0;\n  justify-content: flex-end;\n  margin: 0 var(--lst-numbersep) 0 calc(-1 * var(--lst-numbersep));\n  line-height: 0;\n  vertical-align: baseline;\n  font-family: var(--rm-family), serif;\n  font-weight: normal;\n  font-style: normal;\n  white-space: nowrap;\n}\n\n.latex-document .lst-num.right {\n  justify-content: flex-start;\n  margin: 0;\n  left: calc(100% + var(--lst-numbersep));\n  position: relative;\n}\n\n/*\n * Framed listings, measured against pdflatex (fixtures/listings-basic):\n * the first baseline is \\lineskip + framerule + framesep + 0.7 \\baselineskip\n * below \\lst@aboveskip; after the frame, the next baseline is \\lst@belowskip\n * + its \\baselineskip below the last line's strut depth (0.3 \\baselineskip),\n * the frame's own rule and sep not counting.\n */\n.latex-document\n  .lstlisting\n  > .lst-code[class*='frame-']:first-child\n  > .lst-line:first-child {\n  --before: calc(\n    var(--medskip) + 1pt + var(--lst-framerule) + var(--lst-framesep) - 0.3 *\n      var(--blh)\n  );\n}\n\n.latex-document .lst-code[class*='frame-'] {\n  padding-bottom: calc(0.3 * var(--lh));\n}\n\n/*\n * Frames: listings draws the side rules per line, each over the line's\n * strut box (0.7/0.3 \\baselineskip around the baseline), with framesep\n * and framerule outside \\linewidth; the top and bottom rules close the\n * box framesep beyond the first and last lines. Rules are gradients of\n * exact thickness (borders under 1px round up).\n */\n.latex-document .lst-code[class*='frame-'] > .lst-line::before {\n  --out: calc(var(--lst-framesep) + var(--lst-framerule));\n  content: '';\n  position: absolute;\n  top: calc(0.3 * var(--blh) - var(--b));\n  height: var(--blh);\n  left: calc(-1 * var(--out));\n  right: calc(-1 * var(--out));\n  pointer-events: none;\n}\n\n.latex-document .lst-code.frame-single > .lst-line::before,\n.latex-document .lst-code.frame-leftline > .lst-line::before {\n  background: linear-gradient(currentColor, currentColor) left /\n    var(--lst-framerule) 100% no-repeat;\n}\n\n.latex-document .lst-code.frame-single > .lst-line::before {\n  background:\n    linear-gradient(currentColor, currentColor) left / var(--lst-framerule) 100%\n      no-repeat,\n    linear-gradient(currentColor, currentColor) right / var(--lst-framerule)\n      100% no-repeat;\n}\n\n.latex-document\n  .lst-code:is(.frame-single, .frame-lines, .frame-topline)\n  > .lst-line:first-child::before {\n  top: calc(0.3 * var(--blh) - var(--b) - var(--out));\n  height: calc(var(--blh) + var(--out));\n  border-top: 0 solid;\n  box-shadow: inset 0 var(--lst-framerule) currentColor;\n}\n\n.latex-document\n  .lst-code:is(.frame-single, .frame-lines, .frame-bottomline)\n  > .lst-line:last-child::before {\n  height: calc(var(--blh) + var(--out));\n  box-shadow: inset 0 calc(-1 * var(--lst-framerule)) currentColor;\n}\n\n.latex-document\n  .lst-code:is(.frame-single, .frame-lines)\n  > .lst-line:only-child::before {\n  height: calc(var(--blh) + 2 * var(--out));\n  box-shadow:\n    inset 0 var(--lst-framerule) currentColor,\n    inset 0 calc(-1 * var(--lst-framerule)) currentColor;\n}\n\n/* ------------------------------------------------------------ algorithms */\n\n/*\n * algorithmic (algorithmicx.sty) is a list (ADR 0016): \\itemsep, \\parsep\n * and \\partopsep 0, \\topsep 0.2em, \\labelsep 0.5em, \\labelwidth 1.2em\n * when numbered ([n], n > 0) and 0.5em when not, \\leftmargin =\n * \\labelwidth + \\labelsep; \\algorithmicindent 1.5em per level. Each line\n * is an \\item: its label hangs in the margin; \\hskip\\ALG@tlm indents the\n * text by its depth (only the first line, should it wrap).\n */\n.latex-document .algorithmic {\n  --alg-labelwidth: 0.5em;\n  --before: 0.2em;\n}\n\n.latex-document .algorithmic.numbered {\n  --alg-labelwidth: 1.2em;\n}\n\n.latex-document .algorithmic + * {\n  --prev-after: 0.2em;\n}\n\n.latex-document .alg-line {\n  --alg-leftmargin: calc(var(--alg-labelwidth) + 0.5em);\n  padding-left: var(--alg-leftmargin);\n  text-indent: 0;\n  /* Items set at natural spacing; ragged when it wraps (\\parfillskip). */\n  word-spacing: normal;\n  hyphens: manual;\n}\n\n.latex-document .alg-text {\n  margin-left: calc(var(--alg-depth, 0) * 1.5em);\n}\n\n/*\n * \\alglinenumber: \\footnotesize n:, right-aligned in \\labelwidth, then\n * \\labelsep. A zero-net-width box (line-height 0, so the smaller size\n * never moves the line).\n */\n.latex-document .alg-num {\n  display: inline-flex;\n  justify-content: flex-end;\n  width: var(--alg-labelwidth);\n  margin: 0 0.5em 0 calc(-1 * var(--alg-leftmargin));\n  line-height: 0;\n  vertical-align: baseline;\n  white-space: nowrap;\n}\n\n/*\n * \\Require/\\Ensure: \\item[\\textbf{Require:}], wider than \\labelwidth, so\n * it starts at the line's start and the text follows after \\labelsep.\n */\n.latex-document .alg-label {\n  /* Its TeX width is set inline (src/render/extent.ts textWidth). */\n  display: inline-block;\n  white-space: nowrap;\n  margin: 0 0.5em 0 calc(-1 * var(--alg-leftmargin));\n}\n\n/* \\algorithmiccomment: \\hfill\\(\\triangleright\\) text, flush right. */\n.latex-document .alg-comment {\n  float: right;\n}\n\n/*\n * cmmi10's \\triangleright is a small open triangle: 0.5em wide, from\n * 0.035em to 0.465em (tftopl). Latin Modern Math has none that small: its\n * U+25B7 spans −0.178em to 0.678em, 0.858em wide (U+25B9, unicode-math's\n * \\smalltriangleright, is not in the font). Half size, raised 0.124em and\n * widened to 0.5em matches cmmi's box.\n */\n.latex-document .alg-comment > math:first-child {\n  font-size: 50%;\n  vertical-align: 0.248em;\n  margin-right: 0.142em;\n}\n\n/*\n * The algorithm float (algorithm.sty, float.sty \\fs@ruled):\n *   \\hrule height.8pt \\kern2pt, the caption, \\kern2pt\\hrule\\kern2pt,\n *   the body, \\kern2pt\\hrule.\n * After a rule \\prevdepth is −1000pt, so no interline glue: the caption's\n * and the first line's baselines sit their own height below (--cap-h,\n * --alg-h, from the glyphs; src/render/extent.ts), and each rule sits its\n * line's depth (--cap-d, --alg-d) below. The body is a minipage\n * (\\@setminipage): no \\topsep above its list, \\topsep below it.\n */\n.latex-document .float.algorithm {\n  /* Rules of exact thickness: a border would be rounded to device pixels. */\n  background: linear-gradient(currentColor, currentColor) top / 100%\n    var(--ruled-top) no-repeat;\n  padding-top: calc(var(--ruled-top) + var(--ruled-kern));\n}\n\n/*\n * The caption's baseline sits its height below the kern. Negative skips\n * must set --prev-after too: the margin takes the larger of the two.\n */\n.latex-document .float.algorithm > .alg-caption:first-child {\n  --before: calc(var(--cap-h) - var(--blh));\n  --prev-after: var(--before);\n  display: block;\n  margin-left: 0;\n  margin-right: 0;\n}\n\n/*\n * \\floatc@ruled: {\\bfseries Algorithm n} text: no colon, no extra space;\n * the label in a box of its TeX width.\n */\n.latex-document .alg-caption .caption-label {\n  display: inline-block;\n  white-space: nowrap;\n  margin-right: 0;\n}\n\n.latex-document .float.algorithm > .algorithmic {\n  --before: 0pt;\n  background: linear-gradient(currentColor, currentColor) bottom / 100%\n    var(--hrule) no-repeat;\n  padding-bottom: calc(var(--alg-d) + 0.2em + var(--ruled-kern) + var(--hrule));\n}\n\n/* \\@fs@mid after the caption: \\kern2pt \\hrule \\kern2pt. */\n.latex-document .float.algorithm > .alg-caption + .algorithmic {\n  --before: calc(var(--cap-d) + var(--ruled-kern));\n}\n\n/* [H] with no caption still has it (\\@floatcapt is \\vbox{}, not void). */\n.latex-document .float.algorithm.H.nocaption > .algorithmic {\n  --before: var(--ruled-kern);\n}\n\n.latex-document .float.algorithm > .alg-caption + .algorithmic,\n.latex-document .float.algorithm.H.nocaption > .algorithmic {\n  background:\n    linear-gradient(currentColor, currentColor) top / 100% var(--hrule)\n      no-repeat,\n    linear-gradient(currentColor, currentColor) bottom / 100% var(--hrule)\n      no-repeat;\n  padding-top: calc(var(--hrule) + var(--ruled-kern));\n}\n\n.latex-document .float.algorithm > .algorithmic > .alg-line:first-child {\n  --before: calc(var(--alg-h) - var(--blh));\n  --prev-after: var(--before);\n}\n\n/* ------------------------------------------------------------ elsarticle */\n\n/*\n * elsarticle.cls (ADR 0018), preprint mode. Every skip below is the class's\n * own, checked against fixtures/elsarticle-basic.\n *\n * Title block (\\pprintMaketitle, in a center environment): \\Large title,\n * \\vskip18pt, \\normalsize authors, \\vskip10pt, \\footnotesize\\itshape\n * addresses, \\vskip36pt, \\hrule, \\vskip12pt, the abstract and keyword boxes\n * each followed by \\vskip10pt, \\hrule, \\vskip12pt. A rule leaves no\n * interline glue, and the unboxed abstract and keywords bring none either,\n * so those skips run from the previous line's depth (a descender, 0.194em)\n * to the next line's height (an ascender, 0.694em).\n */\n.latex-document .els-frontmatter {\n  text-align: center;\n  hyphens: manual;\n}\n\n.latex-document .els-title {\n  --bfs: var(--fs-Large);\n  --blh: var(--lh-Large);\n  word-spacing: normal;\n  font-family: 'LM Roman 17', 'LM Roman 12', serif;\n}\n\n.latex-document .els-authors {\n  --before: 18pt;\n  word-spacing: normal;\n}\n\n.latex-document .els-authors .author {\n  display: inline;\n  padding: 0;\n}\n\n.latex-document .els-authors .author + .author {\n  margin-left: 0;\n}\n\n/*\n * \\textsuperscript: math's superscript, in \\sf@size (8pt for 12pt text,\n * 7pt for 10pt), raised by cmsy's sup1 (\\fontdimen13, 0.413 of the size).\n */\n.latex-document .els-frontmatter sup {\n  font-size: calc(var(--sf-ratio, 0.7) * var(--fs));\n  vertical-align: calc(0.4129 * var(--fs));\n  line-height: 0;\n}\n\n.latex-document .els-authors sup {\n  --sf-ratio: calc(var(--fs-scriptsize) / var(--fs));\n}\n\n.latex-document .els-addresses {\n  --fs: var(--fs-footnotesize);\n  --lh: var(--lh-footnotesize);\n  font-style: italic;\n  /* cmti10: the 10pt design, whatever the document size. */\n  font-family: 'LM Roman 10', serif;\n  /*\n   * Unhinted, unsnapped glyph advances: the CI browser otherwise rounds each\n   * advance to a whole pixel, which moves these long centred lines by up to\n   * 1.5pt (measured; with it the pinned image matches the host).\n   */\n  text-rendering: geometricPrecision;\n}\n\n.latex-document .els-addresses > p:first-child {\n  --before: 10pt;\n}\n\n.latex-document .els-addresses > p {\n  text-indent: 0;\n  text-align: center;\n  /* Centred lines keep their natural spaces (no justification shrink). */\n  word-spacing: normal;\n}\n\n.latex-document .els-rule {\n  box-sizing: border-box;\n  height: 0.4pt;\n  margin: calc(10pt + 0.194em) 0 0;\n  border: 0;\n  background: currentColor;\n}\n\n.latex-document .els-addresses + .els-rule {\n  margin-top: calc(36pt + 0.194 * var(--fs-footnotesize));\n}\n\n.latex-document .els-rule + * > .els-abstract-title:first-child,\n.latex-document .els-rule + .els-keywords {\n  --before: calc(12pt + 0.694em - var(--blh));\n}\n\n.latex-document .els-abstract {\n  display: flow-root;\n  text-align: justify;\n}\n\n.latex-document .els-abstract-title {\n  font-weight: bold;\n  text-align: left;\n  text-indent: 0;\n}\n\n/* \"Abstract\" \\par\\medskip, then the text. */\n.latex-document .els-abstract-title + p {\n  --before: var(--medskip);\n}\n\n.latex-document .els-abstract + .els-keywords {\n  --before: calc(10pt + 0.194em + 0.694em - var(--blh));\n}\n\n/* Keywords are \\raggedright. */\n.latex-document .els-keywords {\n  text-align: left;\n  text-indent: 0;\n  word-spacing: normal;\n}\n\n/* The title opens the page: its baseline is \\topskip down, like a heading's. */\n.latex-document > .els-frontmatter:first-child > .els-title:first-child {\n  margin-top: calc(var(--lh) - var(--blh) + var(--b));\n}\n\n/* After the title block: \\hrule\\vskip12pt, then \\section's 18pt replaces\n   the 12pt (\\addvspace), counted from the rule. */\n.latex-document .els-frontmatter + * {\n  --prev-after: 0pt;\n}\n\n.latex-document.elsarticle .els-frontmatter + h2 {\n  --before: calc(18pt + 0.694em - var(--blh));\n}\n\n/*\n * Headings (elsarticle.cls \\section …): the normal size, bold sections and\n * italic subsections, the number followed by a dot and \\hskip 0.5em (in the\n * heading font's quad). Skips 18pt/9pt, 12pt/3pt, 12pt/1pt.\n */\n.latex-document.elsarticle h2,\n.latex-document.elsarticle h3,\n.latex-document.elsarticle h4 {\n  --bfs: var(--fs);\n  --blh: var(--lh);\n  font-family: var(--rm-family), serif;\n}\n\n.latex-document.elsarticle h2 {\n  --before: 18pt;\n}\n\n.latex-document.elsarticle :is(h3, h4) {\n  --before: 12pt;\n  font-weight: normal;\n  font-style: italic;\n}\n\n.latex-document.elsarticle h2 .secnum {\n  margin-right: calc(0.5em * var(--quad-bf));\n}\n\n.latex-document.elsarticle :is(h3, h4) .secnum {\n  margin-right: calc(0.5em * var(--quad-it));\n}\n\n.latex-document.elsarticle h2 + * {\n  --prev-after: 9pt;\n}\n\n.latex-document.elsarticle h3 + * {\n  --prev-after: 3pt;\n}\n\n.latex-document.elsarticle h4 + * {\n  --prev-after: 1pt;\n}\n\n.latex-document .els-email {\n  text-indent: 0;\n}\n", Xi = 24, Zi = class extends EventTarget {
 	frame;
 	page = null;
 	geometryStyle = null;
 	preprintStyle = null;
 	geometry = null;
 	title = "document";
+	zoom = "auto";
+	scale = 1;
 	bstStyles = null;
 	lstLanguages = null;
+	onFigureOpen = null;
 	inputs;
 	onRendered;
+	asked = 0;
+	life = new AbortController();
 	constructor(e, t, n = () => {}) {
-		this.frame = e, this.inputs = t, this.onRendered = n;
+		super(), this.frame = e, this.inputs = t, this.onRendered = n;
 	}
 	start() {
-		return new Promise((e) => {
-			let t = () => {
-				this.setUpFrameDocument(), this.render(), new ResizeObserver(() => requestAnimationFrame(() => this.fitToPane())).observe(this.frame), new ResizeObserver(() => requestAnimationFrame(() => this.trackPageHeight())).observe(this.page), this.ensureStyles().then(() => this.render()), e();
-			}, n = this.frame.contentDocument;
-			n?.compatMode === "CSS1Compat" && n.readyState === "complete" ? t() : this.frame.addEventListener("load", t, { once: !0 });
+		this.stop();
+		let { signal: e } = this.life = new AbortController();
+		return new Promise((t) => {
+			e.addEventListener("abort", () => t(), { once: !0 });
+			let n = (t, n) => {
+				let r = new ResizeObserver(() => requestAnimationFrame(n));
+				r.observe(t), e.addEventListener("abort", () => r.disconnect());
+			}, r = () => {
+				this.setUpFrameDocument(), this.render(), n(this.frame, () => this.fitToPane()), n(this.page, () => this.trackPageHeight()), this.ensureStyles().then(() => this.render()), t();
+			}, i = this.frame.contentDocument;
+			i?.compatMode === "CSS1Compat" && i.readyState === "complete" ? r() : this.frame.addEventListener("load", r, {
+				once: !0,
+				signal: e
+			});
 		});
+	}
+	stop() {
+		this.life.abort(), this.page = null;
 	}
 	setUpFrameDocument() {
 		let e = this.frame.contentDocument;
@@ -8862,49 +7517,90 @@ var Ta = "/*\n * The LaTeX look. Loaded ONLY inside the preview iframe (never ap
 		let t = e.createElement("meta");
 		t.setAttribute("charset", "utf-8");
 		let n = e.createElement("style");
-		n.textContent = Ii(ga), this.geometryStyle = e.createElement("style");
+		n.textContent = Xr(Ai), this.geometryStyle = e.createElement("style");
 		let r = e.createElement("style");
-		r.textContent = Ta, this.preprintStyle = e.createElement("style"), this.preprintStyle.dataset.preprint = "", e.head.replaceChildren(t, n, this.geometryStyle, r, this.preprintStyle), this.page = e.createElement("div"), this.page.className = "latex-page", e.body.replaceChildren(this.page), this.frame.contentWindow?.addEventListener("keydown", (e) => {
-			Oa(e) && (e.preventDefault(), this.print());
-		});
+		r.textContent = Yi, this.preprintStyle = e.createElement("style"), this.preprintStyle.dataset.preprint = "", e.head.replaceChildren(t, n, this.geometryStyle, r, this.preprintStyle), this.page = e.createElement("div"), this.page.className = "latex-page", e.body.replaceChildren(this.page), this.page.addEventListener("dblclick", (e) => {
+			let t = e.target.closest("img.graphic")?.getAttribute("alt");
+			t && this.onFigureOpen?.(t);
+		}), this.frame.contentWindow?.addEventListener("keydown", (e) => {
+			Qi(e) && (e.preventDefault(), this.print());
+			let t = Bi(e);
+			t && (e.preventDefault(), t === "reset" ? this.setZoom("auto") : this.stepZoom(t === "in" ? 1 : -1));
+		}), this.frame.contentWindow?.addEventListener("wheel", (e) => {
+			e.ctrlKey && (e.preventDefault(), this.setZoom(zi(this.scale, e.deltaY), {
+				x: e.clientX,
+				y: e.clientY
+			}));
+		}, { passive: !1 });
+	}
+	stepZoom(e) {
+		this.setZoom(Ri(this.scale, e));
+	}
+	setZoom(e, t) {
+		if (e === this.zoom) return;
+		this.zoom = e;
+		let n = this.frame.contentWindow;
+		if (!this.page || !n) {
+			this.dispatchEvent(new Event("zoom"));
+			return;
+		}
+		let r = t?.x ?? this.frame.clientWidth / 2, i = t?.y ?? (n.scrollY > 0 ? this.frame.clientHeight / 2 : 0), a = this.page.getBoundingClientRect(), o = this.scale;
+		this.fitToPane();
+		let s = this.page.getBoundingClientRect(), c = this.scale / o;
+		n.scrollBy({
+			left: e === "text" ? 0 : s.left + (r - a.left) * c - r,
+			top: s.top + (i - a.top) * c - i,
+			behavior: "instant"
+		}), this.dispatchEvent(new Event("zoom"));
 	}
 	fitToPane() {
 		if (!this.page) return;
-		let e = this.page.ownerDocument.documentElement, t = va(this.frame.clientWidth, this.page.offsetWidth, Ea);
-		e.style.setProperty("--preview-zoom", String(t));
+		let e = this.page.ownerDocument.documentElement, t = getComputedStyle(this.page), n = parseFloat(t.paddingLeft), r = this.page.offsetWidth - n - parseFloat(t.paddingRight), i = Li(this.zoom, this.frame.clientWidth, this.page.offsetWidth, Xi, r);
+		if (e.style.setProperty("--preview-zoom", String(i)), e.toggleAttribute("data-zoomed", this.zoom === "text" || typeof this.zoom == "number"), this.zoom === "text") {
+			let e = this.frame.contentWindow, { left: t } = this.page.getBoundingClientRect();
+			e.scrollBy({
+				left: t + n * i - Xi,
+				behavior: "instant"
+			});
+		}
+		i !== this.scale && (this.scale = i, this.dispatchEvent(new Event("zoom")));
 	}
 	trackPageHeight() {
 		this.page && this.page.ownerDocument.documentElement.style.setProperty("--page-height", `${this.page.offsetHeight}px`);
 	}
 	async ensureStyles() {
-		this.bstStyles ??= await xa();
+		this.bstStyles ??= await Gi();
+	}
+	async loadFor(e) {
+		await this.ensureStyles(), Ji(e) && (this.lstLanguages ??= await qi());
 	}
 	render(e) {
+		let t = ++this.asked;
 		if (!this.page) return;
-		let t = this.inputs(), n = e ?? t.source;
-		if (!this.bstStyles && /\\bibliography\b/.test(n)) return;
-		if (!this.lstLanguages && wa(n)) {
-			Ca().then((t) => {
-				this.lstLanguages = t, this.render(e);
+		let n = this.inputs(), r = e ?? n.source;
+		if (!this.bstStyles && /\\bibliography\b/.test(r)) return;
+		if (!this.lstLanguages && Ji(r)) {
+			qi().then((n) => {
+				this.lstLanguages = n, t === this.asked && this.render(e);
 			});
 			return;
 		}
-		let r = fi(n, {
-			bibFiles: t.bibFiles,
+		let i = Er(r, {
+			bibFiles: n.bibFiles,
 			bstStyles: this.bstStyles ?? {},
-			images: t.images,
+			images: n.images,
 			lstLanguages: this.lstLanguages ?? {}
 		});
-		this.geometry = r.geometry;
-		let i = Bi(r.geometry) + (r.firstPageFooter ? `\n${Wi(r.firstPageFooter, r.geometry)}` : "");
-		this.geometryStyle && this.geometryStyle.textContent !== i && (this.geometryStyle.textContent = i, queueMicrotask(() => this.fitToPane())), this.title = r.title || "document", this.page.replaceChildren(ki(r.tree, this.page.ownerDocument)), this.onRendered(n, r);
+		this.geometry = i.geometry;
+		let a = ei(i.geometry) + (i.firstPageFooter ? `\n${ii(i.firstPageFooter, i.geometry)}` : "");
+		this.geometryStyle && this.geometryStyle.textContent !== a && (this.geometryStyle.textContent = a, queueMicrotask(() => this.fitToPane())), this.title = i.title || "document", this.page.replaceChildren(Ur(i.tree, this.page.ownerDocument)), this.onRendered(r, i);
 	}
 	async print(e = {}) {
 		let t = this.frame.contentWindow, n = this.frame.contentDocument;
 		if (!t || !n) return;
-		await this.ensureStyles(), wa(e.source ?? this.inputs().source) && (this.lstLanguages ??= await Ca());
+		await this.loadFor(e.source ?? this.inputs().source);
 		let r = e.source !== void 0;
-		r && this.render(e.source), e.stamp && this.geometry && this.preprintStyle && (this.preprintStyle.textContent = Ui(e.stamp, this.geometry)), n.title = e.title ?? this.title, e.stamp && await Promise.all(Vi.map((e) => n.fonts.load(e).catch(() => []))), await n.fonts.ready, await Promise.all([...n.images].map((e) => e.decode().catch(() => void 0))), t.focus();
+		r && this.render(e.source), e.stamp && this.geometry && this.preprintStyle && (this.preprintStyle.textContent = ri(e.stamp, this.geometry)), n.title = e.title ?? this.title, e.stamp && await Promise.all(ti.map((e) => n.fonts.load(e).catch(() => []))), await n.fonts.ready, await Promise.all([...n.images].map((e) => e.decode().catch(() => void 0))), t.focus();
 		try {
 			t.print();
 		} finally {
@@ -8912,28 +7608,76 @@ var Ta = "/*\n * The LaTeX look. Loaded ONLY inside the preview iframe (never ap
 		}
 	}
 };
-function Oa(e) {
+function Qi(e) {
 	return (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "p";
 }
 //#endregion
+//#region src/images/svg.ts
+var $i = "http://www.w3.org/2000/svg", ea = /^(?:\s+|<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!DOCTYPE[^>[]*(?:\[[\s\S]*?\]\s*)?>)*/i, ta = /^<svg((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*\/?>/, na = {
+	"": .75,
+	px: .75,
+	pt: 1,
+	pc: 12,
+	in: 72,
+	cm: 72 / 2.54,
+	mm: 72 / 25.4,
+	q: 72 / 101.6
+};
+function ra(e) {
+	let t = /^\s*\+?(\d*\.?\d+(?:e[+-]?\d+)?)([a-z%]*)\s*$/i.exec(e ?? ""), n = t && na[t[2].toLowerCase()], r = t && n ? Number(t[1]) * n : 0;
+	return r > 0 ? Number(r.toFixed(4)) : void 0;
+}
+function ia(e) {
+	let t = e.replace(/^\uFEFF/, ""), n = ta.exec(t.slice(ea.exec(t)[0].length));
+	if (!n) return null;
+	let r = /* @__PURE__ */ new Map();
+	for (let e of n[1].matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) r.set(e[1], e[2] ?? e[3]);
+	if (r.get("xmlns") !== $i) return null;
+	let i = ra(r.get("width")), a = ra(r.get("height"));
+	if (i !== void 0 && a !== void 0) return {
+		type: "svg",
+		widthBp: i,
+		heightBp: a
+	};
+	let [, , o, s] = (r.get("viewBox") ?? "").trim().split(/[\s,]+/).map(Number);
+	return o > 0 && s > 0 ? i === void 0 ? a === void 0 ? {
+		type: "svg",
+		widthBp: o * .75,
+		heightBp: s * .75
+	} : {
+		type: "svg",
+		widthBp: a * o / s,
+		heightBp: a
+	} : {
+		type: "svg",
+		widthBp: i,
+		heightBp: i * s / o
+	} : { type: "svg" };
+}
+//#endregion
 //#region src/embed/embed-images.ts
-var ka = class {
+var aa = class {
 	seen = /* @__PURE__ */ new Map();
 	create;
 	revoke;
+	last = Promise.resolve();
 	constructor(e = (e) => URL.createObjectURL(e), t = (e) => URL.revokeObjectURL(e)) {
 		this.create = e, this.revoke = t;
 	}
-	async update(e) {
+	update(e) {
+		let t = this.last.then(() => this.read(e));
+		return this.last = t.catch(() => void 0), t;
+	}
+	async read(e) {
 		let t = {}, n = /* @__PURE__ */ new Set();
 		for (let [r, i] of Object.entries(e)) {
 			n.add(i);
 			let e = this.seen.get(i);
 			if (!e) {
-				let t = zn(new Uint8Array(await i.arrayBuffer()));
+				let t = new Uint8Array(await i.arrayBuffer()), n = nn(t) ?? ia(new TextDecoder().decode(t)), r = n?.type === "svg" ? new Blob([t], { type: "image/svg+xml" }) : i;
 				e = {
-					url: t ? this.create(i) : "",
-					info: t
+					url: n ? this.create(r) : "",
+					info: n
 				}, this.seen.set(i, e);
 			}
 			e.info && (t[r] = {
@@ -8946,8 +7690,164 @@ var ka = class {
 	}
 };
 //#endregion
+//#region src/images/references.ts
+function oa(e) {
+	let t = u(e).root, n = [], r = (e) => {
+		for (let t of e) if (t.kind === "command") {
+			if (t.name === "includegraphics") {
+				let e = [...t.args].reverse().find((e) => !e.optional), r = e ? l(e.children).trim() : "";
+				r && !n.includes(r) && n.push(r);
+			}
+			for (let e of t.args) r(e.children);
+		} else if (t.kind === "environment") {
+			for (let e of t.args) r(e.children);
+			r(t.children);
+		} else t.kind === "group" && r(t.children);
+	};
+	return r(t.children), {
+		names: n,
+		graphicsPath: f(t).graphicsPath
+	};
+}
+//#endregion
+//#region src/references/bib-subset.ts
+function sa(e, t) {
+	if (t.includes("*")) return e;
+	let { entries: n } = _e(e), r = new Map(n.map((e) => [e.key.toLowerCase(), e])), i = /* @__PURE__ */ new Set(), a = (e) => {
+		let t = r.get(e.toLowerCase());
+		if (!t || i.has(t)) return;
+		i.add(t);
+		let n = t.fields.get("crossref");
+		n && a(n);
+	};
+	for (let e of t) a(e);
+	let o = "", s = 0;
+	for (let t of n) i.has(t) || (o += e.slice(s, t.span.start), s = t.span.end);
+	return o += e.slice(s), o.replace(/\n{3,}/g, "\n\n").replace(/\s+$/, (e) => e && o.trim() ? "\n" : "");
+}
+//#endregion
+//#region src/workspace/names.ts
+function ca(e, t = ".tex") {
+	return `${e.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "article"}${t}`;
+}
+//#endregion
+//#region src/workspace/project.ts
+var la = /^(?!.*(^|\/)\.{1,2}(\/|$))[^\\/][^\\]*$/;
+function ua(e) {
+	let t = ca(e.name, ""), n = (e) => new TextEncoder().encode(e), r = [{
+		path: `${t}/${t}.tex`,
+		bytes: n(e.source)
+	}], i = [], a = mt(e.source);
+	for (let o of new Set(ht(e.source))) {
+		let s = e.bibFiles[o];
+		s === void 0 || !la.test(o) ? i.push(o) : r.push({
+			path: `${t}/${o}.bib`,
+			bytes: n(sa(s, a))
+		});
+	}
+	let o = [...e.images].sort((e, t) => e.name.localeCompare(t.name));
+	for (let e of o) r.push({
+		path: `${t}/${e.name}`,
+		bytes: e.bytes
+	});
+	return {
+		folder: t,
+		fileName: `${t}.zip`,
+		files: r,
+		missingBibs: i
+	};
+}
+//#endregion
+//#region src/embed/project-files.ts
+async function da(e, t) {
+	let n = {}, r = ua({
+		name: "main",
+		source: e.source,
+		bibFiles: e.bibFiles,
+		images: []
+	});
+	for (let { path: e, bytes: t } of r.files) n[e.slice(r.folder.length + 1)] = new Blob([t]);
+	let { names: i, graphicsPath: a } = oa(e.source), o = /* @__PURE__ */ new Set();
+	for (let t of i) {
+		let n = en(t, Object.keys(e.images), a);
+		n && o.add(n.name), n?.drawn && o.add(n.drawn);
+	}
+	for (let r of o) {
+		let i = e.images[r];
+		n[r] = i;
+		let a = r.replace(/\.svg$/, "");
+		if (!(a === r || e.images[`${a}.pdf`])) try {
+			n[`${a}.png`] = await t(i);
+		} catch (e) {
+			throw Error(`“${r}” could not be drawn as a PNG: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
+		}
+	}
+	return n;
+}
+//#endregion
+//#region src/util/zip.ts
+var fa = (() => {
+	let e = /* @__PURE__ */ new Uint32Array(256);
+	for (let t = 0; t < 256; t++) {
+		let n = t;
+		for (let e = 0; e < 8; e++) n = n & 1 ? 3988292384 ^ n >>> 1 : n >>> 1;
+		e[t] = n >>> 0;
+	}
+	return e;
+})();
+function pa(e) {
+	let t = 4294967295;
+	for (let n of e) t = fa[(t ^ n) & 255] ^ t >>> 8;
+	return (t ^ 4294967295) >>> 0;
+}
+//#endregion
+//#region src/embed/png.ts
+var ma = 300, ha = 8192;
+function ga(e) {
+	let t = Math.max(e.widthBp, e.heightBp), n = Math.max(1, Math.min(ma, Math.floor(ha * 72 / t))), r = (e) => Math.max(1, Math.round(e * n / 72));
+	return {
+		width: r(e.widthBp),
+		height: r(e.heightBp),
+		dpi: n
+	};
+}
+function _a(e, t) {
+	let n = /* @__PURE__ */ new Uint8Array(21), r = new DataView(n.buffer), i = Math.round(t / .0254);
+	r.setUint32(0, 9), n.set([
+		112,
+		72,
+		89,
+		115
+	], 4), r.setUint32(8, i), r.setUint32(12, i), n[16] = 1, r.setUint32(17, pa(n.subarray(4, 17)));
+	let a = new Uint8Array(e.length + n.length);
+	return a.set(e.subarray(0, 33)), a.set(n, 33), a.set(e.subarray(33), 33 + n.length), a;
+}
+//#endregion
+//#region src/embed/svg-to-png.ts
+async function va(e) {
+	let t = await e.text(), n = URL.createObjectURL(new Blob([t], { type: "image/svg+xml" }));
+	try {
+		let e = new Image();
+		e.src = n, await e.decode();
+		let r = ia(t), { width: i, height: a, dpi: o } = ga({
+			widthBp: r?.widthBp ?? e.naturalWidth * .75,
+			heightBp: r?.heightBp ?? e.naturalHeight * .75
+		}), s = document.createElement("canvas");
+		s.width = i, s.height = a;
+		let c = s.getContext("2d");
+		if (!c) throw Error("this browser gave no canvas");
+		c.drawImage(e, 0, 0, i, a);
+		let l = await new Promise((e) => s.toBlob(e, "image/png"));
+		if (!l) throw Error("the browser could not encode it");
+		let u = _a(new Uint8Array(await l.arrayBuffer()), o);
+		return new Blob([u], { type: "image/png" });
+	} finally {
+		URL.revokeObjectURL(n);
+	}
+}
+//#endregion
 //#region src/util/debounce.ts
-function Aa(e, t) {
+function ya(e, t) {
 	let n;
 	return (...r) => {
 		n !== void 0 && clearTimeout(n), n = setTimeout(() => {
@@ -8957,7 +7857,7 @@ function Aa(e, t) {
 }
 //#endregion
 //#region src/embed/upgrade-properties.ts
-function ja(e, t) {
+function ba(e, t) {
 	let n = e;
 	for (let r of t) {
 		if (!Object.prototype.hasOwnProperty.call(e, r)) continue;
@@ -8966,46 +7866,98 @@ function ja(e, t) {
 	}
 }
 //#endregion
+//#region src/components/preview-zoom/preview-zoom.html?raw
+var xa = "<div class=\"zoom-bar\" role=\"group\" aria-label=\"Zoom\">\n  <button\n    type=\"button\"\n    class=\"zoom-button zoom-out\"\n    aria-label=\"Zoom out\"\n    title=\"Zoom out (Ctrl/⌘ −, in the preview)\"\n  >\n    <span aria-hidden=\"true\">−</span>\n  </button>\n  <select class=\"zoom-level\" aria-label=\"Zoom level\"></select>\n  <button\n    type=\"button\"\n    class=\"zoom-button zoom-in\"\n    aria-label=\"Zoom in\"\n    title=\"Zoom in (Ctrl/⌘ +, in the preview)\"\n  >\n    <span aria-hidden=\"true\">+</span>\n  </button>\n</div>\n", Sa = "/* Also used in <latex-document>, whose host has none of the app's colours:\n   each has its light value to fall back on. */\n:host {\n  display: block;\n  flex: none;\n}\n\n:host .zoom-bar {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 0.25rem;\n  padding: 0.125rem 0.5rem;\n  border-bottom: 1px solid var(--boba-border, #e2e8f0);\n  background: var(--boba-surface, #f8fafc);\n  color: var(--boba-text, #0f172a);\n}\n\n:host .zoom-button {\n  width: 1.75rem;\n  height: 1.75rem;\n  padding: 0;\n  border: none;\n  border-radius: 0.375rem;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  font-size: 1.1rem;\n  line-height: 1;\n  cursor: pointer;\n}\n\n:host .zoom-button:hover:not(:disabled) {\n  background: var(--boba-border, #e2e8f0);\n}\n\n:host .zoom-button:disabled {\n  opacity: 0.4;\n  cursor: default;\n}\n\n:host .zoom-level {\n  /* One width, so the buttons stay put as the percentage changes. */\n  width: 9.5rem;\n  height: 1.75rem;\n  padding: 0 0.25rem;\n  border: 1px solid var(--boba-border, #e2e8f0);\n  border-radius: 0.375rem;\n  background: var(--boba-bg, #ffffff);\n  color: inherit;\n  font: inherit;\n  font-size: 0.8125rem;\n}\n\n:host .zoom-button:focus-visible,\n:host .zoom-level:focus-visible {\n  outline: 2px solid var(--boba-accent, #334155);\n  outline-offset: 1px;\n}\n", Ca = {
+	auto: "Automatic",
+	width: "Page width",
+	text: "Text width"
+}, wa = class extends x {
+	static tagName = "preview-zoom";
+	constructor() {
+		super(xa, Sa);
+	}
+	connect(e) {
+		let t = this.querySelector(".zoom-out"), n = this.querySelector(".zoom-in"), r = this.querySelector(".zoom-level"), i = Object.entries(Ca).map(([e, t]) => new Option(t, e)), a = new Option("", "between");
+		a.hidden = !0, r.replaceChildren(...i, ...Ni.map((e) => new Option(Hi(e), String(e))), a);
+		let o = () => {
+			let { zoom: o, scale: s } = e;
+			for (let e of i) {
+				let t = Ca[e.value];
+				e.textContent = e.value === o ? `${t} (${Hi(s)})` : t;
+			}
+			a.textContent = Hi(s), r.value = String(o), r.selectedIndex < 0 && (r.value = a.value), t.disabled = s <= Pi, n.disabled = s >= 4;
+		};
+		t.addEventListener("click", () => e.stepZoom(-1)), n.addEventListener("click", () => e.stepZoom(1)), r.addEventListener("change", () => e.setZoom(Vi(r.value))), e.addEventListener("zoom", o), o();
+	}
+};
+customElements.get(wa.tagName) || customElements.define(wa.tagName, wa);
+//#endregion
 //#region src/components/latex-document/latex-document.html?raw
-var Ma = "<!--\n  srcdoc gives the preview a doctype, so it (and the printed PDF) is laid out\n  in standards mode; a bare about:blank iframe is in quirks mode.\n-->\n<iframe\n  class=\"frame\"\n  title=\"Document preview\"\n  srcdoc=\"<!doctype html><html lang='en'><head></head><body></body></html>\"\n></iframe>\n", Na = ":host {\n  display: flex;\n}\n\n:host .frame {\n  flex: 1;\n  width: 100%;\n  border: none;\n  background: #e5e7eb;\n}\n", Pa = 150, Fa = class extends e {
+var Ta = "<preview-zoom></preview-zoom>\n<!--\n  srcdoc gives the preview a doctype, so it (and the printed PDF) is laid out\n  in standards mode; a bare about:blank iframe is in quirks mode.\n-->\n<iframe\n  class=\"frame\"\n  title=\"Document preview\"\n  srcdoc=\"<!doctype html><html lang='en'><head></head><body></body></html>\"\n></iframe>\n", Ea = ":host {\n  display: flex;\n  flex-direction: column;\n}\n\n:host .frame {\n  flex: 1;\n  min-height: 0;\n  width: 100%;\n  border: none;\n  background: #e5e7eb;\n}\n", Da = 150, Oa = class extends x {
 	static tagName = "latex-document";
 	preview = null;
 	#e = "";
 	#t = {};
 	#n = {};
 	#r = {};
-	#i = new ka();
-	#a = null;
-	#o = Aa(() => this.preview?.render(), Pa);
+	#i = new aa();
+	#a = "auto";
+	#o = Promise.resolve();
+	#s = null;
+	#c = ya(() => this.preview?.render(), Da);
 	constructor() {
-		super(Ma, Na);
+		super(Ta, Ea);
 	}
 	get source() {
 		return this.#e;
 	}
 	set source(e) {
-		e !== this.#e && (this.#e = e, this.#o());
+		e !== this.#e && (this.#e = e, this.#c());
 	}
 	get bibFiles() {
 		return this.#t;
 	}
 	set bibFiles(e) {
-		this.#t = e, this.#o();
+		this.#t = e, this.#c();
 	}
 	get images() {
 		return this.#n;
 	}
 	set images(e) {
-		this.#n = e, this.#i.update(e).then((t) => {
-			this.#n === e && (this.#r = t, this.#o());
+		this.#n = e, this.isConnected && this.#l();
+	}
+	#l() {
+		let e = this.#n;
+		this.#o = this.#i.update(e).then((t) => {
+			this.#n === e && this.isConnected && (this.#r = t, this.#c());
+		}, (e) => console.warn("The images could not be read.", e));
+	}
+	connectedCallback() {
+		let e = this.preview !== null;
+		super.connectedCallback(), e && this.#u();
+	}
+	disconnectedCallback() {
+		queueMicrotask(() => {
+			this.isConnected || (this.preview?.stop(), this.#r = {}, this.#i.update({}));
 		});
 	}
+	get zoom() {
+		return this.#a;
+	}
+	set zoom(e) {
+		let t = Vi(String(e));
+		this.preview ? this.preview.setZoom(t) : this.#a = t;
+	}
+	#u() {
+		this.#l(), this.#s = this.preview.start();
+	}
 	init() {
-		ja(this, [
+		ba(this, [
 			"source",
 			"bibFiles",
-			"images"
-		]), this.preview = new Da(this.querySelector("iframe"), () => ({
+			"images",
+			"zoom"
+		]), this.preview = new Zi(this.querySelector("iframe"), () => ({
 			source: this.#e,
 			bibFiles: this.#t,
 			images: this.#r
@@ -9015,21 +7967,49 @@ var Ma = "<!--\n  srcdoc gives the preview a doctype, so it (and the printed PDF
 				source: e,
 				diagnostics: t.diagnostics,
 				renderDiagnostics: t.renderDiagnostics,
-				title: t.title || "document"
+				title: t.title || "document",
+				figures: t.graphics.used,
+				missingFigures: t.graphics.missing
 			}
-		}))), this.#a = this.preview.start();
+		}))), this.preview.onFigureOpen = (e) => this.dispatchEvent(new CustomEvent("latex-figure-open", {
+			bubbles: !0,
+			detail: { name: e }
+		}));
+		let { preview: e } = this;
+		e.setZoom(this.#a), this.querySelector("preview-zoom").connect(e), e.addEventListener("zoom", () => {
+			let { zoom: t, scale: n } = e;
+			t !== this.#a && (this.#a = t, this.dispatchEvent(new CustomEvent("latex-zoom", {
+				bubbles: !0,
+				detail: {
+					zoom: t,
+					scale: n
+				}
+			})));
+		}), this.#u();
 	}
 	async ready() {
-		await this.#a, this.preview?.render();
+		await this.#s;
+		let e;
+		do
+			await (e = this.#o);
+		while (e !== this.#o);
+		await this.preview?.loadFor(this.#e), this.preview?.render();
 	}
 	async print(e = {}) {
 		await this.ready(), await this.preview?.print(e);
 	}
+	projectFiles() {
+		return da({
+			source: this.#e,
+			bibFiles: this.#t,
+			images: this.#n
+		}, va);
+	}
 };
-customElements.get(Fa.tagName) || customElements.define(Fa.tagName, Fa);
+customElements.get(Oa.tagName) || customElements.define(Oa.tagName, Oa);
 //#endregion
 //#region src/store/diagnostics-merge.ts
-function Ia(e, t) {
+function ka(e, t) {
 	let n = e.language ? [e, e.language] : [e];
 	if (n.some((e) => e.source !== t)) return null;
 	let r = /* @__PURE__ */ new Set();
@@ -9041,16 +8021,16 @@ function Ia(e, t) {
 new Intl.Segmenter("en", { granularity: "word" });
 //#endregion
 //#region src/workers/language-protocol.ts
-var La = (e) => typeof e == "object" && !!e;
-function Ra(e) {
-	return La(e) && e.type === "diagnostics" && typeof e.version == "number" && Array.isArray(e.diagnostics);
+var Aa = (e) => typeof e == "object" && !!e;
+function ja(e) {
+	return Aa(e) && e.type === "diagnostics" && typeof e.version == "number" && Array.isArray(e.diagnostics);
 }
-function za(e) {
-	return La(e) && e.type === "library" && typeof e.version == "number" && Array.isArray(e.entries);
+function Ma(e) {
+	return Aa(e) && e.type === "library" && typeof e.version == "number" && Array.isArray(e.entries);
 }
 //#endregion
 //#region src/workers/language-client.ts
-var Ba = class {
+var Na = class {
 	worker;
 	onResult;
 	version = 0;
@@ -9088,26 +8068,28 @@ var Ba = class {
 		this.worker?.terminate(), this.worker = null;
 	}
 	receive(e) {
-		za(e) ? e.version === this.libraryVersion && (this.index = e.entries) : Ra(e) && e.version === this.version && this.source !== null && this.onResult(this.source, e.diagnostics);
+		Ma(e) ? e.version === this.libraryVersion && (this.index = e.entries) : ja(e) && e.version === this.version && this.source !== null && this.onResult(this.source, e.diagnostics);
 	}
-}, Va = "<div class=\"host\" data-loading=\"true\"></div>\n", Ha = ":host {\n  display: flex;\n  min-height: 0;\n  position: relative;\n}\n\n:host .host {\n  flex: 1;\n  min-width: 0;\n  min-height: 0;\n  /* Monaco measures its container; keep it a real box. */\n  position: relative;\n  overflow: hidden;\n}\n", Ua = 100, Wa = class extends e {
+}, Pa = "<div class=\"host\" data-loading=\"true\"></div>\n", Fa = ":host {\n  display: flex;\n  min-height: 0;\n  position: relative;\n}\n\n:host .host {\n  flex: 1;\n  min-width: 0;\n  min-height: 0;\n  /* Monaco measures its container; keep it a real box. */\n  position: relative;\n  overflow: hidden;\n}\n", Ia = 100, La = class extends x {
 	static tagName = "latex-source-editor";
 	editor = null;
 	#e = "";
 	#t = !1;
-	#n = null;
+	#n = [];
 	#r = null;
 	#i = null;
-	#a = Aa(() => this.#i?.analyze(this.value), Ua);
-	#o = null;
+	#a = null;
+	#o = ya(() => this.#a?.analyze(this.value), Ia);
+	#s = null;
+	#c = !1;
 	constructor() {
-		super(Va, Ha);
+		super(Pa, Fa);
 	}
 	get value() {
 		return this.editor?.getValue() ?? this.#e;
 	}
 	set value(e) {
-		this.#e = e, this.editor && this.editor.getValue() !== e && this.editor.setValue(e), this.#a();
+		this.#e = e, this.editor && this.editor.getValue() !== e && this.editor.setValue(e), this.#o();
 	}
 	get readOnly() {
 		return this.#t;
@@ -9115,65 +8097,187 @@ var Ba = class {
 	set readOnly(e) {
 		this.#t = e, this.editor?.setReadOnly(e);
 	}
+	get figures() {
+		return this.#n;
+	}
+	set figures(e) {
+		this.#n = e;
+	}
 	set renderDiagnostics(e) {
-		this.#n = e, this.#l();
+		this.#r = e, this.#p();
 	}
 	init() {
-		ja(this, [
+		ba(this, [
 			"value",
 			"readOnly",
+			"figures",
 			"renderDiagnostics"
-		]), this.#c(), this.#o = this.#s();
+		]), this.#l();
+	}
+	connectedCallback() {
+		super.connectedCallback(), this.#c || this.#l();
+	}
+	disconnectedCallback() {
+		queueMicrotask(() => {
+			this.isConnected || this.#u();
+		});
+	}
+	#l() {
+		this.#c = !0, this.#f(), this.#s = (this.#s ?? Promise.resolve()).then(() => this.#d());
+	}
+	#u() {
+		this.#c = !1, this.#a?.dispose(), this.#a = null, this.#i = null, this.#e = this.value, this.editor?.dispose(), this.editor = null;
+		let e = this.querySelector(".host");
+		e?.replaceChildren(), e?.setAttribute("data-loading", "true");
 	}
 	whenLoaded() {
-		return this.#o ?? Promise.resolve();
+		return this.#s ?? Promise.resolve();
 	}
 	insert(e) {
 		this.editor?.insert(e);
 	}
+	async insertFigure(e) {
+		if (await this.#s, !this.editor || this.#t) return !1;
+		let { edits: t, caret: n } = h(this.editor.getValue(), this.editor.caret(), e);
+		return this.editor.applyEdits(t, n), !0;
+	}
 	focus() {
 		this.editor?.focus();
 	}
-	async #s() {
-		let e = this.querySelector(".host"), { createLatexEditor: t } = await import("./monaco-D6dpat0b.js");
-		this.editor = t(e, this.#e, (e) => {
-			this.#e = e, this.#a(), this.dispatchEvent(new CustomEvent("latex-change", {
+	async #d() {
+		let e = this.querySelector(".host"), { createLatexEditor: t } = await import("./monaco-BZJHylov.js");
+		this.#c && !this.editor && (this.editor = t(e, this.#e, (e) => {
+			this.#e = e, this.#o(), this.dispatchEvent(new CustomEvent("latex-change", {
 				bubbles: !0,
 				detail: e
 			}));
-		}), this.editor.setReadOnly(this.#t), e.removeAttribute("data-loading"), this.#l();
+		}, void 0, { figures: () => this.#n }), this.editor.setReadOnly(this.#t), e.removeAttribute("data-loading"), this.#p());
 	}
-	#c() {
+	#f() {
 		if (typeof Worker < "u") try {
 			let e = new Worker(new URL(
 				/* @vite-ignore */
-				new URL("assets/language.worker-BZnzH8Do.js", import.meta.url).href,
+				new URL("assets/language.worker-CUtLCbG4.js", import.meta.url).href,
 				"" + import.meta.url
 			), {
 				type: "module",
 				name: "language"
-			}), t = new Ba(e, (e, t) => {
-				this.#r = {
+			}), t = new Na(e, (e, t) => {
+				this.#i = {
 					source: e,
 					diagnostics: t
-				}, this.#l();
+				}, this.#p();
 			});
 			e.addEventListener("error", () => {
-				t.dispose(), this.#i = null, this.#r = null;
-			}), this.#i = t, this.#a();
+				t.dispose(), this.#a = null, this.#i = null;
+			}), this.#a = t, this.#o();
 		} catch {}
 	}
-	#l() {
+	#p() {
 		if (!this.editor) return;
-		let e = this.editor.getValue(), t = this.#n ?? this.#r;
+		let e = this.editor.getValue(), t = this.#r ?? this.#i;
 		if (!t) return;
-		let n = Ia({
+		let n = ka({
 			...t,
-			language: this.#n ? this.#r : null
+			language: this.#r ? this.#i : null
 		}, e);
 		n && this.editor.setDiagnostics(e, n);
 	}
 };
-customElements.get(Wa.tagName) || customElements.define(Wa.tagName, Wa);
+customElements.get(La.tagName) || customElements.define(La.tagName, La);
 //#endregion
-export { Fa as LatexDocumentComponent, Wa as LatexSourceEditorComponent };
+//#region src/components/latex-workbench/latex-workbench.html?raw
+var Ra = "<latex-source-editor></latex-source-editor>\n<latex-document></latex-document>\n", za = ":host {\n  display: grid;\n  grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);\n  min-height: 0;\n  container-type: size;\n}\n\n/* A narrow host pane: the preview goes under the editor. */\n@container (max-width: 640px) {\n  :host > latex-source-editor {\n    grid-area: 1 / 1 / 2 / 3;\n    height: 50cqh;\n  }\n\n  :host > latex-document {\n    grid-area: 1 / 1 / 2 / 3;\n    margin-top: 50cqh;\n    height: 50cqh;\n  }\n}\n", Ba = class extends x {
+	static tagName = "latex-workbench";
+	editor = null;
+	preview = null;
+	#e = "";
+	#t = !1;
+	#n = [];
+	#r = {};
+	#i = {};
+	#a = "auto";
+	constructor() {
+		super(Ra, za);
+	}
+	get value() {
+		return this.#e;
+	}
+	set value(e) {
+		this.#e = e, this.editor && (this.editor.value = e), this.preview && (this.preview.source = e);
+	}
+	get readOnly() {
+		return this.#t;
+	}
+	set readOnly(e) {
+		this.#t = e, this.editor && (this.editor.readOnly = e);
+	}
+	get figures() {
+		return this.#n;
+	}
+	set figures(e) {
+		this.#n = e, this.editor && (this.editor.figures = e);
+	}
+	get bibFiles() {
+		return this.#r;
+	}
+	set bibFiles(e) {
+		this.#r = e, this.preview && (this.preview.bibFiles = e);
+	}
+	get images() {
+		return this.#i;
+	}
+	set images(e) {
+		this.#i = e, this.preview && (this.preview.images = e);
+	}
+	get zoom() {
+		return this.preview?.zoom ?? this.#a;
+	}
+	set zoom(e) {
+		this.#a = e, this.preview && (this.preview.zoom = e);
+	}
+	init() {
+		ba(this, [
+			"value",
+			"readOnly",
+			"figures",
+			"bibFiles",
+			"images",
+			"zoom"
+		]);
+		let e = this.querySelector("latex-source-editor"), t = this.querySelector("latex-document");
+		this.editor = e, this.preview = t, e.addEventListener("latex-change", (e) => {
+			this.#e = e.detail, t.source = e.detail;
+		}), t.addEventListener("latex-rendered", (t) => {
+			let { source: n, renderDiagnostics: r } = t.detail;
+			e.renderDiagnostics = {
+				source: n,
+				diagnostics: r
+			};
+		}), t.bibFiles = this.#r, t.images = this.#i, t.source = this.#e, t.zoom = this.#a, e.figures = this.#n, e.readOnly = this.#t, e.value = this.#e;
+	}
+	whenLoaded() {
+		return this.editor?.whenLoaded() ?? Promise.resolve();
+	}
+	insert(e) {
+		this.editor?.insert(e);
+	}
+	insertFigure(e) {
+		return this.editor?.insertFigure(e) ?? Promise.resolve(!1);
+	}
+	focus() {
+		this.editor?.focus();
+	}
+	print(e) {
+		return this.preview?.print(e) ?? Promise.resolve();
+	}
+	projectFiles() {
+		return this.preview?.projectFiles() ?? Promise.resolve({});
+	}
+};
+customElements.get(Ba.tagName) || customElements.define(Ba.tagName, Ba);
+//#endregion
+//#region src/embed/version.ts
+var Va = "1.1.0";
+//#endregion
+export { Va as API_VERSION, Oa as LatexDocumentComponent, La as LatexSourceEditorComponent, Ba as LatexWorkbenchComponent };
