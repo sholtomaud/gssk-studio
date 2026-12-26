@@ -9,7 +9,7 @@ import { pruneRuns } from './document-runs.ts';
 import type { BoundRun, ModelDocument, StudioModel } from './types.ts';
 
 /** LaTeX-safe text for a title or author line. */
-function texText(s: string): string {
+export function texText(s: string): string {
   return s.replace(/[\\{}_&%$#^~]/g, (c) =>
     c === '\\' ? '\\textbackslash{}' : c === '~' || c === '^' ? `\\${c}{}` : `\\${c}`
   );

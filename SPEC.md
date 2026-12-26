@@ -821,9 +821,22 @@ boundaries and layout are not in it.
   (FR-RES-005), with its manifest on hover; Update figures moves stale figures to the current
   run, and a table keeps its numbers until it is inserted again. Inserting needs a run of the
   model as it is.
-- **FR-DOC-004** Still to do: the equations inserted from the model (#111), a project-folder
-  export (with each figure's PNG) compiled by pdflatex in CI, a calibrated-parameters table,
-  and the cistern paper (#98).
+- **FR-DOC-004** Download project (.zip) gives the paper as a folder pdflatex compiles:
+  `main.tex`, each `.bib` file, each bound figure as PNG (what `main.tex` includes) and SVG, and
+  a README naming the runs its figures and tables come from (`src/model/paper-folder.ts`). CI
+  builds every example's starter paper, and the cistern paper with its figure and fit table from
+  a real run, as such folders and compiles them in real pdflatex (`tests/kernel/papers.test.ts`,
+  `scripts/compile-papers.sh`): any LaTeX error or undefined reference fails the build.
+- **FR-DOC-005** **The paper template** (#98, `src/model/paper-template.ts`). Over the
+  starter, with a run of the model as it is, Use the paper template fills a one-column
+  `elsarticle` preprint: front matter, abstract and keywords; the run's levels figure and fit
+  table in Results, bound to the run; and Model and data availability naming the capsule, the
+  model hash, the kernel's version and SHA-256, the run (method, span, step) and the
+  repeatability step (M9: a single run, repeatable at one site, replicable across sites). One
+  undoable edit; never offered over a paper someone has written. CI compiles the cistern paper
+  built from it in pdflatex (FR-DOC-004). Two-column `5p` waits on the emulator laying it out.
+- **FR-DOC-006** Still to do: the equations inserted from the model (#111), a
+  calibrated-parameters table, and `5p` (#98).
 
 ### 9.2 Model capsules (FR-CAP, M9, ADR 0034)
 

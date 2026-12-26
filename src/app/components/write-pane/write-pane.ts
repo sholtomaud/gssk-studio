@@ -16,7 +16,7 @@
  * load is unchanged.
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
-import { el, toast } from '../../ui.ts';
+import { downloadBlob, el, toast } from '../../ui.ts';
 import { fitTableCsv, runId } from '../../../capsule/capsule.ts';
 import { levelsChartSvg } from '../../../capsule/figure.ts';
 import { documentOf, setDocument, withTex } from '../../../model/document.ts';
@@ -31,6 +31,9 @@ import {
   type Binding,
 } from '../../../model/document-runs.ts';
 import { kernelHash } from '../../../model/kernel-json.ts';
+import { paperFolder, paperFolderName } from '../../../model/paper-folder.ts';
+import { paperTemplate } from '../../../model/paper-template.ts';
+import { zipFiles, type ZipEntry } from '../../../store/zip.ts';
 import type { BoundRun, ModelDocument, StudioModel } from '../../../model/types.ts';
 import type { RunResult } from '../../../sim/run.ts';
 import { svgToPng } from '../../diagram-export.ts';
@@ -68,6 +71,7 @@ interface RunSource {
   run: BoundRun;
   svg: string;
   fitCsv: string | null;
+  kernelSha256: string;
 }
 
 /** Put a block before `\end{document}`, or at the end when there is none. */
@@ -109,6 +113,7 @@ export class WritePane extends BaseComponent {
   private figureBtn!: HTMLButtonElement;
   private tableBtn!: HTMLButtonElement;
   private updateBtn!: HTMLButtonElement;
+  private templateBtn!: HTMLButtonElement;
   private _result: RunResult | null = null;
   /** The latest run, once its id is known. */
   private source: RunSource | null = null;
@@ -151,6 +156,12 @@ export class WritePane extends BaseComponent {
       title: 'Print the paper, as the preview shows it (choose Save as PDF)',
     });
     download.onclick = () => void this.print();
+    const project = el('button', {
+      type: 'button',
+      text: 'Download project (.zip)',
+      title: 'The paper as a folder pdflatex compiles: main.tex, .bib files and figures',
+    });
+    project.onclick = () => void this.downloadProject();
     this.figureBtn = el('button', {
       type: 'button',
       text: 'Insert levels figure',
@@ -169,6 +180,14 @@ export class WritePane extends BaseComponent {
       title: 'Move every stale figure to the current run',
       hidden: '',
     });
+    this.templateBtn = el('button', {
+      type: 'button',
+      text: 'Use the paper template',
+      title:
+        'Start the paper from the template: an elsarticle preprint with the current run’s figure, fit table and availability',
+      disabled: '',
+    });
+    this.templateBtn.onclick = () => void this.useTemplate();
     this.figureBtn.onclick = () => this.insertFigure();
     this.tableBtn.onclick = () => void this.insertTable();
     this.updateBtn.onclick = () => this.updateFigures();
@@ -191,9 +210,11 @@ export class WritePane extends BaseComponent {
         { class: 'bar' },
         this.stateEl,
         el('span', { class: 'spacer' }),
+        this.templateBtn,
         this.figureBtn,
         this.tableBtn,
         this.updateBtn,
+        project,
         download
       ),
       this.bindingsEl,
@@ -288,6 +309,7 @@ export class WritePane extends BaseComponent {
         },
         svg: levelsChartSvg(r, m.metadata._time_unit),
         fitCsv: fitTableCsv(m, r),
+        kernelSha256: x.kernelSha256,
       };
     }
     this.source = source;
@@ -305,6 +327,9 @@ export class WritePane extends BaseComponent {
     const src = this.currentSource();
     this.figureBtn.disabled = !src;
     this.tableBtn.disabled = !src?.fitCsv;
+    // Offered only over the starter: never over a paper someone has written.
+    this.templateBtn.hidden = Boolean(this._model._document);
+    this.templateBtn.disabled = !src;
     const list = this.modelHash ? bindings(documentOf(this._model), this.modelHash) : [];
     this.updateBtn.hidden = !src || !list.some((b) => b.figure && b.state !== 'current');
     this.bindingsEl.replaceChildren(...list.map((b) => this.bindingItem(b)));
@@ -398,6 +423,25 @@ export class WritePane extends BaseComponent {
     if (src && table) this.insertBlock(src, table, false, 'Insert a table');
   }
 
+  /** Replace the starter with the paper template, filled from the current run (issue #98). */
+  private async useTemplate(): Promise<void> {
+    this.flush();
+    const src = this.currentSource();
+    const m = this._model;
+    if (!src || !m || m._document) return;
+    const fitTable = src.fitCsv ? await fitTableLatex(src.id, src.fitCsv) : null;
+    this.replaceDocument(
+      paperTemplate(m, {
+        id: src.id,
+        run: src.run,
+        svg: src.svg,
+        fitTable,
+        kernelSha256: src.kernelSha256,
+      }),
+      'Use the paper template'
+    );
+  }
+
   /** Move each stale figure to the current run; a table keeps its numbers until re-inserted. */
   private updateFigures(): void {
     this.flush();
@@ -410,6 +454,34 @@ export class WritePane extends BaseComponent {
         doc = updateFigure(doc, b.id, src.id, src.run, src.svg);
     }
     this.replaceDocument(doc, 'Update figures to the latest run');
+  }
+
+  /** The paper's project folder as a zip, each figure's PNG drawn from its SVG. */
+  private async downloadProject(): Promise<void> {
+    this.flush();
+    const m = this._model;
+    if (!m) return;
+    const name = paperFolderName(m);
+    const entries: ZipEntry[] = Object.entries(paperFolder(m)).map(([path, text]) => ({
+      name: `${name}/${path}`,
+      text,
+    }));
+    try {
+      for (const [id, svg] of Object.entries(documentOf(m).figures ?? {})) {
+        const png = await svgToPng(svg);
+        entries.push({
+          name: `${name}/${figurePath(id)}.png`,
+          bytes: new Uint8Array(await png.arrayBuffer()),
+        });
+      }
+    } catch (err) {
+      toast(`A figure did not draw: ${err instanceof Error ? err.message : String(err)}`);
+      return;
+    }
+    downloadBlob(
+      `${name}.zip`,
+      new Blob([zipFiles(entries) as BlobPart], { type: 'application/zip' })
+    );
   }
 
   private async print(): Promise<void> {
