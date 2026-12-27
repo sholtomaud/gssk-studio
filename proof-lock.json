@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "fd1a2234daf412de6ed7f6a28251b6aa36d026b6b5c03f056e99b68829192551",
+  "rootSha256": "41a27895718b7a7a0008511e91c00629de8e65245b85e2c31c94a63c5901b5cd",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -384,6 +384,11 @@
       "sha256": "9fc2eb2b4a834898123e1f1008913a147e5c1ffdfab578b5166316a8f72c9b32"
     },
     {
+      "path": "tests/e2e/write-template.spec.ts",
+      "zone": "tests",
+      "sha256": "99797ae6fac881fd0833e0bc36005a57a54e2dfc2fd13c57223e4607c18e6596"
+    },
+    {
       "path": "tests/e2e/write.spec.ts",
       "zone": "tests",
       "sha256": "7840a71f287c0356de4f192d95482403297403173096a7dbebe858292c8623ed"
@@ -526,7 +531,7 @@
     {
       "path": "tests/kernel/papers.test.ts",
       "zone": "tests",
-      "sha256": "0e8a2916dfdbac941232527811b528a2809b08f63efaaf137c626437937017a6"
+      "sha256": "cbcdb2f0a1e91ad88c63274995bdb35cac7337293acb6b9275f77449c39aa98c"
     },
     {
       "path": "tests/kernel/physio-blocks.test.ts",
@@ -987,6 +992,11 @@
       "path": "tests/unit/paper-folder.test.ts",
       "zone": "tests",
       "sha256": "a35a4f4603066a829fa4a6a993981089f3073ec2c19add3cb6fc4b46255651e8"
+    },
+    {
+      "path": "tests/unit/paper-template.test.ts",
+      "zone": "tests",
+      "sha256": "24f5a7154e03b180a729a889b3ac12454dc0732f9a9dc7fa7a0d921c1d2bf9f8"
     },
     {
       "path": "tests/unit/pattern.test.ts",
