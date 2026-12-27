@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "a6137117bf5bd92ce0094fa02d028e3234008b7f66fb8e2b2c0d26f4d4505d3d",
+  "rootSha256": "fd1a2234daf412de6ed7f6a28251b6aa36d026b6b5c03f056e99b68829192551",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -62,6 +62,11 @@
       "path": "tests/e2e/archive.spec.ts",
       "zone": "tests",
       "sha256": "c04fec817a290242f86c1677b2d8bec599be68ac2b9fee4d5502d2e0facd663a"
+    },
+    {
+      "path": "tests/e2e/assistant-data.spec.ts",
+      "zone": "tests",
+      "sha256": "b4558642bd5bed80ee28bf4e9abf0b1dc103022171ce7c910fe7208ee28ba4c7"
     },
     {
       "path": "tests/e2e/assistant-live.spec.ts",
@@ -364,14 +369,19 @@
       "sha256": "d5ea1f3897087eaabd0afaa5691c50647a0a052a3253387bbb0454b4daaad6b3"
     },
     {
+      "path": "tests/e2e/write-editor.spec.ts",
+      "zone": "tests",
+      "sha256": "de12da657e380d06c5acbdc42ac9ba27240bb8688f7a2ad8130a18bbb74a0244"
+    },
+    {
+      "path": "tests/e2e/write-figures.spec.ts",
+      "zone": "tests",
+      "sha256": "7ac9eebcc916350e87a2a223a5c3948b046917a4b6ac6fd81e8ced5e13c0d22e"
+    },
+    {
       "path": "tests/e2e/write-runs.spec.ts",
       "zone": "tests",
       "sha256": "9fc2eb2b4a834898123e1f1008913a147e5c1ffdfab578b5166316a8f72c9b32"
-    },
-    {
-      "path": "tests/e2e/write-template.spec.ts",
-      "zone": "tests",
-      "sha256": "99797ae6fac881fd0833e0bc36005a57a54e2dfc2fd13c57223e4607c18e6596"
     },
     {
       "path": "tests/e2e/write.spec.ts",
@@ -516,7 +526,7 @@
     {
       "path": "tests/kernel/papers.test.ts",
       "zone": "tests",
-      "sha256": "cbcdb2f0a1e91ad88c63274995bdb35cac7337293acb6b9275f77449c39aa98c"
+      "sha256": "0e8a2916dfdbac941232527811b528a2809b08f63efaaf137c626437937017a6"
     },
     {
       "path": "tests/kernel/physio-blocks.test.ts",
@@ -592,6 +602,11 @@
       "path": "tests/unit/assistant-acceptance.test.ts",
       "zone": "tests",
       "sha256": "3269ce04a35f852cb5aebcc612a97bb4a971e7654ec5d1f9abe97acfee0ef7e3"
+    },
+    {
+      "path": "tests/unit/assistant-data.test.ts",
+      "zone": "tests",
+      "sha256": "9f99a894fc591f5ddbc3fb0e201f7992fc08aea301647be87738e9e3fcfcad0e"
     },
     {
       "path": "tests/unit/assistant-equations.test.ts",
@@ -722,6 +737,11 @@
       "path": "tests/unit/data-bindings.test.ts",
       "zone": "tests",
       "sha256": "4d6c06b94e39d9fbc0338102a9bb485d16d0cd52b5f6cdc7cf002460c7e59546"
+    },
+    {
+      "path": "tests/unit/data-near.test.ts",
+      "zone": "tests",
+      "sha256": "c3c49dd96023a2ea2d1f83ff5ca4be0cbf2e2b0e237a770f2b0d0a608a790a20"
     },
     {
       "path": "tests/unit/data-sources-keyless.test.ts",
@@ -959,14 +979,14 @@
       "sha256": "02b61be2c62c7c289df6572665bfd9f8bb48ddd429eeddd195bc790d78d3b6b1"
     },
     {
+      "path": "tests/unit/paper-figures.test.ts",
+      "zone": "tests",
+      "sha256": "8c5cd62be90849902ecd5f3426adee1e487f5dc136312573859964317f73ac1a"
+    },
+    {
       "path": "tests/unit/paper-folder.test.ts",
       "zone": "tests",
       "sha256": "a35a4f4603066a829fa4a6a993981089f3073ec2c19add3cb6fc4b46255651e8"
-    },
-    {
-      "path": "tests/unit/paper-template.test.ts",
-      "zone": "tests",
-      "sha256": "24f5a7154e03b180a729a889b3ac12454dc0732f9a9dc7fa7a0d921c1d2bf9f8"
     },
     {
       "path": "tests/unit/pattern.test.ts",

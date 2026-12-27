@@ -133,3 +133,20 @@ shared-origin risk of issue #107). None ship yet.
 - With only the local server the CSP was unchanged (localhost was already on it); the keyless
   sources add three origins.
 - Sources that refuse CORS are reached by a file import or the local server, never directly.
+
+## The assistant's data tools (issue #53)
+
+The assistant can find a series and bind it (SPEC §13.1), with these choices:
+
+- **The same way out.** Its tools use the person's settings, gate and cache. Agreeing to call the
+  assistant's provider does not agree to a fetch, and "without asking" for a source covers the
+  assistant's requests to it as it does the inspector's.
+- **Chat only.** The iterate loop (ADR 0044) does not get them: binding or refreshing an observation
+  would change what the loop is judged against.
+- **Its own numbers are marked.** Unit conversion and gap filling follow the data, but a scale or
+  offset is the assistant's choice. It must give a reason, and the mark on the value says so.
+- **Searching near a location** is a form of the existing `search` text ("51.75, -1.25 within
+  10 km", `src/data/place.ts`), not a new adapter call, so the inspector's site search takes it too.
+  The Environment Agency and USGS answer it. For USGS the daily series in the area are searched
+  first and then the names of the nearest sites, since most of its locations are wells with no
+  daily series; that is two requests.

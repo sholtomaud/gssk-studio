@@ -456,6 +456,30 @@ export class DiagramCanvas extends BaseComponent {
     this.render();
   }
 
+  /**
+   * Run `fn` with the diagram drawn as a plain picture for paper: light
+   * colours, and no selection, problem marks or playback. All of it is put back before
+   * the browser paints.
+   */
+  still<T>(fn: () => T): T {
+    const root = document.documentElement;
+    const theme = root.getAttribute('data-theme');
+    const { _selection, _issues, _playback } = this;
+    this._selection = null;
+    this._issues = new Map();
+    this._playback = null;
+    root.setAttribute('data-theme', 'light');
+    try {
+      this.render();
+      return fn();
+    } finally {
+      if (theme === null) root.removeAttribute('data-theme');
+      else root.setAttribute('data-theme', theme);
+      Object.assign(this, { _selection, _issues, _playback });
+      this.render();
+    }
+  }
+
   /** A pressed/unpressed view switch, remembered in this browser. */
   private switchButton(
     name: string,

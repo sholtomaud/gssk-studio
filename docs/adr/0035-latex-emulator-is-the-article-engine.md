@@ -97,6 +97,9 @@ warning, and its text is still shown.
   at `assets/write/latex-emulator/` (from `vendor/` in dev, as build assets in a build), and the
   pane imports it from there at run time. The pane's own chunk goes to `assets/write/` too. The
   service worker caches `assets/write/` on first use, like `assets/code/`.
+- The pane's chunk carries the pin's commit, so its hashed name, and with it the service worker's
+  version, changes when the pin does. Without that, an upgrade that changed only `vendor/` left
+  the version, and so the cached emulator, as it was for anyone who had opened the pane.
 - The paper is stored with the model as editor-only `_document` (`src/model/document.ts`), not
   in a separate store: that gives it undo, autosave, backup and export with the model for free,
   and the model hash ignores it. A project-folder export compiled by pdflatex in CI is still to
@@ -113,8 +116,12 @@ warning, and its text is still shown.
   capsule's run id), so the text stays standard LaTeX and the binding survives copy and paste.
   The paper keeps each cited run's manifest and each figure's SVG beside the text in
   `_document` (`runs`, `figures`), and drops them when the text stops citing the run.
-- The preview gets each figure as a PNG drawn from its SVG in the browser, so the emulator
-  needs no SVG support and pdflatex gets the same PNG in an exported project folder.
+- The preview first got each figure as a PNG drawn from its SVG. Since the emulator draws SVG
+  (sholtomaud/latex-emulator#122) it gets the SVG itself; pdflatex still needs a PNG beside it.
+- The paper cites a run by its mark or by its figure's path, since a suggestion chosen in the
+  editor writes only the path.
+- The model's diagram (`figures/diagram`) is not stored with the paper: it is drawn from the
+  canvas each time, so it cannot be stale.
 - A paper's project folder (`src/model/paper-folder.ts`) is the submission artefact. The
   browser zips it with each figure's PNG; CI writes the same folders from real runs, draws the
   PNGs with `rsvg-convert`, and compiles them in pdflatex (decision 6).
