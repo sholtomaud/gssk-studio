@@ -7,10 +7,11 @@
  * them; the pane never owns the model.
  *
  * Figures and tables come from the studio's current run (issue #97): a
- * levels figure (its SVG kept with the paper, drawn as PNG for the preview)
+ * levels figure (its SVG kept with the paper)
  * and a fit table from the capsule's CSV, each marked with its run, listed
  * under the bar as current or stale, and figures moved to a new run on
- * request.
+ * request. The model's diagram is a figure too, drawn again when the model
+ * changes. The editor offers them all while \includegraphics{ is typed.
  *
  * Loaded on demand with the emulator (loadEmulator), so the studio's first
  * load is unchanged.
@@ -21,11 +22,15 @@ import { fitTableCsv, runId } from '../../../capsule/capsule.ts';
 import { levelsChartSvg } from '../../../capsule/figure.ts';
 import { documentOf, setDocument, withTex } from '../../../model/document.ts';
 import {
+  bindCited,
   bindings,
+  DIAGRAM_PATH,
+  diagramLatex,
   figureLatex,
   figurePath,
   fitTableLatex,
   manifestText,
+  offeredFigures,
   updateFigure,
   withRun,
   type Binding,
@@ -36,6 +41,11 @@ import { zipFiles, type ZipEntry } from '../../../store/zip.ts';
 import type { BoundRun, ModelDocument, StudioModel } from '../../../model/types.ts';
 import type { RunResult } from '../../../sim/run.ts';
 import { svgToPng } from '../../diagram-export.ts';
+import pin from '../../../../vendor/latex-emulator/EMULATOR_PIN.json' with { type: 'json' };
+import type {
+  LatexDocumentElement,
+  LatexSourceEditorElement,
+} from '../../../../vendor/latex-emulator/latex-emulator.d.ts';
 import type { EditDetail } from '../diagram-canvas/diagram-canvas.ts';
 import style from './write-pane.css?raw';
 
@@ -44,25 +54,6 @@ const COMMIT_DELAY_MS = 300;
 
 /** Where the build serves the pinned emulator (the `emulator` plugin in vite.config.ts). */
 const EMULATOR = `${import.meta.env.BASE_URL}assets/write/latex-emulator/`;
-
-/** The parts of latex-emulator's components that the pane uses (emulator ADR 0032). */
-interface SourceEditor extends HTMLElement {
-  value: string;
-  insert(text: string): void;
-  renderDiagnostics: { source: string; diagnostics: unknown[] };
-  whenLoaded(): Promise<void>;
-}
-interface LatexDocument extends HTMLElement {
-  source: string;
-  bibFiles: Record<string, string>;
-  images: Record<string, Blob>;
-  print(job?: { title?: string }): Promise<void>;
-}
-interface RenderedDetail {
-  source: string;
-  renderDiagnostics: unknown[];
-  title: string;
-}
 
 /** The current run, as a document binds it. */
 interface RunSource {
@@ -78,6 +69,15 @@ function insertBeforeEnd(tex: string, block: string): string {
   return at < 0 ? `${tex}\n${block}` : `${tex.slice(0, at)}${block}\n${tex.slice(at)}`;
 }
 
+/** Whether anything the diagram shows differs; an edit of the paper alone changes none of it. */
+function diagramChanged(a: StudioModel | null, b: StudioModel | null): boolean {
+  if (!a || !b) return true;
+  const { _document: _a, ...x } = a;
+  const { _document: _b, ...y } = b;
+  const keys = new Set([...Object.keys(x), ...Object.keys(y)]) as Set<keyof typeof x>;
+  return [...keys].some((k) => x[k] !== y[k]);
+}
+
 let loading: Promise<void> | null = null;
 
 /** Load latex-emulator's components and editor styles, once. */
@@ -87,7 +87,9 @@ export function loadEmulator(): Promise<void> {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = `${EMULATOR}monaco.css`;
-      link.dataset.latexEmulator = '';
+      // The commit also makes this chunk's name, and so the service worker's
+      // version, change with the pin: it caches the emulator until then.
+      link.dataset.latexEmulator = pin.commit;
       document.head.append(link);
     }
     await import(/* @vite-ignore */ `${EMULATOR}latex-emulator.js`);
@@ -104,10 +106,11 @@ export class WritePane extends BaseComponent {
   private held = '';
   private pending = '';
   private timer = 0;
-  private editor: SourceEditor | null = null;
-  private doc: LatexDocument | null = null;
+  private editor: LatexSourceEditorElement | null = null;
+  private doc: LatexDocumentElement | null = null;
   private stateEl!: HTMLElement;
   private bindingsEl!: HTMLElement;
+  private diagramBtn!: HTMLButtonElement;
   private figureBtn!: HTMLButtonElement;
   private tableBtn!: HTMLButtonElement;
   private updateBtn!: HTMLButtonElement;
@@ -118,8 +121,13 @@ export class WritePane extends BaseComponent {
   private hashToken = 0;
   /** Whether the person has put the cursor in the editor: inserts go there, else before \end{document}. */
   private focused = false;
-  private readonly pngs = new Map<string, Promise<Blob>>();
-  private shownImages: string | null = null;
+  /** Draws the model's diagram as SVG; null when it cannot now. Set by the studio. */
+  drawDiagram: (() => string | null) | null = null;
+  private diagram: string | null = null;
+  private diagramOf: StudioModel | null = null;
+  /** Each SVG as the one Blob the preview is given for it, so an unchanged figure is not redrawn. */
+  private blobs = new Map<string, Blob>();
+  private shownImages: Record<string, Blob> = {};
 
   constructor() {
     super('', style);
@@ -133,6 +141,7 @@ export class WritePane extends BaseComponent {
     if (m === this._model) return;
     this._model = m;
     if (this.editor) this.sync();
+    if (this.checkVisibility() && diagramChanged(this.diagramOf, m)) this.refreshDiagram();
     void this.rehash();
   }
 
@@ -153,6 +162,12 @@ export class WritePane extends BaseComponent {
       title: 'Print the paper, as the preview shows it (choose Save as PDF)',
     });
     download.onclick = () => void this.print();
+    this.diagramBtn = el('button', {
+      type: 'button',
+      text: 'Insert diagram',
+      title: 'Insert the model’s diagram as a figure, kept up to date with the model',
+    });
+    this.diagramBtn.onclick = () => this.insertDiagram();
     const project = el('button', {
       type: 'button',
       text: 'Download project (.zip)',
@@ -181,17 +196,18 @@ export class WritePane extends BaseComponent {
     this.tableBtn.onclick = () => void this.insertTable();
     this.updateBtn.onclick = () => this.updateFigures();
     this.bindingsEl = el('ul', { class: 'bindings', 'aria-label': 'Bound to runs', hidden: '' });
-    this.editor = document.createElement('latex-source-editor') as SourceEditor;
-    this.doc = document.createElement('latex-document') as LatexDocument;
+    this.editor = document.createElement('latex-source-editor');
+    this.doc = document.createElement('latex-document');
     this.editor.setAttribute('aria-label', 'The paper’s LaTeX');
     this.editor.addEventListener('focusin', () => (this.focused = true));
-    this.editor.addEventListener('latex-change', (e) =>
-      this.edited((e as CustomEvent<string>).detail)
-    );
+    this.editor.addEventListener('latex-change', (e) => this.edited(e.detail));
     this.doc.addEventListener('latex-rendered', (e) => {
-      const d = (e as CustomEvent<RenderedDetail>).detail;
+      const d = e.detail;
       if (this.editor)
         this.editor.renderDiagnostics = { source: d.source, diagnostics: d.renderDiagnostics };
+    });
+    this.doc.addEventListener('latex-figure-open', (e) => {
+      if (e.detail.name === `${DIAGRAM_PATH}.svg`) this.dispatchEvent(new Event('open-diagram'));
     });
     this.setContent(
       el(
@@ -199,6 +215,7 @@ export class WritePane extends BaseComponent {
         { class: 'bar' },
         this.stateEl,
         el('span', { class: 'spacer' }),
+        this.diagramBtn,
         this.figureBtn,
         this.tableBtn,
         this.updateBtn,
@@ -233,7 +250,6 @@ export class WritePane extends BaseComponent {
       : 'A starter paper: saved with the model once you edit it';
     this.doc.bibFiles = d.bib ?? {};
     this.showBindings();
-    void this.showImages(d);
     if (d.tex === this.held) return;
     // Undo, redo or another change of the document: it replaces an unsaved edit.
     clearTimeout(this.timer);
@@ -255,8 +271,13 @@ export class WritePane extends BaseComponent {
 
   private commit(tex: string): void {
     const m = this._model;
-    const next = m && withTex(m, tex);
-    if (!next) return;
+    const edited = m && withTex(m, tex);
+    if (!edited) return;
+    // A chosen suggestion writes only the figure's path: keep its run with the paper.
+    const src = this.currentSource();
+    const doc = documentOf(edited);
+    const bound = src ? bindCited(doc, src.id, src.run, src.svg) : doc;
+    const next = bound === doc ? edited : setDocument(edited, bound);
     this.held = tex;
     this.dispatchEvent(
       new CustomEvent<EditDetail>('diagram-edit', {
@@ -312,9 +333,12 @@ export class WritePane extends BaseComponent {
   private showBindings(): void {
     if (!this.bindingsEl || !this._model) return;
     const src = this.currentSource();
+    const doc = documentOf(this._model);
+    this.showFigures(doc, src);
+    this.diagramBtn.disabled = doc.tex.includes(`{${DIAGRAM_PATH}}`);
     this.figureBtn.disabled = !src;
     this.tableBtn.disabled = !src?.fitCsv;
-    const list = this.modelHash ? bindings(documentOf(this._model), this.modelHash) : [];
+    const list = this.modelHash ? bindings(doc, this.modelHash) : [];
     this.updateBtn.hidden = !src || !list.some((b) => b.figure && b.state !== 'current');
     this.bindingsEl.replaceChildren(...list.map((b) => this.bindingItem(b)));
     this.bindingsEl.hidden = list.length === 0;
@@ -340,26 +364,40 @@ export class WritePane extends BaseComponent {
     );
   }
 
-  /** Give the preview each bound figure as PNG, drawn from its SVG. */
-  private async showImages(d: ModelDocument): Promise<void> {
-    const figures = d.figures ?? {};
-    const key = Object.keys(figures).sort().join(' ');
-    if (key === this.shownImages) return;
-    this.shownImages = key;
+  /** Draw the model's diagram again, for the preview. */
+  refreshDiagram(): void {
+    const svg = this.drawDiagram?.() ?? null;
+    if (svg === null) return;
+    this.diagram = svg;
+    this.diagramOf = this._model;
+    this.showBindings();
+  }
+
+  /** Give the preview each figure's SVG, and the editor the list to offer. */
+  private showFigures(d: ModelDocument, src: RunSource | null): void {
+    if (!this.doc || !this.editor || !this._model) return;
+    const svgs: Record<string, string> = {};
+    if (this.diagram !== null) svgs[DIAGRAM_PATH] = this.diagram;
+    if (src) svgs[figurePath(src.id)] = src.svg;
+    for (const [id, svg] of Object.entries(d.figures ?? {})) svgs[figurePath(id)] = svg;
+    const blobs = new Map<string, Blob>();
     const images: Record<string, Blob> = {};
-    for (const [id, svg] of Object.entries(figures)) {
-      let png = this.pngs.get(svg);
-      if (!png) {
-        png = svgToPng(svg);
-        this.pngs.set(svg, png);
-      }
-      try {
-        images[`${figurePath(id)}.png`] = await png;
-      } catch {
-        this.pngs.delete(svg);
-      }
+    for (const [path, svg] of Object.entries(svgs)) {
+      const blob = this.blobs.get(svg) ?? new Blob([svg], { type: 'image/svg+xml' });
+      blobs.set(svg, blob);
+      images[`${path}.svg`] = blob;
     }
-    if (this.doc && key === this.shownImages) this.doc.images = images;
+    this.blobs = blobs;
+    const names = Object.keys(images);
+    const shown = this.shownImages;
+    if (
+      names.length !== Object.keys(shown).length ||
+      names.some((name) => images[name] !== shown[name])
+    ) {
+      this.shownImages = images;
+      this.doc.images = images;
+    }
+    this.editor.figures = offeredFigures(d, src?.id ?? null, this._model.metadata.name);
   }
 
   /** Save the document's runs and text, and show the text, as one edit. */
@@ -394,6 +432,19 @@ export class WritePane extends BaseComponent {
       })
     );
     this.editor.insert(block);
+  }
+
+  /** Insert at the cursor, or before \end{document} if the editor has not been used. */
+  private insertDiagram(): void {
+    this.flush();
+    const m = this._model;
+    if (!m || !this.editor) return;
+    const block = diagramLatex(m.metadata.name);
+    if (this.focused) this.editor.insert(block);
+    else {
+      const d = documentOf(m);
+      this.replaceDocument({ ...d, tex: insertBeforeEnd(d.tex, block) }, 'Insert the diagram');
+    }
   }
 
   private insertFigure(): void {
@@ -431,11 +482,21 @@ export class WritePane extends BaseComponent {
       name: `${name}/${path}`,
       text,
     }));
+    const doc = documentOf(m);
+    const svgs = Object.entries(doc.figures ?? {}).map(([id, svg]) => [figurePath(id), svg]);
+    // The diagram is drawn, not stored (FR-DOC-007): draw it now if the paper includes it.
+    if (doc.tex.includes(`{${DIAGRAM_PATH}}`)) {
+      this.refreshDiagram();
+      if (this.diagram !== null) {
+        svgs.push([DIAGRAM_PATH, this.diagram]);
+        entries.push({ name: `${name}/${DIAGRAM_PATH}.svg`, text: this.diagram });
+      }
+    }
     try {
-      for (const [id, svg] of Object.entries(documentOf(m).figures ?? {})) {
-        const png = await svgToPng(svg);
+      for (const [path, svg] of svgs) {
+        const png = await svgToPng(svg!);
         entries.push({
-          name: `${name}/${figurePath(id)}.png`,
+          name: `${name}/${path}.png`,
           bytes: new Uint8Array(await png.arrayBuffer()),
         });
       }
