@@ -101,6 +101,39 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
+  papers:
+    name: papers compile in pdflatex
+    # Papers written in the Write pane are standard LaTeX (ADR 0035): each example's starter
+    # paper and the cistern paper, with its figure and fit table bound to a real run, are
+    # exported as project folders and compiled in real pdflatex (issues #97, #98).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Project folders from real runs
+        run: npx vitest run tests/kernel/papers.test.ts
+        env:
+          PAPER_DIR: papers
+      - name: pdflatex (elsarticle, amsmath, booktabs, graphicx) and rsvg-convert
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-publishers librsvg2-bin
+      - name: Compile every paper
+        run: scripts/compile-papers.sh papers
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: papers
+          path: papers
+          if-no-files-found: warn
+          retention-days: 30
+
   e2e:
     name: e2e
     # Tests exactly the site `build` produced, served as GitHub Pages serves it.

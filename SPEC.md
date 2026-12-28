@@ -821,15 +821,20 @@ boundaries and layout are not in it.
   (FR-RES-005), with its manifest on hover; Update figures moves stale figures to the current
   run, and a table keeps its numbers until it is inserted again. Inserting needs a run of the
   model as it is.
+- **FR-DOC-004** Download project (.zip) gives the paper as a folder pdflatex compiles:
+  `main.tex`, each `.bib` file, each bound figure as PNG (what `main.tex` includes) and SVG, and
+  a README naming the runs its figures and tables come from (`src/model/paper-folder.ts`). CI
+  builds every example's starter paper, and the cistern paper with its figure and fit table from
+  a real run, as such folders and compiles them in real pdflatex (`tests/kernel/papers.test.ts`,
+  `scripts/compile-papers.sh`): any LaTeX error or undefined reference fails the build.
 - **FR-DOC-007** The model's diagram is a figure too. Insert diagram puts a plain
   `\includegraphics{figures/diagram}` in a `figure` float; the preview draws the model as it is, in
   light colours without selection, problem marks or playback, and again when the model changes. It
   is drawn, not stored. Typing `\includegraphics{` offers the diagram, the current run's levels and
   those of the paper's earlier runs; choosing a run's figure binds it as inserting it does.
   Double-clicking the diagram in the preview opens the Diagram view.
-- **FR-DOC-004** Still to do: the equations inserted from the model (#111), a project-folder
-  export (with each figure's PNG) compiled by pdflatex in CI, a calibrated-parameters table,
-  and the cistern paper (#98).
+- **FR-DOC-005** Still to do: the equations inserted from the model (#111), a
+  calibrated-parameters table, and the cistern paper's own template (#98).
 
 ### 9.2 Model capsules (FR-CAP, M9, ADR 0034)
 

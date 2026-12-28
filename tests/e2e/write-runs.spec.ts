@@ -1,10 +1,12 @@
+import { readFileSync } from 'node:fs';
+import { unzipFiles } from '../../src/store/zip.ts';
 import { expect, test, type Page } from './fixtures.ts';
 import { openExample, run } from './helpers.ts';
 
 /**
  * Figures and tables in the Write pane's paper bound to runs (issue #97,
  * ADR 0035): inserted from the current run, marked stale when the model
- * changes, and moved to a new run.
+ * changes, and moved to a new run; and the paper's project folder.
  */
 const LOADED = { timeout: 30_000 };
 
@@ -76,4 +78,35 @@ test('figures and tables come from runs, are marked stale when the model changes
     'stale'
   );
   await expect(preview(page).locator('.float.figure img.graphic')).toBeVisible();
+});
+
+test('Download project gives a folder pdflatex compiles: main.tex, the figure PNG and a README', async ({
+  page,
+}) => {
+  await openExample(page, 'cistern');
+  await run(page);
+  await openWrite(page);
+  await expect(pane(page).getByRole('button', { name: 'Insert levels figure' })).toBeEnabled(
+    LOADED
+  );
+  await pane(page).getByRole('button', { name: 'Insert levels figure' }).click();
+  await expect(binding(page)).toHaveCount(1);
+  const id = (await binding(page).getAttribute('data-run'))!;
+  const download = page.waitForEvent('download');
+  await pane(page).getByRole('button', { name: 'Download project (.zip)' }).click();
+  const d = await download;
+  expect(d.suggestedFilename()).toBe('Toilet-cistern-paper.zip');
+  const files = await unzipFiles(new Uint8Array(readFileSync(await d.path())));
+  expect([...files.keys()].sort()).toEqual(
+    [
+      'Toilet-cistern-paper/README.md',
+      'Toilet-cistern-paper/main.tex',
+      `Toilet-cistern-paper/figures/${id}-levels.png`,
+      `Toilet-cistern-paper/figures/${id}-levels.svg`,
+    ].sort()
+  );
+  const png = files.get(`Toilet-cistern-paper/figures/${id}-levels.png`)!;
+  expect([...png.slice(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+  const tex = new TextDecoder().decode(files.get('Toilet-cistern-paper/main.tex'));
+  expect(tex).toContain(`{figures/${id}-levels}`);
 });

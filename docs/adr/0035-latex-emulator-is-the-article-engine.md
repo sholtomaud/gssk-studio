@@ -122,3 +122,6 @@ warning, and its text is still shown.
   editor writes only the path.
 - The model's diagram (`figures/diagram`) is not stored with the paper: it is drawn from the
   canvas each time, so it cannot be stale.
+- A paper's project folder (`src/model/paper-folder.ts`) is the submission artefact. The
+  browser zips it with each figure's PNG; CI writes the same folders from real runs, draws the
+  PNGs with `rsvg-convert`, and compiles them in pdflatex (decision 6).
