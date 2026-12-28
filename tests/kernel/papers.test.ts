@@ -4,14 +4,15 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { fitTableCsv, runId } from '../../src/capsule/capsule.ts';
 import { levelsChartSvg } from '../../src/capsule/figure.ts';
 import { documentOf, setDocument } from '../../src/model/document.ts';
-import { bindings, figureLatex, fitTableLatex, withRun } from '../../src/model/document-runs.ts';
+import { bindings, fitTableLatex } from '../../src/model/document-runs.ts';
+import { paperTemplate } from '../../src/model/paper-template.ts';
 import { EXAMPLES, exampleById } from '../../src/model/examples/index.ts';
 import { kernelHash } from '../../src/model/kernel-json.ts';
 import { paperFolder, paperFolderName } from '../../src/model/paper-folder.ts';
 import { cloneModel, type StudioModel } from '../../src/model/types.ts';
 import type { GsskKernel } from '../../src/sim/gssk.ts';
 import { runModel } from '../../src/sim/run.ts';
-import { loadKernel } from './helpers.ts';
+import { loadKernel, pin } from './helpers.ts';
 
 /**
  * Papers' project folders (issues #97, #98, ADR 0035), built from real runs.
@@ -34,34 +35,39 @@ function write(m: StudioModel): void {
   }
 }
 
-/** The model with its starter paper, and a run's levels figure and fit table inserted before \end{document}. */
-async function withRunFigures(m: StudioModel): Promise<StudioModel> {
+/** The model with the paper template (issue #98) filled from a real run. */
+async function fromTemplate(m: StudioModel): Promise<StudioModel> {
   const r = await runModel(kernel, m);
   const id = await runId(r.manifest);
   const x = r.manifest;
-  const bound = {
-    modelHash: x.modelHash,
-    method: x.method,
-    t_start: x.t_start,
-    t_end: x.t_end,
-    dt: x.dt,
-    kernelVersion: x.kernelVersion,
-  };
   const csv = fitTableCsv(m, r);
-  const table = csv ? await fitTableLatex(id, csv) : null;
-  let doc = withRun(documentOf(m), id, bound, levelsChartSvg(r, m.metadata._time_unit));
-  const blocks = `${figureLatex(id)}\n${table ?? ''}`;
-  doc = { ...doc, tex: doc.tex.replace('\\end{document}', `${blocks}\n\\end{document}`) };
-  return setDocument(m, doc);
+  return setDocument(
+    m,
+    paperTemplate(m, {
+      id,
+      run: {
+        modelHash: x.modelHash,
+        method: x.method,
+        t_start: x.t_start,
+        t_end: x.t_end,
+        dt: x.dt,
+        kernelVersion: x.kernelVersion,
+      },
+      svg: levelsChartSvg(r, m.metadata._time_unit),
+      fitTable: csv ? await fitTableLatex(id, csv) : null,
+      kernelSha256: x.kernelSha256,
+    })
+  );
 }
 
 describe('papers’ project folders', () => {
-  it('the cistern paper binds its figure and fit table to a run of the model as it is', async () => {
-    const m = await withRunFigures(cloneModel(exampleById('cistern')!.model));
+  it('the cistern paper (#98): the template, its figure and fit table bound to a run of the model as it is', async () => {
+    const m = await fromTemplate(cloneModel(exampleById('cistern')!.model));
     const doc = documentOf(m);
     const hash = await kernelHash(m);
     expect(bindings(doc, hash).map((b) => [b.state, b.figure])).toEqual([['current', true]]);
     expect(doc.tex).toContain('\\begin{tabular}{llrrrrr}');
+    expect(doc.tex).toContain(`GSSK ${pin.version}`);
     const files = paperFolder(m);
     const [id] = Object.keys(doc.figures!);
     expect(Object.keys(files).sort()).toEqual(

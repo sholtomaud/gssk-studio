@@ -341,3 +341,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Re-seal after merging main (#163, #164) into the paper project folder (#97)
 - **Previous Attestation:** `7a4f1a3281a9a980194b88867e4ad37fdba48713d2d60418018e65f77538a622`
 - **Attestation SHA-256:** `ce9ee521f796764c7123c4560f8e19d6c175192a141b33d97e80aa0fc45d0710`
+
+## 2026-12-27T12:47:06Z — `108c284` (PASS)
+
+- **Commit:** `108c284`
+- **Timestamp:** `2026-12-27T12:47:06Z`
+- **Proof Lock Root SHA-256:** `41a27895718b7a7a0008511e91c00629de8e65245b85e2c31c94a63c5901b5cd`
+- **Verdict:** `PASS`
+- **Summary:** Re-seal the paper template (#98) on top of #159: its new unit and e2e tests, and the cistern paper in tests/kernel/papers.test.ts built from the template
+- **Previous Attestation:** `ce9ee521f796764c7123c4560f8e19d6c175192a141b33d97e80aa0fc45d0710`
+- **Attestation SHA-256:** `4d6d4612fc60abc19f05461e4e180bdfec0961b524bf82e1fbedae4c592e615a`
