@@ -1,0 +1,104 @@
+:host dialog {
+  width: min(1180px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  /* Held at the top, so a message coming or going never moves the photo under a drag. */
+  margin: 12px auto auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-2);
+  padding: 0;
+}
+:host dialog::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+:host .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px 18px;
+}
+:host header,
+:host .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+:host header {
+  justify-content: space-between;
+}
+:host .intro,
+:host .status,
+:host .readout {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+:host .status.bad {
+  color: var(--critical-text);
+}
+:host .status.good {
+  color: var(--good-text);
+}
+:host .readout {
+  font-variant-numeric: tabular-nums;
+}
+:host .work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 800px) {
+  :host .work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+:host .side,
+:host .plot,
+:host fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+:host fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 10px 10px;
+  margin: 0;
+}
+:host legend {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+:host .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+:host .side input:not([type='checkbox']),
+:host .side select {
+  width: 100%;
+  min-width: 0;
+}
+:host .check {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+}
+:host footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+  margin: 0 -18px -16px;
+  padding: 10px 18px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-1);
+}
+:host footer .status:empty {
+  display: none;
+}

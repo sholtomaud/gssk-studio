@@ -72,6 +72,16 @@
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
+:host .photo .tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+:host .photo .tools button {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+}
 :host .note {
   margin: 0 0 12px;
   max-width: 760px;

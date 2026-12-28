@@ -11,6 +11,7 @@ import {
   type Photo,
   type PhotoRole,
 } from '../validate/photos.ts';
+import { straightSize, warp, type Quad } from '../validate/straighten.ts';
 
 export async function sha256Hex(data: ArrayBuffer): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', data);
@@ -34,11 +35,39 @@ export async function shrinkImage(
     g.fillRect(0, 0, width, height);
     g.imageSmoothingQuality = 'high';
     g.drawImage(bitmap, 0, 0, width, height);
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY)
-    );
-    if (!blob) throw new Error('Could not store the image.');
-    return { blob, width, height };
+    return { blob: await jpeg(canvas), width, height };
+  } finally {
+    bitmap.close();
+  }
+}
+
+async function jpeg(canvas: HTMLCanvasElement): Promise<Blob> {
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY)
+  );
+  if (!blob) throw new Error('Could not store the image.');
+  return blob;
+}
+
+/** Redraw the part of a stored photo between four corners as a rectangle (FR-VAL-012). */
+export async function straightenImage(
+  photo: Blob,
+  corners: Quad
+): Promise<{ blob: Blob; width: number; height: number }> {
+  const bitmap = await createImageBitmap(photo);
+  try {
+    const { width, height } = straightSize(corners);
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    if (!g) throw new Error('This browser cannot draw images.');
+    g.drawImage(bitmap, 0, 0);
+    const pixels = warp(g.getImageData(0, 0, bitmap.width, bitmap.height), corners, width, height);
+    canvas.width = width;
+    canvas.height = height;
+    g.putImageData(new ImageData(pixels, width, height), 0, 0);
+    return { blob: await jpeg(canvas), width, height };
   } finally {
     bitmap.close();
   }

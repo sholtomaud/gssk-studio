@@ -46,6 +46,9 @@
   <p class="empty hint">No cases yet.</p>
   <div class="list"></div>
 
+  <straighten-dialog></straighten-dialog>
+  <digitise-dialog></digitise-dialog>
+
   <template class="case-tpl">
     <article class="card case">
       <div class="fields">
@@ -81,7 +84,11 @@
         >Shows
         <select name="role"></select>
       </label>
-      <button type="button" class="ghost remove">Remove</button>
+      <div class="tools">
+        <button type="button" class="straighten">Straighten…</button>
+        <button type="button" class="digitise">Digitise…</button>
+        <button type="button" class="ghost remove">Remove</button>
+      </div>
     </li>
   </template>
 </section>

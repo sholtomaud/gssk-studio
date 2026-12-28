@@ -5,6 +5,8 @@
  * or its plot of results. DOM-free: sizing, which files are photos, grouping
  * a folder into cases, and reading a stored case.
  */
+import { normaliseDigitisation, normalisePt, type Digitisation } from './digitise.ts';
+import type { Quad } from './straighten.ts';
 
 export const ROLES = ['diagram', 'listing', 'plot', 'other'] as const;
 export type PhotoRole = (typeof ROLES)[number];
@@ -29,7 +31,22 @@ export interface Photo {
   /** SHA-256 of the stored image, hex: what the consent dialog and call log show. */
   sha256: string;
   addedAt: string;
+  /** Once straightened: the photo as taken, and the corners used (FR-VAL-012). */
+  original?: OriginalPhoto;
+  /** Points read off its plot (FR-VAL-013), as places on the stored image. */
+  digitisation?: Digitisation;
 }
+
+/** The photo as taken, its image kept under `originalId` beside the straightened one. */
+export interface OriginalPhoto extends Pick<
+  Photo,
+  'type' | 'width' | 'height' | 'bytes' | 'sha256'
+> {
+  corners: Quad;
+}
+
+/** Where the image as taken is kept, once a photo is straightened. */
+export const originalId = (photoId: string) => `${photoId}:original`;
 
 export interface PhotoCase {
   id: string;
@@ -146,11 +163,28 @@ export function groupFiles(names: readonly string[]): { title: string; files: nu
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
+function normaliseOriginal(raw: unknown): OriginalPhoto | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Record<string, unknown>;
+  const corners = (Array.isArray(o.corners) ? o.corners : []).map(normalisePt);
+  if (!str(o.type) || corners.length !== 4 || corners.includes(null)) return null;
+  return {
+    type: str(o.type),
+    width: num(o.width),
+    height: num(o.height),
+    bytes: num(o.bytes),
+    sha256: str(o.sha256),
+    corners: corners as Quad,
+  };
+}
+
 function normalisePhoto(raw: unknown): Photo | null {
   if (!raw || typeof raw !== 'object') return null;
   const p = raw as Record<string, unknown>;
   if (!str(p.id) || !str(p.type)) return null;
   const role = ROLES.includes(p.role as PhotoRole) ? (p.role as PhotoRole) : 'other';
+  const original = normaliseOriginal(p.original);
+  const digitisation = normaliseDigitisation(p.digitisation);
   return {
     id: str(p.id),
     name: str(p.name),
@@ -161,6 +195,8 @@ function normalisePhoto(raw: unknown): Photo | null {
     bytes: num(p.bytes),
     sha256: str(p.sha256),
     addedAt: str(p.addedAt),
+    ...(original ? { original } : {}),
+    ...(digitisation ? { digitisation } : {}),
   };
 }
 
