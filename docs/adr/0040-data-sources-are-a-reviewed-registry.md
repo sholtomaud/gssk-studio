@@ -120,6 +120,20 @@ Not yet: an Energese construct for a binding (the SDK has no data-source notion 
 badge on the canvas for a bound symbol, and a "data changed since this run" notice after a
 Refresh; and exporting a model with the cached series beside it.
 
+### Roll-ups (issue #54)
+
+A group's series is derived from its members' series, not fetched: a roll-up (`_rollups`) names
+the group, the rule and the member observations, and the combined series is computed when it
+is shown, so it always follows the members. Sum for flows and mean otherwise is the default
+because summing depths or levels is the common mistake; a weighted mean takes the area (or
+Thiessen) weights the modeller supplies. Units are checked before anything is combined, through
+the same unit algebra as the rest of the model, so a flow in m3/s and a depth in mm are refused
+rather than added. Alignment uses the span every member covers and reports what each member
+needed filled, so a gap is never hidden. Naming a series of the group itself turns the roll-up
+into a cross-level consistency check (bias and RMSE), shown beside each run's results. The
+roll-up is not yet fed to the kernel as a forcing of the packed symbol; a modeller binds or
+fits against it through the usual observation for now.
+
 ### Keys
 
 A source with `needsKey` cannot be turned on until keys can be stored (issue #51, and the

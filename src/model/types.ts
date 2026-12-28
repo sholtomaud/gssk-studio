@@ -790,6 +790,30 @@ export interface StudioModel {
   _document?: ModelDocument;
   /** Editor-only: symbols bound to live data-source series (issue #52, ADR 0040). */
   _bindings?: DataBinding[];
+  /** Editor-only: members' observations combined for a group (issue #54, ADR 0040). */
+  _rollups?: Rollup[];
+}
+
+/** How members' series combine at each time (issue #54). */
+export const ROLLUP_RULES = ['sum', 'mean', 'weighted', 'max', 'min'] as const;
+export type RollupRule = (typeof ROLLUP_RULES)[number];
+
+/**
+ * A group's roll-up (issue #54): the observations of symbols inside it,
+ * combined by a rule into one series for the macro level, and optionally
+ * compared with a series published for the macro level itself. Only the
+ * definition is kept; the combined series is computed when needed.
+ */
+export interface Rollup {
+  id: string;
+  group: string;
+  rule: RollupRule;
+  /** Observation ids, each of a symbol inside the group. */
+  members: string[];
+  /** For a weighted mean: each member's weight (an area, a Thiessen fraction). */
+  weights?: Record<string, number>;
+  /** An observation of the macro level to check the roll-up against. */
+  aggregate?: string;
 }
 
 /** What a bound series does to its symbol (issue #52). */

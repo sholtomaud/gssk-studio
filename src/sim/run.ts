@@ -13,6 +13,7 @@ import { sourceCounts, type SourceCounts } from '../model/blocks.ts';
 import { canonicalJson, toKernelModel } from '../model/kernel-json.ts';
 import type { NodeType, StudioModel } from '../model/types.ts';
 import { bindingsInManifest, type ManifestBinding } from '../data/bindings.ts';
+import { rollupsInManifest } from '../data/rollup.ts';
 import { streamsOf, type StreamRef } from '../devices/observations.ts';
 import {
   ERR_DIVERGENCE,
@@ -89,6 +90,8 @@ export interface RunManifest {
   streams?: StreamRef[];
   /** Inputs and observations set from data-source series, with each response's hash (issue #52). */
   bindings?: ManifestBinding[];
+  /** Groups' roll-ups: members, rule, weights, and the check against a macro series (issue #54). */
+  rollups?: Record<string, unknown>[];
 }
 
 /** A run that stopped on NaN or Inf (GSSK_ERR_DIVERGENCE). */
@@ -454,6 +457,7 @@ export class RunSession {
         ...(bindingsInManifest(this.model).length
           ? { bindings: bindingsInManifest(this.model) }
           : {}),
+        ...(rollupsInManifest(this.model).length ? { rollups: rollupsInManifest(this.model) } : {}),
       },
       times: this.times.subarray(0, n),
       nodes: this.nodes.map((x) => ({ ...x, values: x.values.subarray(0, n) })),

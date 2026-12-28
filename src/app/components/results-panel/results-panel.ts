@@ -7,6 +7,8 @@
  * four or fewer are drawn, and a table view of the same numbers.
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
+import { rolledUp } from '../../../data/rollup.ts';
+import { findGroup } from '../../../model/groups.ts';
 import { sampleAt, type RunResult } from '../../../sim/run.ts';
 import { fitSeries } from '../../../fit/stats.ts';
 import type { Elasticity } from '../../../fit/sensitivity.ts';
@@ -660,6 +662,27 @@ export class ResultsPanel extends BaseComponent {
           title: 'Money in other currencies is converted with these exchange rates (issue #72).',
         })
       );
+    // Cross-level consistency (issue #54): each roll-up checked against its macro series.
+    const doneModel = s.state === 'done' ? s.model : null;
+    if (r && doneModel)
+      for (const ru of doneModel._rollups ?? []) {
+        let check;
+        try {
+          check = rolledUp(doneModel, ru.id).check;
+        } catch {
+          continue;
+        }
+        if (!check) continue;
+        const label = findGroup(doneModel, ru.group)?.label ?? ru.group;
+        this.statusEl.append(
+          ' ',
+          el('span', {
+            class: 'badge rollup-check',
+            text: `${label}: roll-up vs its own series, bias ${+check.bias.toPrecision(3)}, RMSE ${+check.rmse.toPrecision(3)} ${check.unit}`,
+            title: `The members’ data combined (${ru.rule}) against the series of the whole group, over ${check.points} points (issue #54).`,
+          })
+        );
+      }
     const ens = this.ens?.result === r ? this.ens?.data : undefined;
     if (ens && typeof ens !== 'string') {
       const em = ens.manifest;
