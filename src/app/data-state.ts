@@ -7,9 +7,12 @@
  * - One data gate for the whole app, asking through the consent dialog, with
  *   one call log for the session.
  * - Fetched series go to the IndexedDB cache.
+ * - Keys are held in memory for this page only (issue #51, ADR 0031): the
+ *   origin is shared with other apps, so nothing secret is stored.
  */
 import { createSeriesCache, type SeriesCache } from '../data/cache.ts';
 import { createDataGate, type DataGate } from '../data/egress.ts';
+import { createKeyRing } from '../data/keys.ts';
 import { SOURCES, sourceById } from '../data/registry.ts';
 import { LOCAL_DEFAULT_BASE } from '../data/sources/local-server.ts';
 import type {
@@ -85,12 +88,39 @@ export function onDataChange(f: () => void): () => void {
   return () => listeners.delete(f);
 }
 
+const keys = createKeyRing();
+
+/** Hold a source's key for this page; an empty one removes it. */
+export function setSourceKey(id: string, key: string): void {
+  keys.set(id, key);
+  changed();
+}
+
+/** The last characters of a held key (never the key), or undefined. */
+export function sourceKeyHint(id: string): string | undefined {
+  return keys.hint(id);
+}
+
+export function hasSourceKey(id: string): boolean {
+  return keys.has(id);
+}
+
+export function heldSourceKeys(): string[] {
+  return keys.held();
+}
+
+export function forgetSourceKeys(): void {
+  keys.forgetAll();
+  changed();
+}
+
 let gate: DataGate | null = null;
 
 export function dataGate(): DataGate {
   gate ??= createDataGate({
     isEnabled: isSourceOn,
     consent: (call) => consentDialog().ask(call, false),
+    keyFor: (id) => keys.get(id),
   });
   return gate;
 }

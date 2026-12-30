@@ -8,11 +8,15 @@
  *    build's CSP list (`ALLOWED_ORIGINS`).
  * 3. The person sees the request and says Fetch, or not. "Fetch without asking"
  *    lasts, for that source, until the page reloads.
- * 4. A GET with no body and no cookies. Each call is logged with its redacted
+ * 4. A key, when the source takes one, is attached here and nowhere else, to
+ *    that source's own request (issue #51). It is never shown, logged or kept:
+ *    the person sees its name and last 4 characters.
+ * 5. A GET with no body and no cookies. Each call is logged with its redacted
  *    URL, bytes received, status and the SHA-256 of the response, which also
  *    goes into the series' provenance (NFR-HON-001).
  */
 import { ALLOWED_ORIGINS, type Consent, type PendingCall } from '../assistant/egress.ts';
+import { keyHint } from './keys.ts';
 import { originAllowed } from './origins.ts';
 import type { GatedResponse, SourceDescriptor } from './types.ts';
 
@@ -41,7 +45,7 @@ export interface DataGate {
 const SECRET = /^(api[_-]?key|apikey|key|token|access[_-]?token|secret|password|sig|signature)$/i;
 
 /** A URL with any key, token or credential removed, for logs and provenance. */
-export function redactUrl(url: string): string {
+export function redactUrl(url: string, names: readonly string[] = []): string {
   let u: URL;
   try {
     u = new URL(url);
@@ -50,7 +54,8 @@ export function redactUrl(url: string): string {
   }
   u.username = '';
   u.password = '';
-  for (const k of [...u.searchParams.keys()]) if (SECRET.test(k)) u.searchParams.set(k, '…');
+  for (const k of [...u.searchParams.keys()])
+    if (SECRET.test(k) || names.includes(k)) u.searchParams.set(k, '…');
   return u.toString();
 }
 
@@ -62,6 +67,8 @@ export async function sha256Hex(text: string): Promise<string> {
 export function createDataGate(deps: {
   isEnabled: (sourceId: string) => boolean;
   consent: (call: PendingCall) => Promise<Consent>;
+  /** The key held for a source this page, if any (issue #51). */
+  keyFor?: (sourceId: string) => string | undefined;
   fetch?: typeof fetch;
   now?: () => string;
 }): DataGate {
@@ -89,7 +96,28 @@ export function createDataGate(deps: {
         throw new DataEgressRefused(
           `${origin} is not in this build's CSP list, so the browser would block it.`
         );
-      const shown = redactUrl(url);
+      const spec = source.key;
+      const key = spec ? deps.keyFor?.(source.id) : undefined;
+      if (spec?.required && !key)
+        throw new DataEgressRefused(
+          `${source.name} needs your ${spec.label}: add it in Settings → Data sources ` +
+            '(it is held until the page reloads, never stored).'
+        );
+      const headers: Record<string, string> = { accept: 'application/json' };
+      let target = url;
+      if (spec && key) {
+        if (spec.in === 'header') headers[spec.name] = `${spec.prefix ?? ''}${key}`;
+        else {
+          const u = new URL(url);
+          u.searchParams.set(spec.name, `${spec.prefix ?? ''}${key}`);
+          target = u.toString();
+        }
+      }
+      const shown = redactUrl(target, spec ? [spec.name] : []);
+      const withKey =
+        spec && key
+          ? `With your ${spec.label} in the ${spec.name} ${spec.in === 'header' ? 'header' : 'parameter'} (${keyHint(key)}). `
+          : '';
       const entry: DataLogEntry = {
         at: now(),
         source: source.id,
@@ -105,7 +133,7 @@ export function createDataGate(deps: {
           provider: source.name,
           purpose,
           url: shown,
-          body: `GET ${shown}\n\nNothing else is sent: no body, no cookies.`,
+          body: `GET ${shown}\n\n${withKey}Nothing else is sent: no body, no cookies.`,
         });
         if (answer === 'cancel') {
           log.push(entry);
@@ -115,15 +143,14 @@ export function createDataGate(deps: {
       }
       let res: Response;
       try {
-        res = await doFetch(url, {
-          method: 'GET',
-          credentials: 'omit',
-          headers: { accept: 'application/json' },
-        });
+        res = await doFetch(target, { method: 'GET', credentials: 'omit', headers });
       } catch (err) {
         log.push({ ...entry, status: 'failed' });
+        const why = (err instanceof Error ? err.message : String(err))
+          .split(key || '\u0000')
+          .join('…');
         throw new Error(
-          `Could not reach ${origin} (${err instanceof Error ? err.message : String(err)}). ` +
+          `Could not reach ${origin} (${why}). ` +
             'Is the server running, and does it allow this page to call it (CORS)?'
         );
       }

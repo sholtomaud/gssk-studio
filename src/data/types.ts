@@ -33,14 +33,32 @@ export interface SourceDescriptor {
   terms: string;
   /** Every origin the adapter may call. Each must be in the build's CSP (ADR 0040). */
   origins: readonly string[];
-  /** Whether the source needs an API key (stored as issue #51 describes). */
+  /** Whether the source needs an API key: exactly when `key.required` (issue #51). */
   needsKey: boolean;
   /** Whether a search may be a location: "51.75, -1.25 within 10 km" (`place.ts`). */
   searchesNear?: boolean;
+  /** How a key or token is sent, when the source takes one (issue #51). */
+  key?: KeySpec;
   quantities: readonly Quantity[];
   /** A sentence on what it is for, shown on Settings. */
   about: string;
   adapter: Adapter;
+}
+
+/**
+ * How the data gate attaches a source's key (held for the page only, ADR 0031):
+ * in a request header or a query parameter, only to the source's own origins.
+ */
+export interface KeySpec {
+  in: 'header' | 'query';
+  /** The header or query parameter's name. */
+  name: string;
+  /** Put before the key, such as `Bearer `. */
+  prefix?: string;
+  /** What to call it on Settings: "API key", "Access token". */
+  label: string;
+  /** Whether a request may go without it. */
+  required: boolean;
 }
 
 /** A place or ticker a source has series for. */

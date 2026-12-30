@@ -1,18 +1,23 @@
 /**
  * <data-sources-card>: Settings → Data sources (issue #50, ADR 0040). Each
  * source with its publisher, licence, terms and the origins it calls; a switch
- * to turn it on (all off by default); a search to try it; and the log of every
- * data request made this session.
+ * to turn it on (all off by default); its key, when it takes one, held for
+ * this page only (issue #51, ADR 0031); a search to try it; and the log of
+ * every data request made this session.
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
 import {
   dataGate,
   dataSettings,
+  forgetSourceKeys,
+  heldSourceKeys,
   isSourceOn,
   onDataChange,
   searchSource,
   setLocalBase,
+  setSourceKey,
   setSourceOn,
+  sourceKeyHint,
   SOURCES,
 } from '../../data-state.ts';
 import { DataEgressRefused } from '../../../data/egress.ts';
@@ -31,7 +36,21 @@ export class DataSourcesCard extends BaseComponent {
   override init(): void {
     this.renderSources();
     this.renderLog();
-    this.stop = onDataChange(() => this.renderLog());
+    this.renderForget();
+    this.stop = onDataChange(() => {
+      this.renderLog();
+      this.renderForget();
+    });
+    const forget = this.$<HTMLButtonElement>('button.forget-keys');
+    forget.onclick = () => {
+      forgetSourceKeys();
+      for (const st of this.querySelectorAll('.key-status')) st.textContent = '';
+      this.say('Every key is forgotten.');
+    };
+  }
+
+  private renderForget(): void {
+    this.$<HTMLButtonElement>('button.forget-keys').hidden = heldSourceKeys().length === 0;
   }
 
   override destroy(): void {
@@ -67,7 +86,13 @@ export class DataSourcesCard extends BaseComponent {
       el('dt', { text: 'Calls' }),
       el('dd', { class: 'origins', text: s.origins.join(', ') }),
       el('dt', { text: 'Key' }),
-      el('dd', { text: s.needsKey ? 'Needs an API key' : 'No key needed' }),
+      el('dd', {
+        text: s.needsKey
+          ? `Needs an ${s.key?.label ?? 'API key'}`
+          : s.key
+            ? `No key needed (an ${s.key.label.toLowerCase()} is optional)`
+            : 'No key needed',
+      }),
       el('dt', { text: 'Offers' }),
       el('dd', { text: s.quantities.map((q) => `${q.name} (${q.unit})`).join('; ') })
     );
@@ -128,6 +153,7 @@ export class DataSourcesCard extends BaseComponent {
           )
         );
       }
+      if (s.key) parts.push(this.keyRow(s, s.key.label, s.key.required));
       live.replaceChildren(...parts, form, results);
     };
     on.onchange = () => {
@@ -137,6 +163,52 @@ export class DataSourcesCard extends BaseComponent {
     };
     renderLive();
     return item;
+  }
+
+  /** A key field: what is held shows only as its last characters, and lasts for this page. */
+  private keyRow(s: SourceDescriptor, label: string, required: boolean): HTMLElement {
+    const noun = label.split(' ').at(-1)!.toLowerCase();
+    const input = el('input', {
+      name: 'key',
+      type: 'password',
+      autocomplete: 'off',
+      spellcheck: 'false',
+    });
+    const status = el('span', { class: 'key-status', role: 'status' });
+    const hold = el('button', { type: 'button', text: `Hold ${noun}` });
+    const remove = el('button', { type: 'button', text: `Remove ${noun}` });
+    const show = () => {
+      const hint = sourceKeyHint(s.id);
+      status.textContent = hint ? `Held for this page only: ${hint}` : '';
+      remove.hidden = !hint;
+    };
+    hold.onclick = () => {
+      if (!input.value.trim()) return void this.say(`Type the ${label.toLowerCase()} first.`);
+      setSourceKey(s.id, input.value);
+      input.value = '';
+      show();
+      this.say(`${s.name}'s ${label.toLowerCase()} is held until this page reloads.`, 'good');
+    };
+    remove.onclick = () => {
+      setSourceKey(s.id, '');
+      show();
+      this.say(`${s.name}'s ${label.toLowerCase()} is forgotten.`);
+    };
+    show();
+    return el(
+      'div',
+      { class: 'fields key-row' },
+      el('label', { class: 'field' }, required ? label : `${label} (optional)`, input),
+      hold,
+      remove,
+      status,
+      el('p', {
+        class: 'hint',
+        text:
+          'Held in memory for this page only and sent only to this source. It is never stored, ' +
+          'because other apps share this site. Use a read-only key with low limits.',
+      })
+    );
   }
 
   private renderLog(): void {
