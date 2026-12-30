@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "41a27895718b7a7a0008511e91c00629de8e65245b85e2c31c94a63c5901b5cd",
+  "rootSha256": "5f635fe9534946b7bfb73af32950c4039ca4c8de84762d8c5aef5f00aafef44e",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -159,6 +159,16 @@
       "sha256": "cadfe23e4f6a5b6b2567276e467b83e4fb9ad942997f92300b6ad0ab02d17f6b"
     },
     {
+      "path": "tests/e2e/data-keys.spec.ts",
+      "zone": "tests",
+      "sha256": "082458b4bf509e2ba728e32087839d22832a5796647bfe399543ac029758fd52"
+    },
+    {
+      "path": "tests/e2e/data-rollup.spec.ts",
+      "zone": "tests",
+      "sha256": "622e69a50df0577498b8322654608856cd3fd2b3f2ad50d837c441481c5c5a98"
+    },
+    {
       "path": "tests/e2e/data-sources-keyless.spec.ts",
       "zone": "tests",
       "sha256": "bd216e8e70509a4c5d3e1cd21315fdd6a8088218708a6d88992571874f15d878"
@@ -187,6 +197,11 @@
       "path": "tests/e2e/devices.spec.ts",
       "zone": "tests",
       "sha256": "652817cedf216a6588366e678101647cd51060116a94f2aa5acccd0a33608c06"
+    },
+    {
+      "path": "tests/e2e/digitise.spec.ts",
+      "zone": "tests",
+      "sha256": "5b3d8d3f4309acc37ee4888b17a85df83a7c7da9a73833360879bcba977c0bc2"
     },
     {
       "path": "tests/e2e/emergy.spec.ts",
@@ -744,9 +759,19 @@
       "sha256": "4d6c06b94e39d9fbc0338102a9bb485d16d0cd52b5f6cdc7cf002460c7e59546"
     },
     {
+      "path": "tests/unit/data-keys.test.ts",
+      "zone": "tests",
+      "sha256": "5e5d448e5b2893f0bf607cb86d318835c08bfd0c932ef65c6b31bf8f7c91e27a"
+    },
+    {
       "path": "tests/unit/data-near.test.ts",
       "zone": "tests",
       "sha256": "c3c49dd96023a2ea2d1f83ff5ca4be0cbf2e2b0e237a770f2b0d0a608a790a20"
+    },
+    {
+      "path": "tests/unit/data-rollup.test.ts",
+      "zone": "tests",
+      "sha256": "0bd470f35e5f57de404a51efd6dcfb1b41d9320eb36be6dfbfeeca076daa19b4"
     },
     {
       "path": "tests/unit/data-sources-keyless.test.ts",
@@ -787,6 +812,11 @@
       "path": "tests/unit/diff.test.ts",
       "zone": "tests",
       "sha256": "5142f4d9e900c9e1b12c181be6530461f350f6d1f02c7b68edc70207cd665886"
+    },
+    {
+      "path": "tests/unit/digitise.test.ts",
+      "zone": "tests",
+      "sha256": "3b65d2611d52b2883ec1bf2d9680c87f922499a559648f12bc80c170cecf22c1"
     },
     {
       "path": "tests/unit/document-runs.test.ts",
@@ -1059,6 +1089,11 @@
       "sha256": "40a75b466aa4aeb6080e0e1f5d2cf944590d0d3f4df51ecbdceabb7f4559e370"
     },
     {
+      "path": "tests/unit/straighten.test.ts",
+      "zone": "tests",
+      "sha256": "7e101f33c667d742fa11cc64ff3b8cf7e3190a8bca598da2bf5b5ef8e4989eba"
+    },
+    {
       "path": "tests/unit/symbols.test.ts",
       "zone": "tests",
       "sha256": "ad22e5ae53ce070ddc7a5436b9e70f194d935d9b52feacbf1c92c22da05ade9b"
@@ -1121,7 +1156,7 @@
     {
       "path": "vendor/gssk/GSSK_PIN.json",
       "zone": "harness",
-      "sha256": "6a59583d31014bbaa717a8abcc325770725a381992bc9573c59d48beb3bb2f37"
+      "sha256": "c9adc061766ca183c8dd5a1d1ef45fb7e08e68296552516a8f99e37c5432880f"
     },
     {
       "path": "vite.config.ts",
