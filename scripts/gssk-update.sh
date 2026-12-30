@@ -6,7 +6,7 @@
 #   npm run gssk:verify && npm test
 set -eu
 
-REPO="${GSSK_REPO:-https://github.com/energese-project/GSSK-Giannantoni}"
+REPO="${GSSK_REPO:-https://github.com/energese-studio/GSSK-Giannantoni}"
 REF="${1:?usage: npm run gssk:update -- <dist-commit-sha>}"
 DEST="vendor/gssk"
 TMP="$(mktemp -d)"

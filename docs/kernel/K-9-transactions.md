@@ -1,6 +1,6 @@
 # K-9 — Transactions: priced counter-flows in the GSSK kernel
 
-**For**: the GSSK kernel (`energese-project/GSSK-Giannantoni`), to be implemented by a kernel
+**For**: the GSSK kernel (`energese-studio/GSSK-Giannantoni`), to be implemented by a kernel
 agent. **From**: GSSK Studio (SPEC §5.6, §17 K-9 and K-10). **Against**: pinned GSSK 5.3.0
 (`dist` @ 3043a57c). **Status**: requested.
 
