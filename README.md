@@ -6,7 +6,7 @@ switches and flows; the diagram is the model, and the pinned GSSK WebAssembly ke
 it.
 
 GSSK Studio is the professional successor to
-[gssk-dia](https://github.com/energese-project/gssk-dia), built to the standard of
+[gssk-dia](https://github.com/energese-studio/gssk-dia), built to the standard of
 [budget-app](https://github.com/sholtomaud/budget-app).
 
 - **Every Odum symbol is a native kernel type.** A producer runs as the kernel's producer
@@ -41,4 +41,4 @@ npm run e2e          # Playwright against the production build
 ## Licence
 
 MIT. The GSSK kernel in `vendor/gssk/` is vendored from
-[energese-project/GSSK-Giannantoni](https://github.com/energese-project/GSSK-Giannantoni).
+[energese-studio/GSSK-Giannantoni](https://github.com/energese-studio/GSSK-Giannantoni).

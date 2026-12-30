@@ -6,7 +6,7 @@
 
 gssk-dia depends on `github:sholtomaud/GSSK#dist`, resolved at install time: the kernel a visitor
 runs is whatever the branch held when CI last built. budget-app vendors
-`energese-project/GSSK-Giannantoni@dist` 5.3.0 at a fixed commit with SHA-256s in
+`energese-studio/GSSK-Giannantoni@dist` 5.3.0 at a fixed commit with SHA-256s in
 `GSSK_PIN.json`, and its worker refuses a kernel whose hash does not match.
 
 ## Decision

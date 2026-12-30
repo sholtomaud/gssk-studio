@@ -5,7 +5,7 @@ in Howard T. Odum's Energy Systems Language. A model is drawn as sources, storag
 consumers, work gates and flows; the diagram **is** the model; and the pinned GSSK WebAssembly
 kernel integrates it in the browser.
 
-It is the professional successor to [gssk-dia](https://github.com/energese-project/gssk-dia), and
+It is the professional successor to [gssk-dia](https://github.com/energese-studio/gssk-dia), and
 it is built to the same standard as [budget-app](https://github.com/sholtomaud/budget-app): a
 written specification with requirement IDs, architecture decisions as ADRs, no third-party runtime
 code, a SHA-256-pinned kernel, and CI that tests the build that ships.
@@ -1513,7 +1513,7 @@ and builds or changes the model with the person.
   pinned by commit and SHA-256 and loaded on demand (ADR 0035). Nothing else at runtime
   (ADR 0001).
 - **NFR-KER-001** GSSK is vendored in `vendor/gssk/` from
-  `energese-project/GSSK-Giannantoni@dist`, pinned by commit and SHA-256 in `GSSK_PIN.json` (the
+  `energese-studio/GSSK-Giannantoni@dist`, pinned by commit and SHA-256 in `GSSK_PIN.json` (the
   same pin as budget-app, ADR 0002). The worker hashes the wasm before instantiating it and refuses
   a mismatch. Never edit `vendor/gssk/`; upgrade with `npm run gssk:update -- <dist-commit>` in its
   own PR.

@@ -351,3 +351,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Re-seal the paper template (#98) on top of #159: its new unit and e2e tests, and the cistern paper in tests/kernel/papers.test.ts built from the template
 - **Previous Attestation:** `ce9ee521f796764c7123c4560f8e19d6c175192a141b33d97e80aa0fc45d0710`
 - **Attestation SHA-256:** `4d6d4612fc60abc19f05461e4e180bdfec0961b524bf82e1fbedae4c592e615a`
+
+## 2026-12-30T22:55:22Z — `9847865` (PASS)
+
+- **Commit:** `9847865`
+- **Timestamp:** `2026-12-30T22:55:22Z`
+- **Proof Lock Root SHA-256:** `5f635fe9534946b7bfb73af32950c4039ca4c8de84762d8c5aef5f00aafef44e`
+- **Verdict:** `PASS`
+- **Summary:** Re-seal the kernel pin after the GitHub organisation was renamed to energese-studio: only the repo address in GSSK_PIN.json changes
+- **Previous Attestation:** `4d6d4612fc60abc19f05461e4e180bdfec0961b524bf82e1fbedae4c592e615a`
+- **Attestation SHA-256:** `81c1de3cc539d79f0c5384b7df784b63e468e40b3882d9100ba7360aebc643d9`
