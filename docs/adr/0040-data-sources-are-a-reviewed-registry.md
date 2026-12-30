@@ -154,6 +154,19 @@ data server takes an optional bearer token, which is also what the e2e test uses
 to the local server's origin and not to another source's, and found in no storage. No shipped
 public source needs a key yet.
 
+### Building a model from data (issue #56)
+
+`build_from_data` is one tool call, not a run of add_symbol and bind calls, so the plan is
+judged whole: it is built on a copy of the draft, every binding is checked and its series found
+at its site before the first fetch, and a refusal anywhere leaves the draft as it was. The
+turn's card is the plan the person approves; the requests are approved at the data gate as for
+any other ("Send without asking" covers the rest of the plan's requests to that source). Groups
+are made deepest first, so an outer group takes its inner ones whole through the same
+`groupNodes` the canvas uses. A cap (12 bindings, 40 symbols) keeps one plan's requests and its
+card readable. Not yet: related sites as the source gives them (upstream and downstream), since
+the adapters do not report them, so `describe_site` gives distance among the sites already
+searched and no period of record; and the plan is not offered as an Energese script.
+
 ## Consequences
 
 - The CSP grows with each source, and `tests/e2e/privacy.spec.ts` lists it exactly, so each

@@ -67,11 +67,16 @@ interface DataDeps {
 
 export interface DataAccess extends DataDeps {
   /** What the sources have said so far, so a name is the source's and nothing is asked twice. */
-  known: { siteNames: Map<string, string>; variables: Map<string, Variable[]> };
+  known: {
+    siteNames: Map<string, string>;
+    variables: Map<string, Variable[]>;
+    /** Each site a search returned, by source and id, for describe_site (issue #56). */
+    sites: Map<string, Site>;
+  };
 }
 
 export function dataAccess(deps: DataDeps): DataAccess {
-  return { ...deps, known: { siteNames: new Map(), variables: new Map() } };
+  return { ...deps, known: { siteNames: new Map(), variables: new Map(), sites: new Map() } };
 }
 
 const SOURCE = oneOf(
@@ -145,16 +150,16 @@ export interface DataOutcome {
 }
 
 const MAX_SITES = 20;
-const day = (t: number) => new Date(t).toISOString().slice(0, 10);
-const siteKey = (source: string, site: string) => `${source}\n${site}`;
+export const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+export const siteKey = (source: string, site: string) => `${source}\n${site}`;
 /** Text from a source, kept short: it is outside content going back to the model. */
-const clip = (text: string) => (text.length > 120 ? `${text.slice(0, 119)}…` : text);
+export const clip = (text: string) => (text.length > 120 ? `${text.slice(0, 119)}…` : text);
 
 /** The person's “no”, which is not to be asked again; any other failure is itself. */
-class Declined extends Error {}
+export class Declined extends Error {}
 
 /** A request's answer, or a refusal the assistant can act on. */
-async function request<T>(source: SourceDescriptor, work: () => Promise<T>): Promise<T> {
+export async function request<T>(source: SourceDescriptor, work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (err) {
@@ -166,7 +171,7 @@ async function request<T>(source: SourceDescriptor, work: () => Promise<T>): Pro
   }
 }
 
-function sourceOn(data: DataAccess, id: string | undefined): SourceDescriptor {
+export function sourceOn(data: DataAccess, id: string | undefined): SourceDescriptor {
   const source = id ? sourceById(id) : undefined;
   if (!source)
     refuse(
@@ -179,7 +184,7 @@ function sourceOn(data: DataAccess, id: string | undefined): SourceDescriptor {
   return source;
 }
 
-async function variablesAt(
+export async function variablesAt(
   data: DataAccess,
   source: SourceDescriptor,
   site: string
@@ -222,7 +227,7 @@ function range(values: readonly number[]) {
 }
 
 /** What a tool says of a series: its range, count, units and hash, never its values. */
-function summary(m: StudioModel, b: DataBinding, series: Series): Record<string, unknown> {
+export function summary(m: StudioModel, b: DataBinding, series: Series): Record<string, unknown> {
   const used = seriesInModelTime(m, b, series);
   return {
     binding: b.id,
@@ -245,7 +250,7 @@ function summary(m: StudioModel, b: DataBinding, series: Series): Record<string,
   };
 }
 
-const requestOf = (b: DataBinding): SeriesRequest => ({
+export const requestOf = (b: DataBinding): SeriesRequest => ({
   site: b.site,
   variable: b.variable,
   from: b.from,
@@ -264,7 +269,7 @@ const ROLE_WORDS: Record<BindingRole, string> = {
   initial: 'its initial value',
 };
 
-function dateOf(a: Args, key: string): number {
+export function dateOf(a: Args, key: string): number {
   const text = s(a, key) ?? '';
   const t = /^\d{4}-\d\d-\d\d$/.test(text) ? Date.parse(`${text}T00:00:00Z`) : Number.NaN;
   // Date.parse may roll 31 February over into March.
@@ -350,7 +355,10 @@ async function search(data: DataAccess, a: Args): Promise<Record<string, unknown
   const found = await request(source, () =>
     data.search(source, here ? placeQuery({ ...here, km }) : words)
   );
-  for (const x of found) data.known.siteNames.set(siteKey(source.id, x.id), x.name);
+  for (const x of found) {
+    data.known.siteNames.set(siteKey(source.id, x.id), x.name);
+    data.known.sites.set(siteKey(source.id, x.id), x);
+  }
   // A place search takes no words, so they are matched here, on names and what is measured.
   const has = (x: Site) =>
     [x.name, ...(x.offers ?? [])].join(' ').toLowerCase().includes(words.toLowerCase());
