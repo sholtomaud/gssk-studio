@@ -1435,6 +1435,18 @@ and builds or changes the model with the person.
     the assistant's own number, so it needs a reason, and the card, the value's mark and the
     manifest show it (NFR-HON-002). Results are summaries (range, count, units, SHA-256), never
     whole series. The binding arrives on the turn's card, like any edit.
+
+  - **Building from data** (`src/assistant/build-tools.ts`, issue #56), also chat only:
+    **describe_site** surveys a site (its series, its location, and the other sites this turn's
+    searches returned, nearest first, in km); **build_from_data** takes one plan (groups nested
+    by parent and packed or not, symbols in them, flows, bindings to one source's series,
+    `flow:<id>` observations included, and roll-ups of bound observations to a group) and builds
+    it as one card step, so Apply and Undo take it whole. The plan's ids are the assistant's; the
+    result maps them to the model's. Every binding is checked, and its series found at its site,
+    before any series is fetched; each request is approved through the data gate, and nothing is
+    built if any part is refused. Bound values are data; every other number in the plan is marked
+    as the assistant's assumption with its reason. A plan binds at most 12 series and adds at
+    most 40 symbols. The layout is tidied, and the result carries the checks.
 - **Live preview**: while a turn runs, the canvas draws its draft after each edit, so symbols and
   flows appear, change and go as the assistant works. What the draft adds or changes is outlined
   in the accent colour, and a banner says it is a proposal. The preview is read-only (the view

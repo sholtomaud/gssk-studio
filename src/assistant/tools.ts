@@ -91,6 +91,7 @@ import { hasErrors, validate } from '../model/validate.ts';
 import { rateUnit } from '../model/unit-checks.ts';
 import { TIME_UNITS } from '../model/units.ts';
 import { layoutIssues, placeAdded, placeBeside, tidyLayout } from '../diagram/layout.ts';
+import { BUILD_TOOLS, runBuildTool } from './build-tools.ts';
 import { DATA_TOOLS, describeBindings, runDataTool, type DataAccess } from './data-tools.ts';
 import {
   n,
@@ -642,7 +643,12 @@ export const ACCEPTANCE_TOOLS: readonly ToolSpec[] = [
  * only: a bound observation is what a fit is judged against, so the iterate
  * loop may not change one (ADR 0044).
  */
-export const CHAT_TOOLS: readonly ToolSpec[] = [...TOOLS, ...DATA_TOOLS, ...ACCEPTANCE_TOOLS];
+export const CHAT_TOOLS: readonly ToolSpec[] = [
+  ...TOOLS,
+  ...DATA_TOOLS,
+  ...BUILD_TOOLS,
+  ...ACCEPTANCE_TOOLS,
+];
 
 // ---- running a tool ----------------------------------------------------------
 
@@ -1702,6 +1708,16 @@ async function dispatch(ctx: ToolContext, name: string, a: Args): Promise<unknow
       if (!out.edit) return out.result;
       // Data keeps its own marks (`by: "data"`): nothing here is the assistant's assumption.
       commit(out.edit.model, out.edit.step);
+      return { ...out.result, checks: checksOf(ctx.draft) };
+    }
+
+    case 'describe_site':
+    case 'build_from_data': {
+      const out = await runBuildTool(ctx, name, a);
+      if (!out.edit) return out.result;
+      // The build marks the plan's own numbers as the assistant's; data keeps its marks.
+      ctx.draft = out.edit.model;
+      ctx.steps.push(out.edit.step);
       return { ...out.result, checks: checksOf(ctx.draft) };
     }
 
