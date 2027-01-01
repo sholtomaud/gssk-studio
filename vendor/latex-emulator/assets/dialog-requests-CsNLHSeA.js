@@ -1,0 +1,1 @@
+var e=new EventTarget,t=t=>void e.dispatchEvent(new Event(t)),n=(t,n)=>e.addEventListener(t,n);export{t as n,n as t};

@@ -11,7 +11,7 @@ const DIR = 'vendor/latex-emulator';
 const pin = {
   repo: process.env.REPO ?? 'https://github.com/sholtomaud/latex-emulator',
   commit: process.env.COMMIT ?? '',
-  build: 'npm run build:embed',
+  build: 'npm run build:hosted',
   sha256: hashTree(DIR),
 };
 if (!/^[0-9a-f]{40}$/.test(pin.commit)) throw new Error('COMMIT must be a full commit SHA');

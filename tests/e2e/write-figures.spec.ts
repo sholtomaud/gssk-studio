@@ -7,9 +7,13 @@ import { openExample, run } from './helpers.ts';
  */
 const LOADED = { timeout: 30_000 };
 const pane = (page: Page) => page.locator('write-pane');
-const editor = (page: Page) => pane(page).locator('latex-source-editor .monaco-editor');
+const editor = (page: Page) =>
+  page.frameLocator('write-pane iframe').locator('latex-editor .monaco-editor');
 const figures = (page: Page) =>
-  page.frameLocator('write-pane latex-document iframe').locator('.float.figure img.graphic');
+  page
+    .frameLocator('write-pane iframe')
+    .frameLocator('latex-preview iframe')
+    .locator('.float.figure img.graphic');
 const binding = (page: Page) => pane(page).locator('.bindings li');
 
 async function openWrite(page: Page): Promise<void> {
@@ -17,13 +21,13 @@ async function openWrite(page: Page): Promise<void> {
   await expect(editor(page)).toBeVisible(LOADED);
 }
 
-/** The diagram the preview is given (the CSP keeps the test from fetching its blob: URL). */
+/** The diagram the app is given (the CSP keeps the test from fetching its blob: URL). */
 const svgOf = (page: Page) =>
-  pane(page)
-    .locator('latex-document')
-    .evaluate((d) =>
-      (d as unknown as { images: Record<string, Blob> }).images['figures/diagram.svg']!.text()
-    );
+  pane(page).evaluate((p) =>
+    (p as unknown as { shownFigures: { images: Record<string, Blob> } }).shownFigures.images[
+      'figures/diagram.svg'
+    ]!.text()
+  );
 
 test('Insert diagram puts the model’s diagram in the paper, kept up to date and in light colours', async ({
   page,
@@ -78,6 +82,9 @@ test('typing \\includegraphics{ offers the diagram and the run’s chart, and ch
   await expect(binding(page)).toHaveAttribute('data-state', 'current', LOADED);
   await expect(binding(page)).toContainText('Figure');
   await expect(
-    page.frameLocator('write-pane latex-document iframe').locator('img.graphic')
+    page
+      .frameLocator('write-pane iframe')
+      .frameLocator('latex-preview iframe')
+      .locator('img.graphic')
   ).toBeVisible(LOADED);
 });

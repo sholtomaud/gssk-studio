@@ -1,10 +1,10 @@
 /**
- * <write-pane>: the model's paper (issue #96, ADR 0035). latex-emulator's
- * <latex-source-editor> and <latex-document>, pinned in vendor/latex-emulator,
- * side by side: the editor's text is the model's `_document`, and the
- * preview is the printable page that Download PDF prints. Edits go out as
- * `diagram-edit` events, so the studio keeps them, saves them and undoes
- * them; the pane never owns the model.
+ * <write-pane>: the model's paper (issue #96, ADR 0035, ADR 0055). All of
+ * latex-emulator, pinned in vendor/latex-emulator, in an iframe of this
+ * origin. The studio holds the paper: it gives the app the model's
+ * `_document`, and the app, which stores nothing, tells it of every change.
+ * Edits go out as `diagram-edit` events, so the studio keeps them, saves
+ * them and undoes them; the pane never owns the model.
  *
  * Figures and tables come from the studio's current run (issue #97): a
  * levels figure (its SVG kept with the paper)
@@ -20,7 +20,14 @@ import { BaseComponent, define } from '../../core/base-component.ts';
 import { downloadBlob, el, toast } from '../../ui.ts';
 import { fitTableCsv, runId } from '../../../capsule/capsule.ts';
 import { levelsChartSvg } from '../../../capsule/figure.ts';
-import { documentOf, setDocument, withTex } from '../../../model/document.ts';
+import {
+  documentOf,
+  paperImages,
+  sameRecord,
+  setDocument,
+  withRecord,
+  withTex,
+} from '../../../model/document.ts';
 import {
   bindCited,
   bindings,
@@ -44,9 +51,10 @@ import type { RunResult } from '../../../sim/run.ts';
 import { svgToPng } from '../../diagram-export.ts';
 import pin from '../../../../vendor/latex-emulator/EMULATOR_PIN.json' with { type: 'json' };
 import type {
-  LatexDocumentElement,
-  LatexSourceEditorElement,
-} from '../../../../vendor/latex-emulator/latex-emulator.d.ts';
+  LatexApp,
+  LatexHostFigures,
+  LatexPaperDetail,
+} from '../../../../vendor/latex-emulator/latex-emulator-client.d.ts';
 import type { EditDetail } from '../diagram-canvas/diagram-canvas.ts';
 import style from './write-pane.css?raw';
 
@@ -65,11 +73,21 @@ interface RunSource {
   kernelSha256: string;
 }
 
-/** Put a block before `\end{document}`, or at the end when there is none. */
-function insertBeforeEnd(tex: string, block: string): string {
-  const at = tex.lastIndexOf('\\end{document}');
-  return at < 0 ? `${tex}\n${block}` : `${tex.slice(0, at)}${block}\n${tex.slice(at)}`;
-}
+type Connect = (iframe: HTMLIFrameElement, origin: string) => Promise<LatexApp>;
+
+/** Names the few preferences the app keeps in this origin's storage (NFR-SEC-003). */
+const HOSTED_AS = 'gssk-studio-write';
+
+const toBase64 = async (b: Blob) => {
+  const bytes = new Uint8Array(await b.arrayBuffer());
+  // In parts: a call takes only so many arguments.
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(text);
+};
+
+const fromBase64 = (data: string) => Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
 
 /** Whether anything the diagram shows differs; an edit of the paper alone changes none of it. */
 function diagramChanged(a: StudioModel | null, b: StudioModel | null): boolean {
@@ -81,20 +99,23 @@ function diagramChanged(a: StudioModel | null, b: StudioModel | null): boolean {
 }
 
 let loading: Promise<void> | null = null;
+let connect: Connect;
 
-/** Load latex-emulator's components and editor styles, once. */
+/** Load latex-emulator's client, once. Its app loads in the pane's iframe. */
 export function loadEmulator(): Promise<void> {
   loading ??= (async () => {
+    const client = `${EMULATOR}latex-emulator-client.js`;
     if (!document.querySelector('link[data-latex-emulator]')) {
       const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = `${EMULATOR}monaco.css`;
+      link.rel = 'modulepreload';
+      link.href = client;
       // The commit also makes this chunk's name, and so the service worker's
       // version, change with the pin: it caches the emulator until then.
       link.dataset.latexEmulator = pin.commit;
       document.head.append(link);
     }
-    await import(/* @vite-ignore */ `${EMULATOR}latex-emulator.js`);
+    const loaded = (await import(/* @vite-ignore */ client)) as { connectApp: Connect };
+    connect = loaded.connectApp;
   })().catch((err: unknown) => {
     loading = null;
     throw err;
@@ -104,12 +125,18 @@ export function loadEmulator(): Promise<void> {
 
 export class WritePane extends BaseComponent {
   private _model: StudioModel | null = null;
-  /** The text the model holds, as last shown or saved; anything else is an unsaved edit. */
-  private held = '';
+  /** The paper as the app has it: as last given to it, or told by it. Null before the first. */
+  private held: ModelDocument | null = null;
   private pending = '';
   private timer = 0;
-  private editor: LatexSourceEditorElement | null = null;
-  private doc: LatexDocumentElement | null = null;
+  private frame: HTMLIFrameElement | null = null;
+  /** The app, once it has answered. */
+  private app: LatexApp | null = null;
+  /** Counts inserts, so that each starts an undo step of its own. */
+  private step = 0;
+  /** Images the app or the model already has as base64, by SHA-256. */
+  private encoded = new Map<string, string>();
+  private told = 0;
   private stateEl!: HTMLElement;
   private bindingsEl!: HTMLElement;
   private diagramBtn!: HTMLButtonElement;
@@ -122,15 +149,13 @@ export class WritePane extends BaseComponent {
   private source: RunSource | null = null;
   private modelHash = '';
   private hashToken = 0;
-  /** Whether the person has put the cursor in the editor: inserts go there, else before \end{document}. */
-  private focused = false;
   /** Draws the model's diagram as SVG; null when it cannot now. Set by the studio. */
   drawDiagram: (() => string | null) | null = null;
   private diagram: string | null = null;
   private diagramOf: StudioModel | null = null;
   /** Each SVG as the one Blob the preview is given for it, so an unchanged figure is not redrawn. */
   private blobs = new Map<string, Blob>();
-  private shownImages: Record<string, Blob> = {};
+  private shownFigures: LatexHostFigures | null = null;
 
   constructor() {
     super('', style);
@@ -143,7 +168,7 @@ export class WritePane extends BaseComponent {
   set model(m: StudioModel | null) {
     if (m === this._model) return;
     this._model = m;
-    if (this.editor) this.sync();
+    if (this.frame) this.sync();
     if (this.checkVisibility() && diagramChanged(this.diagramOf, m)) this.refreshDiagram();
     void this.rehash();
   }
@@ -156,15 +181,8 @@ export class WritePane extends BaseComponent {
   }
 
   override init(): void {
-    if (this.editor) return;
+    if (this.frame) return;
     this.stateEl = el('span', { class: 'state', role: 'status' });
-    const download = el('button', {
-      type: 'button',
-      class: 'primary',
-      text: 'Download PDF',
-      title: 'Print the paper, as the preview shows it (choose Save as PDF)',
-    });
-    download.onclick = () => void this.print();
     this.diagramBtn = el('button', {
       type: 'button',
       text: 'Insert diagram',
@@ -174,7 +192,8 @@ export class WritePane extends BaseComponent {
     const project = el('button', {
       type: 'button',
       text: 'Download project (.zip)',
-      title: 'The paper as a folder pdflatex compiles: main.tex, .bib files and figures',
+      title:
+        'The paper as a folder pdflatex compiles: main.tex, .bib files, figures and the runs they come from',
     });
     project.onclick = () => void this.downloadProject();
     this.figureBtn = el('button', {
@@ -207,18 +226,9 @@ export class WritePane extends BaseComponent {
     this.tableBtn.onclick = () => void this.insertTable();
     this.updateBtn.onclick = () => this.updateFigures();
     this.bindingsEl = el('ul', { class: 'bindings', 'aria-label': 'Bound to runs', hidden: '' });
-    this.editor = document.createElement('latex-source-editor');
-    this.doc = document.createElement('latex-document');
-    this.editor.setAttribute('aria-label', 'The paper’s LaTeX');
-    this.editor.addEventListener('focusin', () => (this.focused = true));
-    this.editor.addEventListener('latex-change', (e) => this.edited(e.detail));
-    this.doc.addEventListener('latex-rendered', (e) => {
-      const d = e.detail;
-      if (this.editor)
-        this.editor.renderDiagnostics = { source: d.source, diagnostics: d.renderDiagnostics };
-    });
-    this.doc.addEventListener('latex-figure-open', (e) => {
-      if (e.detail.name === `${DIAGRAM_PATH}.svg`) this.dispatchEvent(new Event('open-diagram'));
+    this.frame = el('iframe', {
+      title: 'Paper',
+      src: `${EMULATOR}index.html?hosted=${HOSTED_AS}`,
     });
     this.setContent(
       el(
@@ -231,13 +241,49 @@ export class WritePane extends BaseComponent {
         this.figureBtn,
         this.tableBtn,
         this.updateBtn,
-        project,
-        download
+        project
       ),
       this.bindingsEl,
-      el('div', { class: 'split' }, this.editor, this.doc)
+      this.frame
     );
+    this.stateEl.textContent = 'Opening the paper…';
+    this.showBindings();
+    void this.start(this.frame);
+  }
+
+  /** Give the paper to the app once it has loaded, and hear of changes. */
+  private async start(frame: HTMLIFrameElement): Promise<void> {
+    let app: LatexApp;
+    try {
+      app = await connect(frame, location.origin);
+    } catch (err) {
+      this.stateEl.textContent = 'The editor did not open. Reload the page to try again.';
+      toast(`The editor did not open: ${err instanceof Error ? err.message : String(err)}`);
+      return;
+    }
+    const on = <T>(type: string, heard: (detail: T) => void) =>
+      app.addEventListener(type, (e) => heard((e as CustomEvent<T>).detail));
+    on<string>('latex-change', (tex) => this.edited(tex));
+    on<LatexPaperDetail>('latex-paper', (d) => void this.recorded(d));
+    on<{ name: string }>('latex-figure-open', ({ name }) => {
+      if (name === `${DIAGRAM_PATH}.svg`) this.dispatchEvent(new Event('open-diagram'));
+    });
+    // The iframe loaded again, and has nothing: what it had told us is in the model.
+    app.addEventListener('latex-reloaded', () => {
+      this.flush();
+      this.held = null;
+      this.shownFigures = null;
+      this.sync();
+    });
+    this.app = app;
     this.sync();
+  }
+
+  /** A call to the app: what goes wrong is said, as nothing waits for the answer. */
+  private tell(done: Promise<unknown>): void {
+    done.catch((err: unknown) =>
+      toast(`The paper: ${err instanceof Error ? err.message : String(err)}`)
+    );
   }
 
   override destroy(): void {
@@ -252,33 +298,89 @@ export class WritePane extends BaseComponent {
     this.commit(this.pending);
   }
 
-  /** Show the model's document, unless it is the text already shown. */
+  /** Show the model's paper, unless it is what the app already has. */
   private sync(): void {
     const m = this._model;
-    if (!m || !this.editor || !this.doc) return;
+    if (!m || !this.app) return;
     const d = documentOf(m);
     this.stateEl.textContent = m._document
       ? 'Saved with the model'
       : 'A starter paper: saved with the model once you edit it';
-    this.doc.bibFiles = d.bib ?? {};
-    this.showBindings();
-    if (d.tex === this.held) return;
+    const had = this.held;
+    if (had && d.tex === had.tex && sameRecord(d, had)) {
+      this.showBindings();
+      return;
+    }
     // Undo, redo or another change of the document: it replaces an unsaved edit.
     clearTimeout(this.timer);
     this.timer = 0;
-    this.held = d.tex;
-    this.editor.value = d.tex;
-    this.doc.source = d.tex;
+    this.held = d;
+    if (had && sameRecord(d, had)) this.tell(this.app.setSource(d.tex));
+    else this.open(this.app, m, d);
+    this.showBindings();
+  }
+
+  private open(app: LatexApp, m: StudioModel, d: ModelDocument): void {
+    // Whatever the app is still telling us is of the paper it had.
+    this.told++;
+    for (const [sha, data] of Object.entries(d.images ?? {})) this.encoded.set(sha, data);
+    this.tell(
+      app.open({
+        id: 'paper',
+        name: m.metadata.name || 'Untitled model',
+        source: d.tex,
+        bibFiles: d.bib ?? {},
+        workspace: d.workspace ?? null,
+        images: Object.fromEntries(
+          Object.entries(d.images ?? {}).flatMap(([sha, data]) => {
+            try {
+              return [[sha, new Blob([fromBase64(data)])]];
+            } catch {
+              return []; // Not base64: the app shows the image as missing.
+            }
+          })
+        ),
+      })
+    );
   }
 
   private edited(tex: string): void {
-    if (this.doc) this.doc.source = tex;
     this.pending = tex;
     clearTimeout(this.timer);
     this.timer = window.setTimeout(() => {
       this.timer = 0;
       this.commit(tex);
     }, COMMIT_DELAY_MS);
+  }
+
+  /** What goes with the text changed: references, comments, versions, images. */
+  private async recorded({ bibFiles, workspace, images }: LatexPaperDetail): Promise<void> {
+    const token = ++this.told;
+    const entries = await Promise.all(
+      Object.entries(images).map(async ([sha, blob]) => {
+        const data = this.encoded.get(sha) ?? (await toBase64(blob));
+        this.encoded.set(sha, data);
+        return [sha, data] as const;
+      })
+    );
+    // Another came meanwhile: it says all that this one does.
+    if (token !== this.told) return;
+    this.flush();
+    const m = this._model;
+    if (!m) return;
+    const next = withRecord(m, {
+      bib: bibFiles,
+      ...(workspace === null ? {} : { workspace }),
+      images: Object.fromEntries(entries),
+    });
+    if (next === m) return;
+    this.held = documentOf(next);
+    this.dispatchEvent(
+      new CustomEvent<EditDetail>('diagram-edit', {
+        bubbles: true,
+        detail: { model: next, label: 'Comment on the paper', record: true },
+      })
+    );
   }
 
   private commit(tex: string): void {
@@ -290,13 +392,17 @@ export class WritePane extends BaseComponent {
     const doc = documentOf(edited);
     const bound = src ? bindCited(doc, src.id, src.run, src.svg) : doc;
     const next = bound === doc ? edited : setDocument(edited, bound);
-    this.held = tex;
+    this.held = documentOf(next);
     this.dispatchEvent(
       new CustomEvent<EditDetail>('diagram-edit', {
         bubbles: true,
-        detail: { model: next, label: 'Edit the paper', coalesce: 'write-pane' },
+        detail: { model: next, label: 'Edit the paper', coalesce: this.coalesce() },
       })
     );
+  }
+
+  private coalesce(): string {
+    return `write-pane ${this.step}`;
   }
 
   // ---- runs (issue #97) ------------------------------------------------------
@@ -389,9 +495,9 @@ export class WritePane extends BaseComponent {
     this.showBindings();
   }
 
-  /** Give the preview each figure's SVG, and the editor the list to offer. */
+  /** Give the app each figure's SVG, and the list to offer. */
   private showFigures(d: ModelDocument, src: RunSource | null): void {
-    if (!this.doc || !this.editor || !this._model) return;
+    if (!this.app || !this._model) return;
     const svgs: Record<string, string> = {};
     if (this.diagram !== null) svgs[DIAGRAM_PATH] = this.diagram;
     if (src) svgs[figurePath(src.id)] = src.svg;
@@ -404,25 +510,24 @@ export class WritePane extends BaseComponent {
       images[`${path}.svg`] = blob;
     }
     this.blobs = blobs;
+    const figures = offeredFigures(d, src?.id ?? null, this._model.metadata.name);
+    const shown = this.shownFigures;
     const names = Object.keys(images);
-    const shown = this.shownImages;
     if (
-      names.length !== Object.keys(shown).length ||
-      names.some((name) => images[name] !== shown[name])
-    ) {
-      this.shownImages = images;
-      this.doc.images = images;
-    }
-    this.editor.figures = offeredFigures(d, src?.id ?? null, this._model.metadata.name);
+      shown &&
+      names.length === Object.keys(shown.images).length &&
+      names.every((name) => images[name] === shown.images[name]) &&
+      JSON.stringify(figures) === JSON.stringify(shown.figures)
+    )
+      return;
+    this.shownFigures = { figures, images };
+    this.tell(this.app.setFigures(this.shownFigures));
   }
 
-  /** Save the document's runs and text, and show the text, as one edit. */
+  /** Save the document's runs and text as one edit; the app is shown it (sync). */
   private replaceDocument(next: ModelDocument, label: string): void {
     const m = this._model;
-    if (!m || !this.editor || !this.doc) return;
-    this.held = next.tex;
-    this.editor.value = next.tex;
-    this.doc.source = next.tex;
+    if (!m) return;
     this.dispatchEvent(
       new CustomEvent<EditDetail>('diagram-edit', {
         bubbles: true,
@@ -431,47 +536,40 @@ export class WritePane extends BaseComponent {
     );
   }
 
-  private insertBlock(src: RunSource, block: string, svg: boolean, label: string): void {
+  /** Insert at the cursor, or before \end{document} if the editor has not been used. */
+  private insertBlock(block: string, label: string, src?: RunSource, svg = false): void {
     this.flush();
     const m = this._model;
-    if (!m || !this.editor) return;
-    const bound = withRun(documentOf(m), src.id, src.run, svg ? src.svg : undefined);
-    if (!this.focused) {
-      this.replaceDocument({ ...bound, tex: insertBeforeEnd(bound.tex, block) }, label);
-      return;
+    if (!m || !this.app) return;
+    this.step++;
+    // The run first, then the text, as one undo step (one coalesce key).
+    if (src) {
+      const bound = withRun(documentOf(m), src.id, src.run, svg ? src.svg : undefined);
+      this.held = bound;
+      this.dispatchEvent(
+        new CustomEvent<EditDetail>('diagram-edit', {
+          bubbles: true,
+          detail: { model: setDocument(m, bound), label, coalesce: this.coalesce() },
+        })
+      );
     }
-    // At the cursor: the run first, then the text, as one undo step (one coalesce key).
-    this.dispatchEvent(
-      new CustomEvent<EditDetail>('diagram-edit', {
-        bubbles: true,
-        detail: { model: setDocument(m, bound), label, coalesce: 'write-pane' },
-      })
-    );
-    this.editor.insert(block);
+    this.tell(this.app.insert(block));
   }
 
-  /** Insert at the cursor, or before \end{document} if the editor has not been used. */
   private insertDiagram(): void {
-    this.flush();
     const m = this._model;
-    if (!m || !this.editor) return;
-    const block = diagramLatex(m.metadata.name);
-    if (this.focused) this.editor.insert(block);
-    else {
-      const d = documentOf(m);
-      this.replaceDocument({ ...d, tex: insertBeforeEnd(d.tex, block) }, 'Insert the diagram');
-    }
+    if (m) this.insertBlock(diagramLatex(m.metadata.name), 'Insert the diagram');
   }
 
   private insertFigure(): void {
     const src = this.currentSource();
-    if (src) this.insertBlock(src, figureLatex(src.id), true, 'Insert a figure');
+    if (src) this.insertBlock(figureLatex(src.id), 'Insert a figure', src, true);
   }
 
   private async insertTable(): Promise<void> {
     const src = this.currentSource();
     const table = src?.fitCsv ? await fitTableLatex(src.id, src.fitCsv) : null;
-    if (src && table) this.insertBlock(src, table, false, 'Insert a table');
+    if (src && table) this.insertBlock(table, 'Insert a table', src);
   }
 
   /** Replace the starter with the paper template, filled from the current run (issue #98). */
@@ -518,6 +616,8 @@ export class WritePane extends BaseComponent {
       text,
     }));
     const doc = documentOf(m);
+    for (const [file, data] of Object.entries(paperImages(doc)))
+      entries.push({ name: `${name}/${file}`, bytes: fromBase64(data) });
     const svgs = Object.entries(doc.figures ?? {}).map(([id, svg]) => [figurePath(id), svg]);
     // The diagram is drawn, not stored (FR-DOC-007): draw it now if the paper includes it.
     if (doc.tex.includes(`{${DIAGRAM_PATH}}`)) {
@@ -543,15 +643,6 @@ export class WritePane extends BaseComponent {
       `${name}.zip`,
       new Blob([zipFiles(entries) as BlobPart], { type: 'application/zip' })
     );
-  }
-
-  private async print(): Promise<void> {
-    this.flush();
-    try {
-      await this.doc?.print();
-    } catch (err) {
-      toast(`The paper did not print: ${err instanceof Error ? err.message : String(err)}`);
-    }
   }
 }
 

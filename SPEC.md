@@ -803,14 +803,17 @@ boundaries and layout are not in it.
 ### 9.1a Papers: the Write pane (FR-DOC, M11, ADR 0035)
 
 - **FR-DOC-001** The studio's Write view (beside Diagram and Code) holds the model's paper:
-  latex-emulator's editor (Monaco with LaTeX diagnostics and spelling) beside its printable
-  preview. A model without a paper starts from an elsarticle preprint titled after the model,
+  all of latex-emulator (ADR 0055), its editor beside its printable preview, with its comments,
+  versions, references, assistant and downloads. A model without a paper starts from an elsarticle preprint titled after the model,
   with its description as the abstract; it is stored only once edited. The paper is standard
   LaTeX, kept with the model as editor-only `_document` (`.tex` and `.bib` files), so it is
-  saved, undone, backed up and exported with the model and never changes the model hash.
-- **FR-DOC-002** Download PDF prints the preview's pages through the browser, named after the
-  paper's title, with no studio chrome. The emulator loads on demand from this origin (no other
-  request), under the studio's CSP unchanged.
+  saved, undone, backed up and exported with the model and never changes the model hash. So are
+  its comments, versions, tracked changes and images, except that undo leaves them as they are,
+  and a capsule or a review card leaves the comments and versions out. latex-emulator stores none
+  of it. While Write shows, its assistant is the one on the screen, and the studio's is hidden.
+- **FR-DOC-002** Download PDF, in latex-emulator's Download menu, prints the preview's pages through the browser, named after the
+  paper's title, with no studio chrome. The emulator loads on demand from this origin, and
+  opening it makes no other request. It is a page of its own, with its own CSP (ADR 0055).
 - **FR-DOC-003** Figures and tables bound to runs (#97, `src/model/document-runs.ts`). Insert
   levels figure puts a plain `\includegraphics{figures/<run-id>-levels}` in a `figure` float;
   Insert fit table writes the run's fit statistics (the capsule's `tables/<run-id>-fit.csv`) as
@@ -822,7 +825,8 @@ boundaries and layout are not in it.
   run, and a table keeps its numbers until it is inserted again. Inserting needs a run of the
   model as it is.
 - **FR-DOC-004** Download project (.zip) gives the paper as a folder pdflatex compiles:
-  `main.tex`, each `.bib` file, each bound figure as PNG (what `main.tex` includes) and SVG, and
+  `main.tex`, each `.bib` file, each bound figure as PNG (what `main.tex` includes) and SVG, the
+  author's own images, and
   a README naming the runs its figures and tables come from (`src/model/paper-folder.ts`). CI
   builds every example's starter paper, and the cistern paper with its figure and fit table from
   a real run, as such folders and compiles them in real pdflatex (`tests/kernel/papers.test.ts`,
@@ -1509,7 +1513,7 @@ and builds or changes the model with the person.
 
 - TypeScript 7 strict, erasable syntax only, explicit `.ts` imports; Vite 8; Vitest; Playwright.
 - Runtime dependencies: `monaco-editor` and `@tsrs/wasm`, for the code view only, at exact
-  versions and loaded on demand (ADR 0013); latex-emulator's components, for the Write pane,
+  versions and loaded on demand (ADR 0013); latex-emulator, for the Write pane,
   pinned by commit and SHA-256 and loaded on demand (ADR 0035). Nothing else at runtime
   (ADR 0001).
 - **NFR-KER-001** GSSK is vendored in `vendor/gssk/` from
@@ -1545,9 +1549,9 @@ and builds or changes the model with the person.
 - **NFR-PERF-001** First-load JS ≤ 400 kB gzipped, excluding wasm (`npm run bundle-size`).
 - **NFR-PERF-003** The code view's JS ≤ 1,100 kB gzipped, excluding `tsrs.wasm`; loaded on
   demand from `assets/code/`, never precached (ADR 0013).
-- **NFR-PERF-004** The Write pane's JS (latex-emulator with its editor, language worker and
-  dictionaries) ≤ 1,800 kB gzipped; loaded on demand from `assets/write/`, never precached
-  (ADR 0035).
+- **NFR-PERF-004** The Write pane's JS (all of latex-emulator, with its editor, language worker and
+  dictionaries) ≤ 2,200 kB gzipped; loaded on demand from `assets/write/`, never precached
+  (ADR 0035, 0055).
 - **NFR-PERF-002** The studio adds at most 10 % to the kernel's own stepping time for a run
   (sampling, manifest, diagnostics). Measured at M1: a 20-node chain, 100,000 Euler steps, 6.2 s
   in `runModel` against 6.4 s for the bare `GSSK_Step` loop — the cost is the kernel's (K-4).

@@ -5,9 +5,9 @@
  * (workers and lazy screens included), so it over-counts first load and is
  * conservative. NFR-PERF-003: the code view (ADR 0013), loaded on demand
  * from assets/code/, ≤ 1,100 kB of JS gzipped, excluding tsrs.wasm.
- * NFR-PERF-004: the Write pane (ADR 0035), loaded on demand from
- * assets/write/ with latex-emulator's editor, language worker and
- * dictionaries, ≤ 1,800 kB of JS gzipped.
+ * NFR-PERF-004: the Write pane (ADR 0055), loaded on demand from
+ * assets/write/ with all of latex-emulator: its editor, assistant, language
+ * worker and dictionaries, ≤ 2,200 kB of JS gzipped.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -15,7 +15,7 @@ import { gzipSync } from 'node:zlib';
 
 const FIRST_LOAD_LIMIT = 400 * 1024;
 const CODE_VIEW_LIMIT = 1100 * 1024;
-const WRITE_LIMIT = 1800 * 1024;
+const WRITE_LIMIT = 2200 * 1024;
 const dir = process.argv[2] ?? 'dist';
 
 const walk = (d: string): string[] =>

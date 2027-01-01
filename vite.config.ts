@@ -15,8 +15,8 @@ const CODE =
   /monaco-editor|@tsrs|\/src\/code\/|code-view|code-client|\/src\/app\/monaco\.ts|(compiler|script)\.worker/;
 const inCode = (ids: readonly string[]) => ids.some((id) => CODE.test(id));
 /**
- * The Write pane (ADR 0035) loads on demand too: latex-emulator's prebuilt
- * components, pinned in vendor/latex-emulator (scripts/emulator-verify.ts),
+ * The Write pane (ADR 0035, 0055) loads on demand too: latex-emulator's prebuilt
+ * app, pinned in vendor/latex-emulator (scripts/emulator-verify.ts),
  * are served as they are from assets/write/latex-emulator/, and the pane's
  * own chunk sits beside them. Neither the first-load budget nor the
  * precache counts them.
@@ -77,6 +77,7 @@ function csp(): Plugin {
 }
 
 const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.woff2': 'font/woff2',

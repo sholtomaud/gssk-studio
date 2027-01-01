@@ -11,8 +11,12 @@ import { openExample, run } from './helpers.ts';
 const LOADED = { timeout: 30_000 };
 
 const preview = (page: Page) =>
-  page.frameLocator('write-pane latex-document iframe').locator('.latex-page');
-const editor = (page: Page) => page.locator('write-pane latex-source-editor .monaco-editor');
+  page
+    .frameLocator('write-pane iframe')
+    .frameLocator('latex-preview iframe')
+    .locator('.latex-page');
+const editor = (page: Page) =>
+  page.frameLocator('write-pane iframe').locator('latex-editor .monaco-editor');
 
 async function openWrite(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Write', exact: true }).click();
@@ -40,14 +44,10 @@ test('figures and tables come from runs, are marked stale when the model changes
   await pane(page).getByRole('button', { name: 'Insert fit table' }).click();
   await expect(preview(page)).toContainText('RMSE', LOADED);
   const value = () =>
-    page.evaluate(
-      () =>
-        (
-          document.querySelector('write-pane latex-source-editor') as unknown as {
-            value: string;
-          }
-        ).value
+    pane(page).evaluate(
+      (p) => (p as unknown as { model: { _document: { tex: string } } }).model._document.tex
     );
+  await expect.poll(value).toContain('-fit.csv');
   const tex = await value();
   const id = /% gssk run (run-[0-9a-f]{12})/.exec(tex)![1]!;
   expect(tex).toContain(`\\includegraphics[width=\\linewidth]{figures/${id}-levels}`);

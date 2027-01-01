@@ -1,0 +1,1 @@
+var e=class extends HTMLElement{template;constructor(e,t){super();let n=this.tagName.toLowerCase(),r=t.replace(/:host/g,n);this.template=document.createElement(`template`),this.template.innerHTML=`<style>${r}</style>${e}`}#e=!1;connectedCallback(){this.#e||(this.#e=!0,this.appendChild(this.template.content.cloneNode(!0)),this.init())}init(){}};export{e as t};

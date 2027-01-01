@@ -8,9 +8,14 @@ import { openExample } from './helpers.ts';
  */
 const LOADED = { timeout: 30_000 };
 
+const app = (page: Page) => page.frameLocator('write-pane iframe');
 const preview = (page: Page) =>
-  page.frameLocator('write-pane latex-document iframe').locator('.latex-page');
-const editor = (page: Page) => page.locator('write-pane latex-source-editor .monaco-editor');
+  page
+    .frameLocator('write-pane iframe')
+    .frameLocator('latex-preview iframe')
+    .locator('.latex-page');
+const editor = (page: Page) =>
+  page.frameLocator('write-pane iframe').locator('latex-editor .monaco-editor');
 
 async function openWrite(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Write', exact: true }).click();
@@ -72,13 +77,7 @@ test('the paper is kept with the model: edits reach the preview, undo and surviv
   await page.getByRole('button', { name: /^Undo/ }).click();
   await expect(preview(page)).toContainText('Grassland food chain', LOADED);
   await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (document.querySelector('write-pane latex-source-editor') as unknown as { value: string })
-            .value
-      )
-    )
+    .poll(() => editor(page).locator('.view-line').first().textContent())
     .toMatch(/^\\documentclass\[preprint,12pt\]\{elsarticle\}/);
   await page.getByRole('button', { name: /^Redo/ }).click();
   await expect(preview(page)).toContainText('Grass and grazers', LOADED);
@@ -95,14 +94,16 @@ test('Download PDF prints only the paper, named after its title', async ({ page 
   await openWrite(page);
   await setTex(page, PAPER);
   await expect(preview(page)).toContainText('Grass and grazers', LOADED);
-  await page.evaluate(() => {
-    const frame = document.querySelector<HTMLIFrameElement>('write-pane latex-document iframe')!;
-    const w = window as unknown as { printed?: string };
-    frame.contentWindow!.print = () => {
-      w.printed = frame.contentDocument!.title;
-    };
-  });
-  await page.getByRole('button', { name: 'Download PDF' }).click();
+  await app(page)
+    .locator('latex-preview iframe')
+    .evaluate((frame: HTMLIFrameElement) => {
+      const w = window.top as unknown as { printed?: string };
+      frame.contentWindow!.print = () => {
+        w.printed = frame.contentDocument!.title;
+      };
+    });
+  await app(page).getByRole('button', { name: 'Download' }).click();
+  await app(page).getByRole('menuitem', { name: 'Download PDF' }).click();
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { printed?: string }).printed))
     .toBe('Grass and grazers');

@@ -5,6 +5,7 @@
  */
 import { BaseComponent, define } from '../../core/base-component.ts';
 import { PALETTE } from '../../../model/catalogue.ts';
+import { keepRecord } from '../../../model/document.ts';
 import { History } from '../../../model/history.ts';
 import { fileNameFor, serialiseModel } from '../../../model/io.ts';
 import { toEnergese } from '../../../sdk/energese/codegen.ts';
@@ -1141,9 +1142,11 @@ export class StudioPage extends BaseComponent {
         return;
       }
       const wp = document.createElement('write-pane') as WritePane;
-      wp.addEventListener('diagram-edit', (e) =>
-        this.commit((e as CustomEvent<EditDetail>).detail)
-      );
+      wp.addEventListener('diagram-edit', (e) => {
+        this.commit((e as CustomEvent<EditDetail>).detail);
+        // The app's last word can arrive after this page was left: save it now.
+        if (!this.isConnected) void this.flush();
+      });
       wp.drawDiagram = () => this.paperDiagram();
       wp.addEventListener('open-diagram', () => void this.setView('diagram'));
       wp.model = this.model;
@@ -1172,6 +1175,9 @@ export class StudioPage extends BaseComponent {
       b.setAttribute('aria-pressed', String(v === view));
     this.work.classList.toggle('code-mode', view === 'code');
     this.work.classList.toggle('write-mode', view === 'write');
+    // The Write pane has an assistant of its own: one at a time (ADR 0055).
+    this.assistantBtn.hidden = view === 'write';
+    this.paneItems.assistant.hidden = view === 'write';
     if (view === 'write') this.writePane?.refreshDiagram();
   }
 
@@ -1191,8 +1197,10 @@ export class StudioPage extends BaseComponent {
       this.preview = null;
       this.assistant.endPreview();
     }
-    if (!d.coalesce || d.coalesce !== this.lastCoalesce) this.history.push(this.model);
-    this.lastCoalesce = d.coalesce;
+    if (!d.record) {
+      if (!d.coalesce || d.coalesce !== this.lastCoalesce) this.history.push(this.model);
+      this.lastCoalesce = d.coalesce;
+    }
     // A marked input someone else changes is theirs now (NFR-HON-002, ADR 0016).
     this.model =
       d.by === 'assistant' ? d.model : reconcileMarks(this.model, d.model, d.by ?? 'user');
@@ -1322,7 +1330,7 @@ export class StudioPage extends BaseComponent {
     if (!this.model) return;
     const prev = this.history.undo(this.model);
     if (!prev) return;
-    this.model = prev;
+    this.model = keepRecord(this.model, prev);
     this.lastCoalesce = undefined;
     this.update();
     this.scheduleSave();
@@ -1332,7 +1340,7 @@ export class StudioPage extends BaseComponent {
     if (!this.model) return;
     const next = this.history.redo(this.model);
     if (!next) return;
-    this.model = next;
+    this.model = keepRecord(this.model, next);
     this.lastCoalesce = undefined;
     this.update();
     this.scheduleSave();

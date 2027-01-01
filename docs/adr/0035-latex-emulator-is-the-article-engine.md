@@ -1,7 +1,7 @@
 # ADR 0035 — latex-emulator is the article engine, embedded as web components
 
 **Status**: accepted (M11). Deviates from ADR 0001 (no third-party runtime code), as ADR 0013 did.
-Replaces the wasm TeX plan in `docs/architecture.md` §7.
+Decisions 2 and 5 are revised by ADR 0055: Write shows the whole app. Replaces the wasm TeX plan in `docs/architecture.md` §7.
 
 ## Context
 

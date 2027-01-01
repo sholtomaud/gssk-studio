@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "5f635fe9534946b7bfb73af32950c4039ca4c8de84762d8c5aef5f00aafef44e",
+  "rootSha256": "088cb4ee47db0b0b93bd4826075529e5721f1c2497433f6a65b2e9fb67ebb676",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -36,7 +36,7 @@
     {
       "path": "scripts/bundle-size.ts",
       "zone": "harness",
-      "sha256": "c3230b92baf30153b9fc658046b2f2ee8e266c374ab42eba2bd8b9958f66bb1d"
+      "sha256": "8fbc07e91603bd88def5bc831693651291e7932e5905bed1c95ca24e4d51d616"
     },
     {
       "path": "scripts/gssk-verify.ts",
@@ -62,6 +62,11 @@
       "path": "tests/e2e/archive.spec.ts",
       "zone": "tests",
       "sha256": "c04fec817a290242f86c1677b2d8bec599be68ac2b9fee4d5502d2e0facd663a"
+    },
+    {
+      "path": "tests/e2e/assistant-build-from-data.spec.ts",
+      "zone": "tests",
+      "sha256": "56d7ac2b87f7946605e0084fa79a67e72276f990e9e20022d175c8482e89a688"
     },
     {
       "path": "tests/e2e/assistant-data.spec.ts",
@@ -384,29 +389,34 @@
       "sha256": "d5ea1f3897087eaabd0afaa5691c50647a0a052a3253387bbb0454b4daaad6b3"
     },
     {
+      "path": "tests/e2e/write-app.spec.ts",
+      "zone": "tests",
+      "sha256": "e0c8eb1726c29ea4ae8c5d8dd0e2bdf4982385ff63a52e7fd741ac43b381bb07"
+    },
+    {
       "path": "tests/e2e/write-editor.spec.ts",
       "zone": "tests",
-      "sha256": "de12da657e380d06c5acbdc42ac9ba27240bb8688f7a2ad8130a18bbb74a0244"
+      "sha256": "831c8c32dbc2d6aec989755ef23a0dc21fa485e9e707a379cbf0c6ce3f210d9f"
     },
     {
       "path": "tests/e2e/write-figures.spec.ts",
       "zone": "tests",
-      "sha256": "7ac9eebcc916350e87a2a223a5c3948b046917a4b6ac6fd81e8ced5e13c0d22e"
+      "sha256": "5c002c74e8c301f9463c74f6c0c8a3f2eebf404b423f253b606e6e3598ebe7cf"
     },
     {
       "path": "tests/e2e/write-runs.spec.ts",
       "zone": "tests",
-      "sha256": "9fc2eb2b4a834898123e1f1008913a147e5c1ffdfab578b5166316a8f72c9b32"
+      "sha256": "45066d96d94138a0aaad2067320cb7a136ec4cfb0c58801dbcc55b82df8ba016"
     },
     {
       "path": "tests/e2e/write-template.spec.ts",
       "zone": "tests",
-      "sha256": "99797ae6fac881fd0833e0bc36005a57a54e2dfc2fd13c57223e4607c18e6596"
+      "sha256": "c2477a15f0985d819e3926e2cd50ef1879b8de2d0ffffabc3596a529ea244804"
     },
     {
       "path": "tests/e2e/write.spec.ts",
       "zone": "tests",
-      "sha256": "7840a71f287c0356de4f192d95482403297403173096a7dbebe858292c8623ed"
+      "sha256": "a040871735b21b75eda13b98a80b0cb8643d780329b863e0d132df79c6745f72"
     },
     {
       "path": "tests/kernel/__snapshots__/run.test.ts.snap",
@@ -622,6 +632,11 @@
       "path": "tests/unit/assistant-acceptance.test.ts",
       "zone": "tests",
       "sha256": "3269ce04a35f852cb5aebcc612a97bb4a971e7654ec5d1f9abe97acfee0ef7e3"
+    },
+    {
+      "path": "tests/unit/assistant-build-from-data.test.ts",
+      "zone": "tests",
+      "sha256": "1012e76bd6fa5edd7b5e94bd7dbcb05885b73ddf87947f9b313757fcdfcdeccd"
     },
     {
       "path": "tests/unit/assistant-data.test.ts",
@@ -844,6 +859,11 @@
       "sha256": "d68731109095a54a4d0bfb09e0e869c0350a663fb4921fbe310ca866f1de8558"
     },
     {
+      "path": "tests/unit/emulator-licences.test.ts",
+      "zone": "tests",
+      "sha256": "6647c39d2ea515430aaf3d24c184295720336412d482999aa3c665642afb663b"
+    },
+    {
       "path": "tests/unit/emulator-pin.test.ts",
       "zone": "tests",
       "sha256": "4bc0e496b02cc8aa05922fee4909bf89246f9f68c1b61988bc54decf10b65eec"
@@ -1024,6 +1044,11 @@
       "sha256": "a35a4f4603066a829fa4a6a993981089f3073ec2c19add3cb6fc4b46255651e8"
     },
     {
+      "path": "tests/unit/paper-record.test.ts",
+      "zone": "tests",
+      "sha256": "7645e02c0d704ebcd3bf840cea0ae416d39c1a2b2140491f7932b7e56780df06"
+    },
+    {
       "path": "tests/unit/paper-template.test.ts",
       "zone": "tests",
       "sha256": "24f5a7154e03b180a729a889b3ac12454dc0732f9a9dc7fa7a0d921c1d2bf9f8"
@@ -1161,7 +1186,7 @@
     {
       "path": "vite.config.ts",
       "zone": "harness",
-      "sha256": "ad590878efe32ed1637aa67a387ad5f6a371f55c6fc01094d9c30c44eb638e50"
+      "sha256": "951ee31cfb56d90e258ced1782fc118b819a8786d44173dd4695cdb935e3bc2d"
     }
   ]
 }
