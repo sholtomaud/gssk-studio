@@ -41,7 +41,7 @@ import { paperTemplate } from '../../../model/paper-template.ts';
 import { zipFiles, type ZipEntry } from '../../../store/zip.ts';
 import type { BoundRun, ModelDocument, StudioModel } from '../../../model/types.ts';
 import type { RunResult } from '../../../sim/run.ts';
-import { svgToPng } from '../../diagram-export.ts';
+import { imagesWithoutFill, setImagesWithoutFill, svgToPng } from '../../diagram-export.ts';
 import pin from '../../../../vendor/latex-emulator/EMULATOR_PIN.json' with { type: 'json' };
 import type {
   LatexDocumentElement,
@@ -113,6 +113,7 @@ export class WritePane extends BaseComponent {
   private stateEl!: HTMLElement;
   private bindingsEl!: HTMLElement;
   private diagramBtn!: HTMLButtonElement;
+  private noFillBtn!: HTMLButtonElement;
   private figureBtn!: HTMLButtonElement;
   private tableBtn!: HTMLButtonElement;
   private updateBtn!: HTMLButtonElement;
@@ -171,6 +172,17 @@ export class WritePane extends BaseComponent {
       title: 'Insert the model’s diagram as a figure, kept up to date with the model',
     });
     this.diagramBtn.onclick = () => this.insertDiagram();
+    this.noFillBtn = el('button', {
+      type: 'button',
+      text: 'No colour fill',
+      title:
+        'Draw the diagram’s symbols empty in the paper: no level fill, gauge or background colour',
+      hidden: '',
+    });
+    this.noFillBtn.onclick = () => {
+      setImagesWithoutFill(!imagesWithoutFill());
+      this.refreshDiagram();
+    };
     const project = el('button', {
       type: 'button',
       text: 'Download project (.zip)',
@@ -228,6 +240,7 @@ export class WritePane extends BaseComponent {
         el('span', { class: 'spacer' }),
         this.templateBtn,
         this.diagramBtn,
+        this.noFillBtn,
         this.figureBtn,
         this.tableBtn,
         this.updateBtn,
@@ -348,7 +361,10 @@ export class WritePane extends BaseComponent {
     const src = this.currentSource();
     const doc = documentOf(this._model);
     this.showFigures(doc, src);
-    this.diagramBtn.disabled = doc.tex.includes(`{${DIAGRAM_PATH}}`);
+    const shown = doc.tex.includes(`{${DIAGRAM_PATH}}`);
+    this.diagramBtn.disabled = shown;
+    this.noFillBtn.hidden = !shown;
+    this.noFillBtn.setAttribute('aria-pressed', String(imagesWithoutFill()));
     this.figureBtn.disabled = !src;
     this.tableBtn.disabled = !src?.fitCsv;
     // Offered only over the starter: never over a paper someone has written.

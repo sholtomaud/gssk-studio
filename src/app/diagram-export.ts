@@ -5,7 +5,7 @@
  * computed paint of every element is written onto it.
  */
 import { bounds, SIZE } from '../diagram/geometry.ts';
-import type { StudioModel } from '../model/types.ts';
+import type { Point, StudioModel } from '../model/types.ts';
 
 const PAINT = [
   'color',
@@ -34,19 +34,85 @@ const PAINT = [
 const CHROME =
   '.port, .halo, .handle, .handle-line, .wire, .marquee, .hit, .grab, .resize, .badge, .glow, .group-toggle, title';
 
-export function diagramSvg(canvas: SVGSVGElement, model: StudioModel, background: string): string {
+/** Level and background colours, and what reads them: left out of a picture with no colour fill. */
+const FILLS = '.level-fill, .source-fill, .switch-fill, .gauge, .gauge-bg';
+
+/** Paint servers and the like: never drawn themselves, so a browser may compute them as hidden. */
+const DEFINITIONS = 'defs, symbol, linearGradient, marker, pattern';
+
+const NO_FILL_KEY = 'gssk-studio-image-no-fill';
+
+/** Whether pictures of the diagram are drawn with empty symbols; remembered in this browser. */
+export function imagesWithoutFill(): boolean {
+  try {
+    return localStorage.getItem(NO_FILL_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setImagesWithoutFill(on: boolean): void {
+  try {
+    localStorage.setItem(NO_FILL_KEY, on ? '1' : '0');
+  } catch {
+    // Not remembered.
+  }
+}
+
+/** Empty every symbol of a picture: outlines, labels, flows and any goal the person set stay. */
+function removeFills(copy: SVGSVGElement): void {
+  for (const el of copy.querySelectorAll('.level-fill'))
+    el.parentElement?.querySelector('linearGradient')?.remove();
+  for (const el of copy.querySelectorAll(FILLS)) el.remove();
+  for (const el of copy.querySelectorAll('.node')) {
+    const goal = el.querySelector('.goal-line');
+    // It reached across the gauge: end it at the symbol's side.
+    if (goal) goal.setAttribute('x2', String(-Number(goal.getAttribute('x1'))));
+    // "max 120" says what the fill reads against, so it goes with the fill.
+    else el.querySelector('.scale-label')?.remove();
+  }
+}
+
+/** The corners of everything drawn, measured off screen: the canvas itself may be hidden. */
+function drawnCorners(copy: SVGSVGElement, world: SVGGraphicsElement): Point[] {
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none';
+  host.append(copy);
+  document.body.append(host);
+  const b = world.getBBox();
+  host.remove();
+  // A label's halo and a line's width reach a little past the measured shapes.
+  return b.width > 0 || b.height > 0
+    ? [
+        { x: b.x - 6, y: b.y - 6 },
+        { x: b.x + b.width + 6, y: b.y + b.height + 6 },
+      ]
+    : [];
+}
+
+export function diagramSvg(
+  canvas: SVGSVGElement,
+  model: StudioModel,
+  background: string,
+  noFill = imagesWithoutFill()
+): string {
   const copy = canvas.cloneNode(true) as SVGSVGElement;
   // Inline computed paint, walking the original and the copy in step.
   const from = [canvas, ...canvas.querySelectorAll('*')];
   const to = [copy, ...copy.querySelectorAll('*')];
+  const hidden: Element[] = [];
   from.forEach((src, i) => {
     const dst = to[i];
     if (!(dst instanceof SVGElement) || src.closest('symbol')) return;
     const cs = getComputedStyle(src);
+    // The style written below replaces the one that hides it, so leave it out.
+    if (src !== canvas && cs.display === 'none' && !src.closest(DEFINITIONS)) hidden.push(dst);
     const style = PAINT.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';');
     dst.setAttribute('style', style);
   });
+  for (const el of hidden) el.remove();
   for (const el of copy.querySelectorAll(CHROME)) el.remove();
+  if (noFill) removeFills(copy);
   for (const el of copy.querySelectorAll('[class]')) el.removeAttribute('class');
   for (const el of copy.querySelectorAll('*')) {
     for (const a of [...el.attributes])
@@ -57,7 +123,7 @@ export function diagramSvg(canvas: SVGSVGElement, model: StudioModel, background
   for (const el of copy.querySelectorAll('rect')) {
     if (el.getAttribute('fill') === 'url(#grid)') el.remove();
   }
-  const world = copy.querySelector('g');
+  const world = copy.querySelector<SVGGElement>(':scope > g');
   world?.removeAttribute('transform');
 
   const pts = [
@@ -67,7 +133,12 @@ export function diagramSvg(canvas: SVGSVGElement, model: StudioModel, background
       { x: b.x + b.w, y: b.y + b.h },
     ]),
   ];
-  const box = bounds(pts, SIZE);
+  const symbols = bounds(pts, SIZE);
+  const box = bounds([
+    { x: symbols.x, y: symbols.y },
+    { x: symbols.x + symbols.w, y: symbols.y + symbols.h },
+    ...(world ? drawnCorners(copy, world) : []),
+  ]);
   copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   copy.setAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${box.h}`);
   copy.setAttribute('width', String(Math.round(box.w)));
