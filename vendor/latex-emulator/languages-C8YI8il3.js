@@ -1,4 +1,4 @@
-//#region src/latex/listings/languages.ts
+// src/latex/listings/languages.ts
 var e = {
 	python: {
 		sensitive: !0,
@@ -588,5 +588,4 @@ var e = {
 		}]
 	}
 };
-//#endregion
 export { e as LANGUAGES };

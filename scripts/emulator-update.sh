@@ -20,9 +20,9 @@ COMMIT="$(git -C "$TMP/emulator" rev-parse HEAD)"
 rm -rf "$DEST"
 mkdir -p "$DEST"
 cp -R "$TMP/emulator/dist-embed/." "$DEST/"
-# Each asset keeps the licence it ships under (fonts: GUST, dictionaries: SCOWL).
-for f in "$TMP"/emulator/src/assets/fonts/*LICENSE* "$TMP"/emulator/src/assets/dict/*LICENSE* \
-         "$TMP"/emulator/src/assets/dict/README*; do
+# Each asset keeps the licence it ships under (fonts: GUST and OFL, dictionaries: SCOWL).
+for f in "$TMP"/emulator/src/assets/fonts/*LICENSE* "$TMP"/emulator/src/assets/fonts/OFL* \
+         "$TMP"/emulator/src/assets/dict/*LICENSE* "$TMP"/emulator/src/assets/dict/README*; do
   [ -f "$f" ] && cp "$f" "$DEST/"
 done
 
