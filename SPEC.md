@@ -777,7 +777,11 @@ boundaries and layout are not in it.
 - **FR-IO-003** Import never silently changes a model: each change is listed under Checks
   (ADR 0006).
 - **FR-IO-004** Export the diagram as SVG or PNG (2×): a standalone picture with the theme's
-  colours written in, without editing chrome (ports, handles, selection).
+  colours written in, without editing chrome (ports, handles, selection) or anything the canvas
+  hides, and wide enough for every label. **No colour fill** (off by default, remembered in the
+  browser), in the Export menu and in the Write pane once the paper has the diagram, draws the
+  symbols empty in every picture of the diagram, the paper's included: no level fill, gauge, or
+  source or switch colour. The canvas itself does not change.
 - **FR-IO-005** Export a **model card** (issue #65) as Markdown, printable HTML, or a zip bundle
   of the model, the card (Markdown, HTML and JSON with the same content) and its Energese code,
   with the observed data only in the "with data" bundle. The card is generated from the model and

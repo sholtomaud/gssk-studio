@@ -91,7 +91,7 @@ warning, and its text is still shown.
 
 - The pinned build lives in `vendor/latex-emulator/` with `EMULATOR_PIN.json` (commit and each
   file's SHA-256). `npm run emulator:update -- <commit>` builds it from the emulator repository
-  (`build:embed`) and re-pins; `npm run emulator:verify` and `tests/unit/emulator-pin.test.ts`
+  (`build:embed`; `build:hosted` since ADR 0055) and re-pins; `npm run emulator:verify` and `tests/unit/emulator-pin.test.ts`
   check it, so CI checks it with the unit tests.
 - The build is never re-bundled: the `emulator` plugin in `vite.config.ts` serves it byte for byte
   at `assets/write/latex-emulator/` (from `vendor/` in dev, as build assets in a build), and the
@@ -125,3 +125,18 @@ warning, and its text is still shown.
 - A paper's project folder (`src/model/paper-folder.ts`) is the submission artefact. The
   browser zips it with each figure's PNG; CI writes the same folders from real runs, draws the
   PNGs with `rsvg-convert`, and compiles them in pdflatex (decision 6).
+
+## Implementation notes (keeping up)
+
+- Upgrades stay deliberate, tested pull requests (decision 3), but nobody has to remember to start
+  one. `.github/workflows/emulator-update.yml` builds latex-emulator's `main` every six hours, or
+  when run by hand, and `scripts/emulator-pr.ts` keeps one pull request open with the result. It
+  opens or changes nothing when the built files are the same, and it never merges.
+- A later build is a new commit on the open pull request, never a force-push. If `main` has moved
+  to another build since, the two would conflict, so a new pull request replaces it. Closing an
+  update skips that build.
+- The emulator's install and build run in a job with read-only access; a second job, which runs
+  none of its code, pushes the branch.
+- GitHub holds the runs of a pull request opened by a workflow until someone approves them, so the
+  workflow also starts CI on the branch itself. Opening pull requests needs the repository setting
+  "Allow GitHub Actions to create and approve pull requests".

@@ -42,7 +42,12 @@ import { FlowPalette } from '../../flow-palette.ts';
 import { findLoose } from '../../../model/flows.ts';
 import { isChunkLoadError, reloadOnce } from '../../stale-build.ts';
 import { downloadBlob, downloadText, el, icon, iconButton, toast } from '../../ui.ts';
-import { diagramSvg, svgToPng } from '../../diagram-export.ts';
+import {
+  diagramSvg,
+  imagesWithoutFill,
+  setImagesWithoutFill,
+  svgToPng,
+} from '../../diagram-export.ts';
 import { cardFor, downloadCard, downloadCardBundle } from '../../card-export.ts';
 import { archiveDialog } from '../archive-dialog/archive-dialog.ts';
 import { creatorsText } from '../../../archive/plan.ts';
@@ -684,6 +689,11 @@ export class StudioPage extends BaseComponent {
         return undefined;
       }
     };
+    const noFill = el('input', { type: 'checkbox', role: 'menuitemcheckbox' });
+    noFill.onchange = () => {
+      setImagesWithoutFill(noFill.checked);
+      if (this.view === 'write') this.writePane?.refreshDiagram();
+    };
     const summary = el(
       'summary',
       { class: 'button', title: 'Export the model or the diagram' },
@@ -785,9 +795,20 @@ export class StudioPage extends BaseComponent {
         ),
         item('Diagram (PNG)', 'The diagram as an image, at twice its size', async () =>
           downloadBlob(`${base()}.png`, await svgToPng(svgText()))
+        ),
+        el(
+          'label',
+          {
+            title:
+              'Draw empty symbols in pictures of the diagram: no level fill, gauge or background colour',
+          },
+          noFill,
+          'No colour fill'
         )
       )
     );
+    // The Write pane changes the same choice.
+    menu.addEventListener('toggle', () => (noFill.checked = imagesWithoutFill()));
     this.menus.push(menu);
     return menu;
   }

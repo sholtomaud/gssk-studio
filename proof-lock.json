@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "088cb4ee47db0b0b93bd4826075529e5721f1c2497433f6a65b2e9fb67ebb676",
+  "rootSha256": "3a78ef8c0fa9cde2d8b1d8418443d354f1435c80b4a29d1a6c511d61086ebc6f",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -222,6 +222,11 @@
       "path": "tests/e2e/experiment.spec.ts",
       "zone": "tests",
       "sha256": "bd672dcea505b2ebdeacdf5baf735b6c8f10efc1e5463d713c7bd6a14e499afe"
+    },
+    {
+      "path": "tests/e2e/export-clean.spec.ts",
+      "zone": "tests",
+      "sha256": "19e2fcf479364b362eedb53b70c6d1edac8cf49b90256dccde55d56131a89672"
     },
     {
       "path": "tests/e2e/export-level-fill.spec.ts",
@@ -867,6 +872,11 @@
       "path": "tests/unit/emulator-pin.test.ts",
       "zone": "tests",
       "sha256": "4bc0e496b02cc8aa05922fee4909bf89246f9f68c1b61988bc54decf10b65eec"
+    },
+    {
+      "path": "tests/unit/emulator-pr.test.ts",
+      "zone": "tests",
+      "sha256": "5dd3f5568c618b400b32ece013f808de231f1647f8205445cdd5c0c268064cdc"
     },
     {
       "path": "tests/unit/energese.test.ts",

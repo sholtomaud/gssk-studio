@@ -7,6 +7,7 @@
 }
 :host .bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
@@ -56,4 +57,9 @@
   min-height: 0;
   width: 100%;
   border: 0;
+}
+:host .bar button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
 }

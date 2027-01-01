@@ -1,0 +1,73 @@
+name: Emulator update
+
+# Keeps one pull request open with latex-emulator's latest build for the Write pane (ADR 0035),
+# so the pinned copy doesn't fall behind. It opens or adds to the pull request only when the
+# build differs, and never merges. latex-emulator's own workflows can't start one here without
+# a token for this repository, so this looks for new commits on a schedule instead.
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: emulator-update
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build
+    # Runs latex-emulator's install and build, so it gets no write access.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 25 # what latex-emulator asks for
+      - name: Build and pin latex-emulator's main
+        run: npm run emulator:update -- origin/main
+      - run: npm run emulator:verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: latex-emulator
+          path: vendor/latex-emulator
+          if-no-files-found: error
+          retention-days: 7
+
+  pull-request:
+    name: pull request
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # push the emulator-update/ branch
+      pull-requests: write # open, update or close its pull request
+      actions: write # start CI on the branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: latex-emulator
+          path: ${{ runner.temp }}/latex-emulator
+      - name: Open or update the pull request
+        shell: bash # with pipefail, so a failure isn't hidden by tee
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ runner.temp }}/latex-emulator
+        run: |
+          gh auth setup-git
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          node scripts/emulator-pr.ts "$BUILD" | tee -a "$GITHUB_STEP_SUMMARY"
