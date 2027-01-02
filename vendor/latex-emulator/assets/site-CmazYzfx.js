@@ -1,0 +1,1 @@
+import{i as e}from"./main-CSlau-Uf.js";var t=`https://sholtomaud.github.io/latex-emulator/`,n=(n=``)=>e===null?new URL((window.BOBA_BASE_URL??`/`)+n,window.location.href).href:t+n;export{n as t};
