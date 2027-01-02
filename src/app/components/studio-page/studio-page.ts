@@ -1168,6 +1168,7 @@ export class StudioPage extends BaseComponent {
         // The app's last word can arrive after this page was left: save it now.
         if (!this.isConnected) void this.flush();
       });
+      wp.paperId = this.modelId;
       wp.drawDiagram = () => this.paperDiagram();
       wp.addEventListener('open-diagram', () => void this.setView('diagram'));
       wp.model = this.model;
