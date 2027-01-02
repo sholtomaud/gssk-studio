@@ -125,6 +125,11 @@ export function loadEmulator(): Promise<void> {
 
 export class WritePane extends BaseComponent {
   private _model: StudioModel | null = null;
+  /**
+   * The saved model's id. latex-emulator keeps the person's permissions and chats by it,
+   * so two models must not share one. Set by the studio before the pane is shown.
+   */
+  paperId = '';
   /** The paper as the app has it: as last given to it, or told by it. Null before the first. */
   private held: ModelDocument | null = null;
   private pending = '';
@@ -339,7 +344,7 @@ export class WritePane extends BaseComponent {
     for (const [sha, data] of Object.entries(d.images ?? {})) this.encoded.set(sha, data);
     this.tell(
       app.open({
-        id: 'paper',
+        id: this.paperId,
         name: m.metadata.name || 'Untitled model',
         source: d.tex,
         bibFiles: d.bib ?? {},

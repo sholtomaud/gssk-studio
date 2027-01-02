@@ -43,7 +43,9 @@ shows a paper the host gives it, tells the host of every change, and stores noth
 - **Keys are not remembered** (ADR 0031): in a host the emulator keeps them in memory, for as long as
   the page is open. So are its chats (sholtomaud/latex-emulator#290).
 - It keeps a few preferences, such as pane sizes, in this origin's storage under
-  `gssk-studio-write:` (NFR-SEC-003).
+  `gssk-studio-write:` (NFR-SEC-003). What the person lets its assistant do with a paper is kept there
+  by the paper's id, so the id is the saved model's: a permission for one model's paper is not one
+  for another's.
 - The Write budget (NFR-PERF-004) goes from 1,800 to 2,200 kB gzipped. It is still loaded only when
   the pane is first opened.
 - The service worker answers for `assets/write/` before it answers a navigation, because the
