@@ -361,3 +361,23 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Re-seal the kernel pin after the GitHub organisation was renamed to energese-studio: only the repo address in GSSK_PIN.json changes
 - **Previous Attestation:** `4d6d4612fc60abc19f05461e4e180bdfec0961b524bf82e1fbedae4c592e615a`
 - **Attestation SHA-256:** `81c1de3cc539d79f0c5384b7df784b63e468e40b3882d9100ba7360aebc643d9`
+
+## 2027-01-01T12:17:53Z — `a1bae01` (PASS)
+
+- **Commit:** `a1bae01`
+- **Timestamp:** `2027-01-01T12:17:53Z`
+- **Proof Lock Root SHA-256:** `088cb4ee47db0b0b93bd4826075529e5721f1c2497433f6a65b2e9fb67ebb676`
+- **Verdict:** `PASS`
+- **Summary:** Write shows the whole latex-emulator (#169 to #171, ADR 0055): the Write e2e tests find the editor and preview in the app's iframe, vite serves its HTML in dev, and the Write budget is 2,200 kB
+- **Previous Attestation:** `81c1de3cc539d79f0c5384b7df784b63e468e40b3882d9100ba7360aebc643d9`
+- **Attestation SHA-256:** `db787cae64fc356b5d308cb785cb85b55abb873c09e423335d16cfa3464d50ce`
+
+## 2027-01-01T12:22:58Z — `975d6c1` (PASS)
+
+- **Commit:** `975d6c1`
+- **Timestamp:** `2027-01-01T12:22:58Z`
+- **Proof Lock Root SHA-256:** `3a78ef8c0fa9cde2d8b1d8418443d354f1435c80b4a29d1a6c511d61086ebc6f`
+- **Verdict:** `PASS`
+- **Summary:** Re-seal after merging main: the picture export test reads the paper's diagram from the Write pane, which now holds the whole latex-emulator (ADR 0055)
+- **Previous Attestation:** `db787cae64fc356b5d308cb785cb85b55abb873c09e423335d16cfa3464d50ce`
+- **Attestation SHA-256:** `8b7113df185f38a8799e52a33f92c7eb5b85484a9fa5cdf653deac5e46af93ba`

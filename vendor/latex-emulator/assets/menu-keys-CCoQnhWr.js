@@ -1,0 +1,1 @@
+function e(e,t,n){return n===`Home`?0:n===`End`?t-1:n===`ArrowDown`?e<0?0:(e+1)%t:n===`ArrowUp`?e<0?t-1:(e-1+t)%t:null}export{e as t};

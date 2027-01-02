@@ -9,7 +9,10 @@ const LOADED = { timeout: 30_000 };
 
 const pane = (page: Page) => page.locator('write-pane');
 const preview = (page: Page) =>
-  page.frameLocator('write-pane latex-document iframe').locator('.latex-page');
+  page
+    .frameLocator('write-pane iframe')
+    .frameLocator('latex-preview iframe')
+    .locator('.latex-page');
 const template = (page: Page) => pane(page).getByRole('button', { name: 'Use the paper template' });
 
 test('the cistern paper starts from the template: figure, fit table and availability from the run', async ({

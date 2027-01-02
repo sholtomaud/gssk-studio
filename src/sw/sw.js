@@ -39,22 +39,10 @@ self.addEventListener('fetch', (event) => {
   const target = new URL(req.url);
   if (req.method !== 'GET' || target.origin !== scope.origin) return;
 
-  if (req.mode === 'navigate') {
-    // Every screen is the same shell; the client router picks the screen. Network first, so a
-    // deploy's new shell is seen at once. A static host has no file for a deep link (GitHub Pages
-    // answers /<repo>/model/<id> with 404.html and status 404), so a 404 gets the precached
-    // shell instead, as does a failed fetch (offline).
-    const shell = () => caches.match(SHELL, { cacheName: CACHE });
-    event.respondWith(
-      fetch(req)
-        .then((res) => (res.status === 404 ? shell().then((hit) => hit ?? res) : res))
-        .catch(shell)
-    );
-    return;
-  }
   if (ON_DEMAND.some((dir) => target.href.startsWith(dir))) {
     // Not precached: cached on first use instead, so a first visit does not
-    // download Monaco, tsrs.wasm or latex-emulator unasked.
+    // download Monaco, tsrs.wasm or latex-emulator unasked. Before the screens: the Write
+    // pane's iframe navigates to latex-emulator's own page, which is not the shell.
     event.respondWith(
       caches.open(CACHE).then((cache) =>
         cache.match(req).then(
@@ -66,6 +54,20 @@ self.addEventListener('fetch', (event) => {
             })
         )
       )
+    );
+    return;
+  }
+
+  if (req.mode === 'navigate') {
+    // Every screen is the same shell; the client router picks the screen. Network first, so a
+    // deploy's new shell is seen at once. A static host has no file for a deep link (GitHub Pages
+    // answers /<repo>/model/<id> with 404.html and status 404), so a 404 gets the precached
+    // shell instead, as does a failed fetch (offline).
+    const shell = () => caches.match(SHELL, { cacheName: CACHE });
+    event.respondWith(
+      fetch(req)
+        .then((res) => (res.status === 404 ? shell().then((hit) => hit ?? res) : res))
+        .catch(shell)
     );
     return;
   }

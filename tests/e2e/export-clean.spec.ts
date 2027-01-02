@@ -18,9 +18,11 @@ const goalLines = (svg: string) =>
 /** The diagram the paper's preview is given. */
 const paperSvg = (page: Page) =>
   page
-    .locator('write-pane latex-document')
-    .evaluate((d) =>
-      (d as unknown as { images: Record<string, Blob> }).images['figures/diagram.svg']!.text()
+    .locator('write-pane')
+    .evaluate((p) =>
+      (p as unknown as { shownFigures: { images: Record<string, Blob> } }).shownFigures.images[
+        'figures/diagram.svg'
+      ]!.text()
     );
 
 async function levelFillOn(page: Page): Promise<void> {

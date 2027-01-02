@@ -8,7 +8,8 @@ import { openExample } from './helpers.ts';
  * dictionaries, and its completions open.
  */
 const LOADED = { timeout: 30_000 };
-const editor = (page: Page) => page.locator('write-pane latex-source-editor .monaco-editor');
+const editor = (page: Page) =>
+  page.frameLocator('write-pane iframe').locator('latex-editor .monaco-editor');
 
 async function openWrite(page: Page): Promise<void> {
   await openExample(page, 'grassland');

@@ -9,11 +9,12 @@ import { describe, expect, it } from 'vitest';
  */
 describe('vendor/latex-emulator carries its fonts’ licences', () => {
   const dir = 'vendor/latex-emulator';
-  const fonts = readdirSync(dir).filter((f) => f.endsWith('.woff2'));
+  const fonts = readdirSync(`${dir}/assets`).filter((f) => f.endsWith('.woff2'));
   const GUST = /^(lm|latinmodern|termes)/;
   const OFL = /^(libertine|libertinus|biolinum|inconsolata)/;
 
   it('knows the licence of every font', () => {
+    expect(fonts.length).toBeGreaterThan(0);
     expect(fonts.filter((f) => !GUST.test(f) && !OFL.test(f))).toEqual([]);
   });
 

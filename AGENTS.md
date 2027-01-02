@@ -72,7 +72,7 @@ the requirements document. Cite its IDs (`FR-…`, `NFR-…`, `K-…`) in commit
 - Prettier formats everything; `tsc` is the linter.
 - **No third-party runtime dependencies** (ADR 0001), except `monaco-editor` and `@tsrs/wasm`
   for the code view (ADR 0013): exact versions, loaded on demand from `assets/code/`; and
-  latex-emulator's components for the Write pane (ADR 0035): pinned by commit and SHA-256,
+  latex-emulator for the Write pane (ADR 0035, 0055): pinned by commit and SHA-256,
   loaded on demand, upgraded only in their own PR, which `.github/workflows/emulator-update.yml`
   keeps open. Anything else: write it in-house, or propose
   an ADR.

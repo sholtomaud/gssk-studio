@@ -16,6 +16,7 @@
  * model against its kernel hash, and names whatever does not match.
  */
 import { fitSeries } from '../fit/stats.ts';
+import { publishedModel } from '../model/document.ts';
 import { parseModel, serialiseModel } from '../model/io.ts';
 import { canonicalJson, kernelHash } from '../model/kernel-json.ts';
 import type { ObservationSeries, StudioModel } from '../model/types.ts';
@@ -307,7 +308,7 @@ export async function buildCapsule(input: CapsuleInput): Promise<CapsuleFiles> {
     files.push({ path, role, bytes: typeof content === 'string' ? enc.encode(content) : content });
   };
 
-  add(MODEL_FILE, 'model', serialiseModel(model));
+  add(MODEL_FILE, 'model', serialiseModel(publishedModel(model)));
   if (input.energese !== undefined) add(ENERGESE_FILE, 'energese', input.energese);
   for (const o of model._observations ?? []) add(`data/${safeName(o.id)}.csv`, 'data', dataCsv(o));
 

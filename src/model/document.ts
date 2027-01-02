@@ -6,7 +6,7 @@
  * model hash is unchanged).
  */
 import { pruneRuns } from './document-runs.ts';
-import type { BoundRun, ModelDocument, StudioModel } from './types.ts';
+import type { BoundRun, ModelDocument, PaperRecord, StudioModel } from './types.ts';
 
 /** LaTeX-safe text for a title or author line. */
 export function texText(s: string): string {
@@ -73,8 +73,103 @@ export function setDocument(m: StudioModel, doc: ModelDocument): StudioModel {
       ...(doc.bib ? { bib: { ...doc.bib } } : {}),
       ...(doc.runs ? { runs: { ...doc.runs } } : {}),
       ...(doc.figures ? { figures: { ...doc.figures } } : {}),
+      ...(doc.workspace !== undefined ? { workspace: doc.workspace } : {}),
+      ...(doc.images ? { images: { ...doc.images } } : {}),
     },
   };
+}
+
+/** The same values under the same names. */
+function sameEntries(a: Record<string, string> = {}, b: Record<string, string> = {}): boolean {
+  const names = Object.keys(a);
+  return names.length === Object.keys(b).length && names.every((n) => a[n] === b[n]);
+}
+
+/** Whether two papers have the same references, comments, versions and images. */
+export function sameRecord(a: PaperRecord, b: PaperRecord): boolean {
+  return (
+    a.workspace === b.workspace && sameEntries(a.bib, b.bib) && sameEntries(a.images, b.images)
+  );
+}
+
+/** The model with what goes with its paper's text replaced; the same model when nothing differs. */
+export function withRecord(m: StudioModel, r: PaperRecord): StudioModel {
+  const { bib: _b, workspace: _w, images: _i, ...text } = documentOf(m);
+  if (sameRecord(documentOf(m), r)) return m;
+  return setDocument(m, {
+    ...text,
+    ...(r.bib && Object.keys(r.bib).length ? { bib: r.bib } : {}),
+    ...(r.workspace !== undefined ? { workspace: r.workspace } : {}),
+    ...(r.images && Object.keys(r.images).length ? { images: r.images } : {}),
+  });
+}
+
+/**
+ * The model an undo or a redo goes to, with the paper's references, comments, versions and
+ * images as they are now: undoing an edit must not lose a version saved since (ADR 0055).
+ */
+export function keepRecord(now: StudioModel, to: StudioModel): StudioModel {
+  return now._document ? withRecord(to, now._document) : to;
+}
+
+/** latex-emulator's record of a paper (its backup manifest), as far as the studio reads it. */
+interface Workspace {
+  /** The paper first. */
+  documents: { id: string }[];
+  images: { documentId: string; name: string; sha256: string }[];
+  [key: string]: unknown;
+}
+
+function readWorkspace(text: string | undefined): Workspace | null {
+  if (text === undefined) return null;
+  try {
+    const raw = JSON.parse(text) as Partial<Workspace> | null;
+    if (typeof raw?.documents?.[0]?.id !== 'string' || !Array.isArray(raw.images)) return null;
+    return raw as Workspace;
+  } catch {
+    return null;
+  }
+}
+
+/** A path that stays in the folder it is put in. */
+const safePath = (name: unknown) =>
+  typeof name === 'string' &&
+  !name.includes('\\') &&
+  name.split('/').every((part) => part !== '' && !/^\.+$/.test(part));
+
+/** The paper's own images among those of `w`. */
+const ownImages = (w: Workspace) =>
+  w.images.filter((i) => i.documentId === w.documents[0]!.id && safePath(i.name));
+
+/** The image files the author added to the paper, as base64 by file name. */
+export function paperImages(doc: ModelDocument): Record<string, string> {
+  const w = readWorkspace(doc.workspace);
+  return Object.fromEntries(
+    (w ? ownImages(w) : []).flatMap((i) => {
+      const data = doc.images?.[i.sha256];
+      return data === undefined ? [] : [[i.name, data]];
+    })
+  );
+}
+
+/**
+ * The model to publish (a capsule, a review card): its paper keeps its text, references and
+ * images, and not its comments, versions and other documents, which are the author's.
+ */
+export function publishedModel(m: StudioModel): StudioModel {
+  if (!m._document || m._document.workspace === undefined) return m;
+  const { workspace, images, ...doc } = m._document;
+  const w = readWorkspace(workspace);
+  const own = w ? ownImages(w) : [];
+  if (!w || !own.length) return setDocument(m, doc);
+  const { format, version, createdAt } = w;
+  const kept = { format, version, createdAt, documents: [w.documents[0]], images: own };
+  const used = new Set(own.map((i) => i.sha256));
+  return setDocument(m, {
+    ...doc,
+    workspace: JSON.stringify(kept),
+    images: Object.fromEntries(Object.entries(images ?? {}).filter(([sha]) => used.has(sha))),
+  });
 }
 
 /** A document read from a file, or undefined when it is not one. */
@@ -84,6 +179,7 @@ export function parseDocument(raw: unknown): ModelDocument | undefined {
   if (typeof r.tex !== 'string') return undefined;
   const bib = strings(r.bib);
   const figures = strings(r.figures);
+  const images = strings(r.images);
   const runs =
     typeof r.runs === 'object' && r.runs !== null
       ? Object.fromEntries(
@@ -97,6 +193,8 @@ export function parseDocument(raw: unknown): ModelDocument | undefined {
     ...(bib && Object.keys(bib).length ? { bib } : {}),
     ...(runs && Object.keys(runs).length ? { runs } : {}),
     ...(figures && Object.keys(figures).length ? { figures } : {}),
+    ...(typeof r.workspace === 'string' ? { workspace: r.workspace } : {}),
+    ...(images && Object.keys(images).length ? { images } : {}),
   };
 }
 

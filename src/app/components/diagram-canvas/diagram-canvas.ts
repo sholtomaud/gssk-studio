@@ -195,6 +195,8 @@ export interface EditDetail {
   label: string;
   /** Consecutive edits with the same key make one undo step (a drag, a nudge). */
   coalesce?: string;
+  /** Not an undo step: a comment on the paper, say, which undo leaves alone (ADR 0055). */
+  record?: boolean;
   /**
    * Who made the edit, for the marks on inputs (ADR 0016): the assistant sets
    * its own; calibration and (by default) a person replace the ones they change.

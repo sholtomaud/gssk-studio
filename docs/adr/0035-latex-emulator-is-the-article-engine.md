@@ -1,7 +1,7 @@
 # ADR 0035 — latex-emulator is the article engine, embedded as web components
 
 **Status**: accepted (M11). Deviates from ADR 0001 (no third-party runtime code), as ADR 0013 did.
-Replaces the wasm TeX plan in `docs/architecture.md` §7.
+Decisions 2 and 5 are revised by ADR 0055: Write shows the whole app. Replaces the wasm TeX plan in `docs/architecture.md` §7.
 
 ## Context
 
@@ -91,7 +91,7 @@ warning, and its text is still shown.
 
 - The pinned build lives in `vendor/latex-emulator/` with `EMULATOR_PIN.json` (commit and each
   file's SHA-256). `npm run emulator:update -- <commit>` builds it from the emulator repository
-  (`build:embed`) and re-pins; `npm run emulator:verify` and `tests/unit/emulator-pin.test.ts`
+  (`build:embed`; `build:hosted` since ADR 0055) and re-pins; `npm run emulator:verify` and `tests/unit/emulator-pin.test.ts`
   check it, so CI checks it with the unit tests.
 - The build is never re-bundled: the `emulator` plugin in `vite.config.ts` serves it byte for byte
   at `assets/write/latex-emulator/` (from `vendor/` in dev, as build assets in a build), and the

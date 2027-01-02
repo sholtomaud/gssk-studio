@@ -862,7 +862,17 @@ export interface ModelDocument {
   runs?: Record<string, BoundRun>;
   /** Each bound run's levels figure as SVG, by run id; the studio draws its PNG. */
   figures?: Record<string, string>;
+  /**
+   * What latex-emulator keeps with a paper besides its text: comments, versions, tracked
+   * changes (ADR 0055). Its own versioned JSON, kept as it is.
+   */
+  workspace?: string;
+  /** The image files the author added, as base64, by the SHA-256 that `workspace` uses. */
+  images?: Record<string, string>;
 }
+
+/** What goes with a paper's text (ADR 0055): not undone with it. */
+export type PaperRecord = Pick<ModelDocument, 'bib' | 'workspace' | 'images'>;
 
 /** What a document keeps of a run it cites: enough to trace it and to tell it is stale. */
 export interface BoundRun {

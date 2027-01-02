@@ -1,0 +1,1 @@
+function e(e,t){let n=e;for(let r of t){if(!Object.prototype.hasOwnProperty.call(e,r))continue;let t=n[r];delete n[r],n[r]=t}}export{e as t};

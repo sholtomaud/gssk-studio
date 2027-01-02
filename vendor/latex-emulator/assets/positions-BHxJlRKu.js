@@ -1,0 +1,2 @@
+function e(e){let t=[0];for(let n=0;n<e.length;n++)e[n]===`
+`&&t.push(n+1);return{toPosition(n){let r=Math.max(0,Math.min(n,e.length)),i=0,a=t.length-1;for(;i<a;){let e=i+a+1>>1;t[e]<=r?i=e:a=e-1}return{lineNumber:i+1,column:r-t[i]+1}},toOffset({lineNumber:n,column:r}){let i=Math.max(1,Math.min(n,t.length));return Math.min(e.length,t[i-1]+r-1)}}}function t(e,t,n){return{startLine:e,endLine:n===1&&t>e?t-1:t}}export{t as n,e as t};

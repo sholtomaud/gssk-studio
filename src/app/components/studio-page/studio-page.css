@@ -458,7 +458,8 @@
 :host .work.code-mode diagram-canvas,
 :host .work.write-mode diagram-canvas,
 :host .work.code-mode .pane[data-pane='palette'],
-:host .work.write-mode .pane[data-pane='palette'] {
+:host .work.write-mode .pane[data-pane='palette'],
+:host .work.write-mode .pane[data-pane='assistant'] {
   display: none;
 }
 :host .pane-body header > .pane-controls {

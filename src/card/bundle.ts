@@ -3,6 +3,7 @@
  * and JSON, its Energese code, and its observed data only when the person
  * chooses to include it. Laid out under one folder named by the model's slug.
  */
+import { publishedModel } from '../model/document.ts';
 import { serialiseModel } from '../model/io.ts';
 import type { ObservationSeries, StudioModel } from '../model/types.ts';
 import { slugify } from '../store/backup-layout.ts';
@@ -36,7 +37,7 @@ export function cardBundle(m: StudioModel, card: ModelCard, o: BundleOptions): Z
     ...(o.date ? { date: o.date } : {}),
   });
   const out = [
-    at('model.gssk.json', serialiseModel(model)),
+    at('model.gssk.json', serialiseModel(publishedModel(model))),
     at('model-card.md', cardMarkdown(card)),
     at('model-card.html', cardHtml(card)),
     at('model-card.json', cardJson(card)),

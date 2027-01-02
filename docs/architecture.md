@@ -179,13 +179,12 @@ engine is [latex-emulator](https://github.com/sholtomaud/latex-emulator): it par
 LaTeX subset, renders it to HTML, MathML and paged-media CSS in an isolated iframe, and prints
 the PDF through the browser. Its layout is checked line by line against real pdflatex.
 
-- **Embedded as web components** published from the emulator's repository: a document element
-  (preview and print) and an editor element (Monaco with diagnostics). The studio is their host:
-  it supplies a document's files and receives saves. Pinned by commit and SHA-256 like the
+- **Embedded whole, in an iframe** (ADR 0055): a build of the app made for hosts. The studio gives
+  it the paper and the figures, and hears of every change; the app stores nothing. Pinned by commit and SHA-256 like the
   kernel, upgraded with `npm run emulator:update`, and loaded on demand like the code view.
 - **The Write pane** is a view beside Diagram and Code (#96). The paper is stored with the
-  model (`_document`), so it is undone, saved, backed up and exported with it; a project-folder
-  export that pdflatex compiles is still to do.
+  model (`_document`), so it is undone, saved, backed up and exported with it, along with its
+  comments, versions and images.
 - **Figures and tables bound to runs** (#97) stay standard LaTeX: a figure is a plain
   `\includegraphics{figures/<run-id>-levels}` in a `figure` float, and a table is generated
   `tabular`/`booktabs` with a comment naming its source and hash. The binding to the run lives in
