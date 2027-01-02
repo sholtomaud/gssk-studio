@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures.ts';
 import { openExample } from './helpers.ts';
+import { figuresItem } from './write-helpers.ts';
 
 /** The diagram as a picture: nothing the canvas hides, no cut labels, and no colour when asked. */
 
@@ -93,13 +94,12 @@ test('No colour fill draws empty symbols in downloads and in the paper, and is r
 
   // The paper's figure follows the same choice, and can change it.
   await page.getByRole('button', { name: 'Write', exact: true }).click();
-  const pane = page.locator('write-pane');
-  await pane.getByRole('button', { name: 'Insert diagram' }).click({ timeout: 30_000 });
-  const plain = pane.getByRole('button', { name: 'No colour fill' });
-  await expect(plain).toHaveAttribute('aria-pressed', 'true');
+  await (await figuresItem(page, 'Insert diagram')).click({ timeout: 30_000 });
+  const plain = () => figuresItem(page, 'No colour fill');
+  await expect(await plain()).toHaveAttribute('aria-checked', 'true');
   expect(await paperSvg(page)).not.toContain('linearGradient');
   expect(goalLines(await paperSvg(page))).toHaveLength(0);
-  await plain.click();
-  await expect(plain).toHaveAttribute('aria-pressed', 'false');
+  await (await plain()).click();
+  await expect(await plain()).toHaveAttribute('aria-checked', 'false');
   await expect.poll(() => paperSvg(page)).toContain('linearGradient');
 });

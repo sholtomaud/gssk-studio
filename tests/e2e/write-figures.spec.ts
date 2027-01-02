@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './fixtures.ts';
 import { openExample, run } from './helpers.ts';
+import { bindings, figuresItem } from './write-helpers.ts';
 
 /**
  * The studio's diagram and run charts as the paper's figures (ADR 0035):
@@ -14,7 +15,6 @@ const figures = (page: Page) =>
     .frameLocator('write-pane iframe')
     .frameLocator('latex-preview iframe')
     .locator('.float.figure img.graphic');
-const binding = (page: Page) => pane(page).locator('.bindings li');
 
 async function openWrite(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Write', exact: true }).click();
@@ -35,10 +35,9 @@ test('Insert diagram puts the model’s diagram in the paper, kept up to date an
   await page.emulateMedia({ colorScheme: 'dark' });
   await openExample(page, 'cistern');
   await openWrite(page);
-  const insert = pane(page).getByRole('button', { name: 'Insert diagram' });
-  await insert.click();
+  await (await figuresItem(page, 'Insert diagram')).click();
   await expect(figures(page)).toBeVisible(LOADED);
-  await expect(insert).toBeDisabled();
+  await expect(await figuresItem(page, 'Insert diagram')).toBeDisabled();
   const first = await svgOf(page);
   expect(first).toContain('Cistern');
   // Dark ink on white paper, though the studio is in its dark theme.
@@ -63,9 +62,7 @@ test('typing \\includegraphics{ offers the diagram and the run’s chart, and ch
   await openExample(page, 'cistern');
   await openWrite(page);
   await run(page);
-  await expect(pane(page).getByRole('button', { name: 'Insert levels figure' })).toBeEnabled(
-    LOADED
-  );
+  await expect(await figuresItem(page, 'Insert levels figure')).toBeEnabled(LOADED);
   await editor(page).locator('.native-edit-context, textarea.inputarea').first().focus();
   await expect(editor(page)).toHaveClass(/\bfocused\b/);
   await page.keyboard.press('ControlOrMeta+A');
@@ -79,8 +76,8 @@ test('typing \\includegraphics{ offers the diagram and the run’s chart, and ch
   await expect(rows).toHaveCount(2, LOADED);
   await expect(rows.first()).toContainText('figures/diagram');
   await rows.nth(1).click();
-  await expect(binding(page)).toHaveAttribute('data-state', 'current', LOADED);
-  await expect(binding(page)).toContainText('Figure');
+  await expect(bindings(page)).toHaveAttribute('data-state', 'current', LOADED);
+  await expect(bindings(page)).toContainText('Figure');
   await expect(
     page
       .frameLocator('write-pane iframe')

@@ -9,8 +9,8 @@
  * Figures and tables come from the studio's current run (issue #97): a
  * levels figure (its SVG kept with the paper)
  * and a fit table from the capsule's CSV, each marked with its run, listed
- * under the bar as current or stale, and figures moved to a new run on
- * request. The model's diagram is a figure too, drawn again when the model
+ * as current or stale, and figures moved to a new run on request. All of that
+ * is in one menu, which the studio puts in its toolbar (issue #179, ADR 0056). The model's diagram is a figure too, drawn again when the model
  * changes. The editor offers them all while \includegraphics{ is typed.
  *
  * Loaded on demand with the emulator (loadEmulator), so the studio's first
@@ -48,6 +48,7 @@ import { paperTemplate } from '../../../model/paper-template.ts';
 import { zipFiles, type ZipEntry } from '../../../store/zip.ts';
 import type { BoundRun, ModelDocument, StudioModel } from '../../../model/types.ts';
 import type { RunResult } from '../../../sim/run.ts';
+import { followTheme } from '../../paper-theme.ts';
 import { imagesWithoutFill, setImagesWithoutFill, svgToPng } from '../../diagram-export.ts';
 import pin from '../../../../vendor/latex-emulator/EMULATOR_PIN.json' with { type: 'json' };
 import type {
@@ -144,6 +145,12 @@ export class WritePane extends BaseComponent {
   private told = 0;
   private stateEl!: HTMLElement;
   private bindingsEl!: HTMLElement;
+  private staleEl!: HTMLElement;
+  private starterEl!: HTMLElement;
+  /** What only the studio can do with the paper; the studio puts it in its toolbar. */
+  menu!: HTMLDetailsElement;
+  /** Ends with the pane: what it listens to outside itself. */
+  private life = new AbortController();
   private diagramBtn!: HTMLButtonElement;
   private noFillBtn!: HTMLButtonElement;
   private figureBtn!: HTMLButtonElement;
@@ -188,82 +195,88 @@ export class WritePane extends BaseComponent {
 
   override init(): void {
     if (this.frame) return;
-    this.stateEl = el('span', { class: 'state', role: 'status' });
-    this.diagramBtn = el('button', {
-      type: 'button',
-      text: 'Insert diagram',
-      title: 'Insert the model’s diagram as a figure, kept up to date with the model',
-    });
-    this.diagramBtn.onclick = () => this.insertDiagram();
-    this.noFillBtn = el('button', {
-      type: 'button',
-      text: 'No colour fill',
-      title:
-        'Draw the diagram’s symbols empty in the paper: no level fill, gauge or background colour',
-      hidden: '',
-    });
-    this.noFillBtn.onclick = () => {
-      setImagesWithoutFill(!imagesWithoutFill());
-      this.refreshDiagram();
+    this.stateEl = el('p', { class: 'state', role: 'status' });
+    const item = (text: string, title: string, run: () => void, role = 'menuitem') => {
+      const b = el('button', { type: 'button', role, text, title });
+      b.onclick = () => {
+        this.menu.open = false;
+        run();
+      };
+      return b;
     };
-    const project = el('button', {
-      type: 'button',
-      text: 'Download project (.zip)',
-      title:
-        'The paper as a folder pdflatex compiles: main.tex, .bib files, figures and the runs they come from',
-    });
-    project.onclick = () => void this.downloadProject();
-    this.figureBtn = el('button', {
-      type: 'button',
-      text: 'Insert levels figure',
-      title: 'Insert the current run’s levels as a figure, bound to that run',
-      disabled: '',
-    });
-    this.tableBtn = el('button', {
-      type: 'button',
-      text: 'Insert fit table',
-      title: 'Insert the current run’s fit to the observations as a table, bound to that run',
-      disabled: '',
-    });
-    this.updateBtn = el('button', {
-      type: 'button',
-      text: 'Update figures',
-      title: 'Move every stale figure to the current run',
+    this.templateBtn = item(
+      'Use the paper template',
+      'Start the paper from the template: an elsarticle preprint with the current run’s figure, fit table and availability',
+      () => void this.useTemplate()
+    );
+    this.diagramBtn = item(
+      'Insert diagram',
+      'Insert the model’s diagram as a figure, kept up to date with the model',
+      () => this.insertDiagram()
+    );
+    this.noFillBtn = item(
+      'No colour fill',
+      'Draw the diagram’s symbols empty in the paper: no level fill, gauge or background colour',
+      () => {
+        setImagesWithoutFill(!imagesWithoutFill());
+        this.refreshDiagram();
+      },
+      'menuitemcheckbox'
+    );
+    this.figureBtn = item(
+      'Insert levels figure',
+      'Insert the current run’s levels as a figure, bound to that run',
+      () => this.insertFigure()
+    );
+    this.tableBtn = item(
+      'Insert fit table',
+      'Insert the current run’s fit to the observations as a table, bound to that run',
+      () => void this.insertTable()
+    );
+    this.updateBtn = item('Update figures', 'Move every stale figure to the current run', () =>
+      this.updateFigures()
+    );
+    const project = item(
+      'Download project (.zip)',
+      'The paper as a folder pdflatex compiles: main.tex, .bib files, figures and the runs they come from',
+      () => void this.downloadProject()
+    );
+    this.bindingsEl = el('ul', { class: 'bindings', 'aria-label': 'Bound to runs', hidden: '' });
+    this.staleEl = el('span', { class: 'badge stale', hidden: '' });
+    this.starterEl = el('p', {
+      class: 'starter',
+      text: 'This is a starter paper. It is saved with the model once you edit it.',
       hidden: '',
     });
-    this.templateBtn = el('button', {
-      type: 'button',
-      text: 'Use the paper template',
-      title:
-        'Start the paper from the template: an elsarticle preprint with the current run’s figure, fit table and availability',
-      disabled: '',
-    });
-    this.templateBtn.onclick = () => void this.useTemplate();
-    this.figureBtn.onclick = () => this.insertFigure();
-    this.tableBtn.onclick = () => void this.insertTable();
-    this.updateBtn.onclick = () => this.updateFigures();
-    this.bindingsEl = el('ul', { class: 'bindings', 'aria-label': 'Bound to runs', hidden: '' });
-    this.frame = el('iframe', {
-      title: 'Paper',
-      src: `${EMULATOR}index.html?hosted=${HOSTED_AS}`,
-    });
-    this.setContent(
+    this.menu = el(
+      'details',
+      { class: 'menu figures-menu' },
       el(
-        'header',
-        { class: 'bar' },
-        this.stateEl,
-        el('span', { class: 'spacer' }),
+        'summary',
+        { class: 'button', title: 'The model’s figures and tables in the paper' },
+        'Figures',
+        this.staleEl
+      ),
+      el(
+        'div',
+        { class: 'menu-items', role: 'menu', 'aria-label': 'Figures' },
+        this.starterEl,
         this.templateBtn,
         this.diagramBtn,
         this.noFillBtn,
         this.figureBtn,
         this.tableBtn,
         this.updateBtn,
+        this.bindingsEl,
+        el('hr', {}),
         project
-      ),
-      this.bindingsEl,
-      this.frame
+      )
     );
+    this.frame = el('iframe', {
+      title: 'Paper',
+      src: `${EMULATOR}index.html?hosted=${HOSTED_AS}`,
+    });
+    this.setContent(this.stateEl, this.frame);
     this.stateEl.textContent = 'Opening the paper…';
     this.showBindings();
     void this.start(this.frame);
@@ -294,6 +307,8 @@ export class WritePane extends BaseComponent {
       this.sync();
     });
     this.app = app;
+    this.stateEl.hidden = true;
+    followTheme((theme) => this.tell(app.setTheme(theme)), this.life.signal);
     this.sync();
   }
 
@@ -305,6 +320,7 @@ export class WritePane extends BaseComponent {
   }
 
   override destroy(): void {
+    this.life.abort();
     this.flush();
   }
 
@@ -321,9 +337,6 @@ export class WritePane extends BaseComponent {
     const m = this._model;
     if (!m || !this.app) return;
     const d = documentOf(m);
-    this.stateEl.textContent = m._document
-      ? 'Saved with the model'
-      : 'A starter paper: saved with the model once you edit it';
     const had = this.held;
     if (had && d.tex === had.tex && sameRecord(d, had)) {
       this.showBindings();
@@ -475,16 +488,20 @@ export class WritePane extends BaseComponent {
     const shown = doc.tex.includes(`{${DIAGRAM_PATH}}`);
     this.diagramBtn.disabled = !this.app || shown;
     this.noFillBtn.hidden = !shown;
-    this.noFillBtn.setAttribute('aria-pressed', String(imagesWithoutFill()));
+    this.noFillBtn.setAttribute('aria-checked', String(imagesWithoutFill()));
     this.figureBtn.disabled = !this.app || !src;
     this.tableBtn.disabled = !this.app || !src?.fitCsv;
     // Offered only over the starter: never over a paper someone has written.
+    this.starterEl.hidden = Boolean(this._model._document);
     this.templateBtn.hidden = Boolean(this._model._document);
     this.templateBtn.disabled = !src;
     const list = this.modelHash ? bindings(doc, this.modelHash) : [];
     this.updateBtn.hidden = !src || !list.some((b) => b.figure && b.state !== 'current');
     this.bindingsEl.replaceChildren(...list.map((b) => this.bindingItem(b)));
     this.bindingsEl.hidden = list.length === 0;
+    const stale = list.filter((b) => b.state !== 'current').length;
+    this.staleEl.hidden = stale === 0;
+    this.staleEl.textContent = `${stale} stale`;
   }
 
   private bindingItem(b: Binding): HTMLElement {

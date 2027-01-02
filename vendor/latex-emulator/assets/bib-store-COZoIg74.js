@@ -1,0 +1,1 @@
+import{h as e}from"./main-BKoWjywJ.js";var t=new e({files:[],sources:{},status:``,canUndoMerge:!1,editing:null,zotero:{source:`local`,userId:``,typeahead:!1},zoteroHits:[]});export{t};

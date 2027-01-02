@@ -1,0 +1,1 @@
+import{c as e}from"./main-BKoWjywJ.js";var t=null;function n(){return t??=e(()=>import(`./languages-C3yFCqT4.js`).then(e=>e.LANGUAGES),[],import.meta.url),t}function r(e){return/\\(?:begin\{lstlisting\}|lstinline|lstset)/.test(e)}export{r as n,n as t};

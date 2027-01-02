@@ -4,6 +4,7 @@ import {
   defaultLayout,
   openPanes,
   parseLayout,
+  writeLayout,
   serialiseLayout,
   setOpen,
   setPinned,
@@ -89,5 +90,14 @@ describe('studio panel layout (FR-EDIT-016)', () => {
     setSize(l, 'inspector', 400);
     toggleFocus(l);
     expect(JSON.parse(serialiseLayout(l))).toEqual(copy);
+  });
+
+  it('starts closed in Write, and remembers what is opened there (issue #179)', () => {
+    expect(openPanes(writeLayout())).toEqual([]);
+    expect(parseLayout(null, undefined, writeLayout())).toEqual(writeLayout());
+    const open = setOpen(writeLayout(), 'results', true);
+    expect(openPanes(parseLayout(serialiseLayout(open), undefined, writeLayout()))).toEqual([
+      'results',
+    ]);
   });
 });

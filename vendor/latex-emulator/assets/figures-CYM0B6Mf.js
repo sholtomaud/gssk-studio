@@ -1,9 +1,0 @@
-import{t as e}from"./escape-D0ZlaCi7.js";import{j as t,m as n}from"./mathml-BfSNsi_N.js";import{c as r,f as i}from"./analyze-UZ-3Pi80.js";var a=/\.(svg|pdf|png|jpe?g)$/i,o=/^(?!\/)(?!.*(^|\/)\.{1,2}(\/|$))[^\\{}%#$&~^\n]+$/;function s(e){if(!o.test(e))throw Error(`“${e}” can’t be a figure’s name in LaTeX.`);let t=e.replace(a,``);return/\.[^/]*$/.test(t)?e.replace(/\.svg$/i,`.png`):t}function c(t,n=new Set){let r=s(t.name),i=(t.caption??t.title??``).replace(/\s+/g,` `).trim(),a=t.label??`fig:${r.split(`/`).at(-1).replace(/[^\w.:-]+/g,`-`)}`,o=a;for(let e=2;n.has(o);e++)o=`${a}-${e}`;return[`\\begin{figure}[ht]`,`  \\centering`,`  \\includegraphics[width=${t.width??`\\linewidth`}]{${r}}`,...i?[`  \\caption{${e(i)}}`,`  \\label{${o}}`]:[],`\\end{figure}`].join(`
-`)}function l(e,a,o){let{root:s}=n(e),l=s.children.find(e=>e.kind===`environment`&&e.name===`document`),u=a,d=e.length,f=s.children;if(l?.kind===`environment`){f=l.children;let t=l.range.start+16,n=e.lastIndexOf(`\\end{document}`,l.range.end);d=n>t?n:l.range.end,(u<t||u>d)&&(u=d)}for(;;){let t=f.find(e=>e.kind!==`text`&&e.kind!==`space`&&e.kind!==`parbreak`&&e.kind!==`comment`&&e.range.start<u&&u<e.range.end);if(t&&(u=t.range.end),(u===d||u===0||e[u-1]===`
-`)&&!e.slice(u,d).split(`
-`,1)[0].trim())break;let n=e.indexOf(`
-`,u),r=n===-1||n>d?d:n;if(r===u)break;u=r}let p=new Set;i(s,e=>{e.kind===`command`&&e.name===`label`&&p.add(t(e.args[0]?.children??[]).trim())});let m=(u===0||e[u-1]===`
-`?``:`
-`)+c(o,p),h=u<e.length&&e[u]!==`
-`?`
-`:``,g=l?r(s,`graphicx`):null;return{edits:[...g?[g]:[],{range:{start:u,end:u},text:m+h}],caret:u+(g?.text.length??0)+m.length}}export{s as n,l as t};

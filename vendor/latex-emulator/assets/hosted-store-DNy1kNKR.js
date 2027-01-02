@@ -1,1 +1,0 @@
-import{l as e}from"./main-CSlau-Uf.js";var t=new e({paperId:null,opening:!1});export{t};

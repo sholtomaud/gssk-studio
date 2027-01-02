@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { unzipFiles } from '../../src/store/zip.ts';
 import { expect, test, type Page } from './fixtures.ts';
 import { openExample } from './helpers.ts';
+import { figuresItem } from './write-helpers.ts';
 
 /**
  * All of latex-emulator in the Write pane, with the studio holding the paper
@@ -74,10 +75,10 @@ test('an image added in the app is saved with the model and in the project folde
     .locator('image-panel input[type="file"]')
     .setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: png });
   await expect(app(page).locator('image-panel')).toContainText('photo.png');
-  await expect(page.locator('write-pane .bar .state')).toHaveText('Saved with the model');
+  await expect(page.locator('studio-page .toolbar .saved')).toHaveText('Saved');
 
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download project (.zip)' }).click();
+  await (await figuresItem(page, 'Download project (.zip)')).click();
   const files = await unzipFiles(new Uint8Array(readFileSync(await (await download).path())));
   expect(Buffer.from(files.get('Grassland-food-chain-paper/photo.png')!)).toEqual(png);
 });

@@ -72,6 +72,13 @@ export function defaultLayout(): Layout {
   return { panes, restore: [] };
 }
 
+/** In Write, nothing takes the paper's room until it is asked for (issue #179). */
+export function writeLayout(): Layout {
+  const out = defaultLayout();
+  for (const id of PANE_IDS) out.panes[id].open = false;
+  return out;
+}
+
 export function clampSize(id: PaneId, size: number): number {
   const { min, max } = PANES[id];
   if (!Number.isFinite(size)) return PANES[id].initial.size;
@@ -80,11 +87,14 @@ export function clampSize(id: PaneId, size: number): number {
 
 /**
  * A layout from what was stored, keeping only what makes sense: unknown
- * panels and fields are dropped, sizes are clamped, the rest is the default.
+ * panels and fields are dropped, sizes are clamped, the rest is as `out`.
  * `legacyResultsH` is the results height kept before panels had a layout.
  */
-export function parseLayout(text: string | null, legacyResultsH?: number): Layout {
-  const out = defaultLayout();
+export function parseLayout(
+  text: string | null,
+  legacyResultsH?: number,
+  out: Layout = defaultLayout()
+): Layout {
   if (legacyResultsH && legacyResultsH > 0)
     out.panes.results.size = clampSize('results', legacyResultsH);
   if (!text) return out;

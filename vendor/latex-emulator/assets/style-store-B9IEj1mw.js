@@ -1,0 +1,1 @@
+import{h as e}from"./main-BKoWjywJ.js";var t=new e({style:null});export{t};

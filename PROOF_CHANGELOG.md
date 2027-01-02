@@ -381,3 +381,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Re-seal after merging main: the picture export test reads the paper's diagram from the Write pane, which now holds the whole latex-emulator (ADR 0055)
 - **Previous Attestation:** `db787cae64fc356b5d308cb785cb85b55abb873c09e423335d16cfa3464d50ce`
 - **Attestation SHA-256:** `8b7113df185f38a8799e52a33f92c7eb5b85484a9fa5cdf653deac5e46af93ba`
+
+## 2027-01-02T09:55:52Z — `5bd8905` (PASS)
+
+- **Commit:** `5bd8905`
+- **Timestamp:** `2027-01-02T09:55:52Z`
+- **Proof Lock Root SHA-256:** `0005376f12ccce6ef8d566f179f8212b89933706912e2d2aeff713d9dd19aa51`
+- **Verdict:** `PASS`
+- **Summary:** Write's figure buttons moved into a toolbar menu (issue #179): its specs open the menu, and new ones cover the room left to the paper, the studio's look and the page's own window
+- **Previous Attestation:** `8b7113df185f38a8799e52a33f92c7eb5b85484a9fa5cdf653deac5e46af93ba`
+- **Attestation SHA-256:** `397467f016f74eba55fd78ad0cef09ab7e970412b322eec89883edc89c771d9c`

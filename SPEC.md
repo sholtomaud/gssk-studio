@@ -815,6 +815,9 @@ boundaries and layout are not in it.
   its comments, versions, tracked changes and images, except that undo leaves them as they are,
   and a capsule or a review card leaves the comments and versions out. latex-emulator stores none
   of it. While Write shows, its assistant is the one on the screen, and the studio's is hidden.
+  It takes the studio's colours, font and light or dark theme, and the paper stays white. The
+  studio's side panels start closed in Write, whose layout is kept apart, and the page can open in
+  a window of its own (ADR 0056).
 - **FR-DOC-002** Download PDF, in latex-emulator's Download menu, prints the preview's pages through the browser, named after the
   paper's title, with no studio chrome. The emulator loads on demand from this origin, and
   opening it makes no other request. It is a page of its own, with its own CSP (ADR 0055).
@@ -824,7 +827,8 @@ boundaries and layout are not in it.
   `tabular` with booktabs rules. Each is marked with a comment naming its run, and the table's
   names its CSV and SHA-256; no new LaTeX commands. The paper keeps each cited run's manifest
   (model hash, method, span, kernel version) and each figure's SVG, which the preview draws.
-  The Write pane lists every bound run as current, or stale once the model's hash differs
+  The Figures menu, in the studio's toolbar while Write shows, holds these and says how many are
+  stale (ADR 0056). It lists every bound run as current, or stale once the model's hash differs
   (FR-RES-005), with its manifest on hover; Update figures moves stale figures to the current
   run, and a table keeps its numbers until it is inserted again. Inserting needs a run of the
   model as it is.
