@@ -1,0 +1,1 @@
+import{t as e}from"./hosted-store-Dt7Zzq6X.js";import{t}from"./workspace-store-BL8TxUtF.js";function n(n){let r=new Set,i=()=>{let i=new Set(t.getState().documents.map(e=>e.id));if(!e.getState().opening)for(let e of r)i.has(e)||n(e);r=i};i(),t.addEventListener(`change`,i)}export{n as t};

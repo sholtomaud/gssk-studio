@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { unzipFiles } from '../../src/store/zip.ts';
 import { expect, test, type Page } from './fixtures.ts';
 import { openExample, run } from './helpers.ts';
+import { bindings, figuresItem, figuresMenu } from './write-helpers.ts';
 
 /**
  * Figures and tables in the Write pane's paper bound to runs (issue #97,
@@ -25,7 +26,6 @@ async function openWrite(page: Page): Promise<void> {
 }
 
 const pane = (page: Page) => page.locator('write-pane');
-const binding = (page: Page) => pane(page).locator('.bindings li');
 
 test('figures and tables come from runs, are marked stale when the model changes, and move to a new run (issue #97)', async ({
   page,
@@ -33,15 +33,13 @@ test('figures and tables come from runs, are marked stale when the model changes
   await openExample(page, 'cistern');
   await openWrite(page);
   // No run yet: nothing to insert.
-  await expect(pane(page).getByRole('button', { name: 'Insert levels figure' })).toBeDisabled();
+  await expect(await figuresItem(page, 'Insert levels figure')).toBeDisabled();
   await run(page);
-  await expect(pane(page).getByRole('button', { name: 'Insert levels figure' })).toBeEnabled(
-    LOADED
-  );
+  await expect(await figuresItem(page, 'Insert levels figure')).toBeEnabled(LOADED);
 
-  await pane(page).getByRole('button', { name: 'Insert levels figure' }).click();
+  await (await figuresItem(page, 'Insert levels figure')).click();
   await expect(preview(page).locator('.float.figure img.graphic')).toBeVisible(LOADED);
-  await pane(page).getByRole('button', { name: 'Insert fit table' }).click();
+  await (await figuresItem(page, 'Insert fit table')).click();
   await expect(preview(page)).toContainText('RMSE', LOADED);
   const value = () =>
     pane(page).evaluate(
@@ -52,28 +50,32 @@ test('figures and tables come from runs, are marked stale when the model changes
   const id = /% gssk run (run-[0-9a-f]{12})/.exec(tex)![1]!;
   expect(tex).toContain(`\\includegraphics[width=\\linewidth]{figures/${id}-levels}`);
   expect(tex).toMatch(new RegExp(`% gssk run ${id}: tables/${id}-fit\\.csv, sha256 [0-9a-f]{64}`));
-  await expect(binding(page)).toHaveCount(1);
-  await expect(binding(page)).toHaveAttribute('data-state', 'current');
-  await expect(binding(page)).toHaveAttribute('title', new RegExp(`^${id} · model [0-9a-f]{12}`));
+  await expect(bindings(page)).toHaveCount(1);
+  await expect(bindings(page)).toHaveAttribute('data-state', 'current');
+  await expect(bindings(page)).toHaveAttribute('title', new RegExp(`^${id} · model [0-9a-f]{12}`));
 
   // A changed model makes the run, and so the figure and table, stale.
+  await page.getByText('Panels', { exact: true }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Inspector' }).click();
   await page.getByLabel('End time').fill('300');
   await page.getByLabel('End time').blur();
-  await expect(binding(page)).toHaveAttribute('data-state', 'stale');
-  await expect(pane(page).getByRole('button', { name: 'Insert levels figure' })).toBeDisabled();
+  await expect(bindings(page)).toHaveAttribute('data-state', 'stale');
+  // The toolbar says so, without opening the menu.
+  await expect(figuresMenu(page).locator('summary')).toContainText('1 stale');
+  await expect(await figuresItem(page, 'Insert levels figure')).toBeDisabled();
 
   // Run again; the stale figure moves to the new run.
   await run(page);
-  await pane(page).getByRole('button', { name: 'Update figures' }).click();
+  await (await figuresItem(page, 'Update figures')).click();
   await expect.poll(value).not.toContain(`figures/${id}-levels`);
   const next = /figures\/(run-[0-9a-f]{12})-levels/.exec(await value())![1]!;
   expect(next).not.toBe(id);
-  await expect(pane(page).locator(`.bindings li[data-run="${next}"]`)).toHaveAttribute(
+  await expect(figuresMenu(page).locator(`.bindings li[data-run=\"${next}\"]`)).toHaveAttribute(
     'data-state',
     'current'
   );
   // The table still names the old run: re-insert it to refresh it.
-  await expect(pane(page).locator(`.bindings li[data-run="${id}"]`)).toHaveAttribute(
+  await expect(figuresMenu(page).locator(`.bindings li[data-run=\"${id}\"]`)).toHaveAttribute(
     'data-state',
     'stale'
   );
@@ -86,14 +88,12 @@ test('Download project gives a folder pdflatex compiles: main.tex, the figure PN
   await openExample(page, 'cistern');
   await run(page);
   await openWrite(page);
-  await expect(pane(page).getByRole('button', { name: 'Insert levels figure' })).toBeEnabled(
-    LOADED
-  );
-  await pane(page).getByRole('button', { name: 'Insert levels figure' }).click();
-  await expect(binding(page)).toHaveCount(1);
-  const id = (await binding(page).getAttribute('data-run'))!;
+  await expect(await figuresItem(page, 'Insert levels figure')).toBeEnabled(LOADED);
+  await (await figuresItem(page, 'Insert levels figure')).click();
+  await expect(bindings(page)).toHaveCount(1);
+  const id = (await bindings(page).getAttribute('data-run'))!;
   const download = page.waitForEvent('download');
-  await pane(page).getByRole('button', { name: 'Download project (.zip)' }).click();
+  await (await figuresItem(page, 'Download project (.zip)')).click();
   const d = await download;
   expect(d.suggestedFilename()).toBe('Toilet-cistern-paper.zip');
   const files = await unzipFiles(new Uint8Array(readFileSync(await d.path())));

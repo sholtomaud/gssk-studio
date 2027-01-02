@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "3a78ef8c0fa9cde2d8b1d8418443d354f1435c80b4a29d1a6c511d61086ebc6f",
+  "rootSha256": "0005376f12ccce6ef8d566f179f8212b89933706912e2d2aeff713d9dd19aa51",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -226,7 +226,7 @@
     {
       "path": "tests/e2e/export-clean.spec.ts",
       "zone": "tests",
-      "sha256": "19e2fcf479364b362eedb53b70c6d1edac8cf49b90256dccde55d56131a89672"
+      "sha256": "2c9155f58236d325e4cba80fdeda94424617a70eab424b63044737b205dc9cc4"
     },
     {
       "path": "tests/e2e/export-level-fill.spec.ts",
@@ -396,7 +396,7 @@
     {
       "path": "tests/e2e/write-app.spec.ts",
       "zone": "tests",
-      "sha256": "e0c8eb1726c29ea4ae8c5d8dd0e2bdf4982385ff63a52e7fd741ac43b381bb07"
+      "sha256": "726ea6c3f76a53f5ff7b687906496a8e4226492488c88e13f157c5ef83a298ea"
     },
     {
       "path": "tests/e2e/write-editor.spec.ts",
@@ -406,17 +406,27 @@
     {
       "path": "tests/e2e/write-figures.spec.ts",
       "zone": "tests",
-      "sha256": "5c002c74e8c301f9463c74f6c0c8a3f2eebf404b423f253b606e6e3598ebe7cf"
+      "sha256": "276de10df3b1bbe62bd4b25eae6685fc8d7d81d6777b9a742487c427241759f1"
+    },
+    {
+      "path": "tests/e2e/write-layout.spec.ts",
+      "zone": "tests",
+      "sha256": "29ae47cc044861303e78955669a652da495f71a1d3dab1436bf0658ad13960e3"
+    },
+    {
+      "path": "tests/e2e/write-paper-id.spec.ts",
+      "zone": "tests",
+      "sha256": "16232fb1408726f4f915d8f5289f5c4f65a5d9e2500d71987bd83d4464614aaf"
     },
     {
       "path": "tests/e2e/write-runs.spec.ts",
       "zone": "tests",
-      "sha256": "45066d96d94138a0aaad2067320cb7a136ec4cfb0c58801dbcc55b82df8ba016"
+      "sha256": "91d3e7ef97287c3c798ef7dbf52feac340e736357ad3dabbf2cc1f3f3692f845"
     },
     {
       "path": "tests/e2e/write-template.spec.ts",
       "zone": "tests",
-      "sha256": "c2477a15f0985d819e3926e2cd50ef1879b8de2d0ffffabc3596a529ea244804"
+      "sha256": "c543bc6383161c203a8e9c3429c03d491e2a5e829f2f8ac4b2e1379d9b08dcbe"
     },
     {
       "path": "tests/e2e/write.spec.ts",
@@ -1041,7 +1051,7 @@
     {
       "path": "tests/unit/panes.test.ts",
       "zone": "tests",
-      "sha256": "02b61be2c62c7c289df6572665bfd9f8bb48ddd429eeddd195bc790d78d3b6b1"
+      "sha256": "6f7e7ad3e482654f185ffb1959a12551db01e6920a5af914193079806014480c"
     },
     {
       "path": "tests/unit/paper-figures.test.ts",
@@ -1062,6 +1072,11 @@
       "path": "tests/unit/paper-template.test.ts",
       "zone": "tests",
       "sha256": "24f5a7154e03b180a729a889b3ac12454dc0732f9a9dc7fa7a0d921c1d2bf9f8"
+    },
+    {
+      "path": "tests/unit/paper-theme.test.ts",
+      "zone": "tests",
+      "sha256": "1a8a426d62debffa6482971f2a62ccf5e9a1f57f49a5662d960fb0cbcaa2c61e"
     },
     {
       "path": "tests/unit/pattern.test.ts",

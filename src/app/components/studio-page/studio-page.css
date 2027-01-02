@@ -336,6 +336,58 @@
 :host .panels-menu [role='menuitemcheckbox'][aria-checked='true']::before {
   content: '✓';
 }
+:host .menu .badge.stale {
+  margin-left: 6px;
+  color: var(--warning-text);
+}
+:host .figures-menu .menu-items {
+  width: 300px;
+}
+:host .figures-menu hr {
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 4px 0;
+}
+:host .figures-menu .starter {
+  margin: 0;
+  padding: 6px 12px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+:host .figures-menu [role='menuitemcheckbox'][aria-checked='true']::before {
+  content: '✓';
+  margin-right: 6px;
+}
+:host .bindings {
+  margin: 4px 0 0;
+  padding: 6px 12px;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  border-top: 1px solid var(--border);
+}
+:host .bindings li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+:host .bindings .what {
+  font-weight: 600;
+}
+:host .bindings code,
+:host .bindings .state {
+  color: var(--text-muted);
+}
+:host .bindings li[data-state='current'] .state {
+  color: var(--success-text, var(--text-muted));
+}
+:host .bindings li[data-state='stale'] .state,
+:host .bindings li[data-state='missing'] .state {
+  color: var(--warning-text);
+  font-weight: 600;
+}
 :host .missing {
   padding: 48px;
   text-align: center;

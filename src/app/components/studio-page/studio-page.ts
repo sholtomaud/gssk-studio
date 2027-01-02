@@ -93,6 +93,7 @@ import {
   clampSize,
   defaultLayout,
   parseLayout,
+  writeLayout,
   serialiseLayout,
   setOpen,
   setPinned,
@@ -113,6 +114,8 @@ let pasteCount = 0;
 /** The results height kept before panels had a layout; read once, to carry it over. */
 const RESULTS_H_KEY = 'gssk-studio-results-h';
 const LAYOUT_KEY = 'gssk-studio-layout';
+/** Write has a layout of its own: what is open there is not what a diagram needs (issue #179). */
+const WRITE_LAYOUT_KEY = 'gssk-studio-write-layout';
 
 /** One panel's frame: its edge tab, its body, its pin and its resize handle (issue #27). */
 interface PaneFrame {
@@ -124,14 +127,15 @@ interface PaneFrame {
   resizer: HTMLElement;
 }
 
-function loadLayout(): Layout {
+function loadLayout(write = false): Layout {
   try {
+    if (write) return parseLayout(localStorage.getItem(WRITE_LAYOUT_KEY), undefined, writeLayout());
     return parseLayout(
       localStorage.getItem(LAYOUT_KEY),
       Number(localStorage.getItem(RESULTS_H_KEY)) || undefined
     );
   } catch {
-    return defaultLayout();
+    return write ? writeLayout() : defaultLayout();
   }
 }
 
@@ -166,6 +170,9 @@ export class StudioPage extends BaseComponent {
   private writePane: WritePane | null = null;
   private work!: HTMLElement;
   private centre!: HTMLElement;
+  private exportEl!: HTMLElement;
+  /** What only changes the diagram, hidden while the paper shows. */
+  private tidyBtn!: HTMLButtonElement;
   private viewBtns!: Record<View, HTMLButtonElement>;
 
   private canvas!: DiagramCanvas;
@@ -194,6 +201,11 @@ export class StudioPage extends BaseComponent {
   private readonly closeMenus = (e: Event) => {
     for (const m of this.menus) if (m.open && !m.contains(e.target as Node)) m.open = false;
   };
+  /** A click in the paper, which is a page of its own, is heard only as the focus leaving. */
+  private readonly onBlur = () => {
+    if (document.activeElement instanceof HTMLIFrameElement)
+      for (const m of this.menus) m.open = false;
+  };
 
   constructor() {
     super('', style);
@@ -204,12 +216,14 @@ export class StudioPage extends BaseComponent {
     document.addEventListener('keydown', this.onKey);
     document.addEventListener('click', this.closeMenus);
     window.addEventListener('pagehide', this.onUnload);
+    window.addEventListener('blur', this.onBlur);
     void this.load();
   }
 
   override destroy(): void {
     document.removeEventListener('keydown', this.onKey);
     window.removeEventListener('pagehide', this.onUnload);
+    window.removeEventListener('blur', this.onBlur);
     document.removeEventListener('click', this.closeMenus);
     if (this.running) this.running.cancelled = true;
     this.codeView?.dispose();
@@ -271,11 +285,11 @@ export class StudioPage extends BaseComponent {
     this.redoBtn = iconButton('redo', 'Redo (Ctrl+Shift+Z)');
     this.undoBtn.onclick = () => this.undo();
     this.redoBtn.onclick = () => this.redo();
-    const tidyBtn = iconButton(
+    this.tidyBtn = iconButton(
       'tidy',
       'Tidy diagram: sources left, sinks below, flows clear of symbols (the selection, if several are selected)'
     );
-    tidyBtn.onclick = () => this.tidy();
+    this.tidyBtn.onclick = () => this.tidy();
     this.checksBadge = el('span', { class: 'badge hide-narrow' });
     const viewBtn = (view: View, label: string, title: string) => {
       const b = el('button', { type: 'button', text: label, title, 'aria-pressed': 'false' });
@@ -292,7 +306,7 @@ export class StudioPage extends BaseComponent {
       ),
     };
     this.viewBtns.diagram.setAttribute('aria-pressed', 'true');
-    const exportBtn = this.exportMenu();
+    const exportBtn = (this.exportEl = this.exportMenu());
     this.assistantBtn = el(
       'button',
       {
@@ -324,7 +338,7 @@ export class StudioPage extends BaseComponent {
       el('span', { class: 'sep' }),
       this.undoBtn,
       this.redoBtn,
-      tidyBtn,
+      this.tidyBtn,
       el('span', { class: 'sep' }),
       el(
         'span',
@@ -1014,7 +1028,7 @@ export class StudioPage extends BaseComponent {
     });
     reset.onclick = () => {
       menu.open = false;
-      this.setLayout(defaultLayout());
+      this.setLayout(this.view === 'write' ? writeLayout() : defaultLayout());
     };
     const menu = el(
       'details',
@@ -1065,7 +1079,10 @@ export class StudioPage extends BaseComponent {
   private setLayout(l: Layout): void {
     this.layout = l;
     try {
-      localStorage.setItem(LAYOUT_KEY, serialiseLayout(l));
+      localStorage.setItem(
+        this.view === 'write' ? WRITE_LAYOUT_KEY : LAYOUT_KEY,
+        serialiseLayout(l)
+      );
     } catch {
       // Not remembered.
     }
@@ -1174,6 +1191,8 @@ export class StudioPage extends BaseComponent {
       wp.model = this.model;
       wp.result = this.result;
       this.centre.prepend(wp);
+      this.exportEl.before(wp.menu);
+      this.menus.push(wp.menu);
       this.writePane = wp;
     }
     if (this.view === 'write') this.writePane?.flush();
@@ -1192,6 +1211,7 @@ export class StudioPage extends BaseComponent {
       cv.model = this.model;
       this.codeView = cv;
     }
+    const was = this.view;
     this.view = view;
     for (const [v, b] of Object.entries(this.viewBtns))
       b.setAttribute('aria-pressed', String(v === view));
@@ -1200,6 +1220,14 @@ export class StudioPage extends BaseComponent {
     // The Write pane has an assistant of its own: one at a time (ADR 0055).
     this.assistantBtn.hidden = view === 'write';
     this.paneItems.assistant.hidden = view === 'write';
+    this.paneItems.palette.hidden = view === 'write';
+    this.tidyBtn.hidden = view === 'write';
+    if (this.writePane) this.writePane.menu.hidden = view !== 'write';
+    if ((was === 'write') !== (view === 'write')) {
+      this.peeking = null;
+      this.layout = loadLayout(view === 'write');
+      this.renderLayout();
+    }
     if (view === 'write') this.writePane?.refreshDiagram();
   }
 
@@ -1450,6 +1478,9 @@ export class StudioPage extends BaseComponent {
         state: 'error',
         message: err instanceof Error ? err.message : String(err),
       });
+      // The results panel, which says so, starts closed in Write.
+      if (!this.layout.panes.results.open)
+        toast(`The run failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 
